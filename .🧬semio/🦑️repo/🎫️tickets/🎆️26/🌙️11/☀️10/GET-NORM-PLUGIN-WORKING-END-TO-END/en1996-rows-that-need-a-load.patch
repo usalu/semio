@@ -1,0 +1,925 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
+index 791a0b3..1bfb945 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
+@@ -90,7 +90,7 @@ def simplified_applies(m, doc, wall):
+     t, h, length, storeys = wall["thicknessM"], wall["heightM"], wall["lengthM"], doc["storeys"]
+     rho2 = 0.75 if wall["slabBearingDepthM"] >= 2 * t / 3 else 1.0
+     return all((
+-        storeys > 0 and bool(wall["loadCases"]),
++        storeys > 0,
+         storeys * h <= limit("building-height"),
+         m.rho_n(int(wall["supportSides"]), rho2, h, length) * h / t <= limit("slenderness"),
+         m.norm(wall["wallType"]) == "loadbearing",
+@@ -512,6 +512,45 @@ def open_rows(doc, refused):
+             yield "en1996.input.diaphragmStiffnessNPerM.building"
+ 
+ 
++LOAD_ROWS = ("6.1.2.compression", "3.simplified", "m-15.pier-compression", "m-51.anchor", "m-50.tie-force", "m-44.compression", "m-34.n-min", "m-34.n-max")
++
++
++def unloaded_rows(m, doc):
++    """⏳️ Walls without load cases: every row that rests on a load is open; an empty list fails for a load-bearing or shear wall, and for another wall it is open only when one of its rows needs a load."""
++    for wall in doc["walls"]:
++        if wall["loadCases"]:
++            continue
++        w, kind = wall["id"], wall["wallType"]
++        ties = {name: [tie for tie in wall["ties"] if tie["kind"] == name] for name in ("WallTie", "Anchor", "RingTie")}
++        deep = [bar for bar in wall["bars"] if bar["kind"] == "DeepBeam"]
++        in_plane, depth = wall["inPlaneShearN"] != 0 or wall["inPlaneMomentNm"] != 0, effective_depth(wall)
++        buried = wall["isBasement"] and wall["soilHeightM"] > 0
++        keys = [f"m-15.pier-compression.{w}.piers.{pier['id']}" for pier in wall["piers"]]
++        keys += [f"m-44.compression.{w}.prestress.{tendon['id']}" for tendon in wall["prestress"]]
++        if ties["WallTie"]:
++            keys.append(f"m-50.tie-force.{w}.ties.{min(ties['WallTie'], key=lambda tie: tie['capacityN'])['id']}.cavity")
++        if ties["Anchor"] or ties["RingTie"]:
++            keys.append(f"m-51.anchor.{w}.ties.{(ties['Anchor'] or ties['RingTie'])[0]['id']}.anchor")
++        if deep and wall["inPlaneMomentNm"] != 0 and wall["fYdPa"] > 0:
++            keys += [f"m-42.m-rd-n.{w}.bars.{deep[0]['id']}.{suffix}" for suffix in ("deep", "deep.max-n")]
++        if wall["reinforced"] and wall["asVerticalM2"] > 0 and wall["fYdPa"] > 0 and depth is not None and depth > 0:
++            keys.append(f"m-40.m-rd.{w}")
++        if wall["isothermDepthM"] > 0:
++            keys.append(f"m-91.n-rd-fi.{w}.isotherm")
++        if buried:
++            keys += [f"m-34.n-min.{w}.soil", f"m-34.n-max.{w}.soil"]
++        if kind == "Shear" and wall["inPlaneShearN"] != 0:
++            keys.append(f"m-82.v-rd.{w}.simplified-shear")
++        waiting = bool(keys) or in_plane
++        if kind != "NonLoadBearing":
++            keys += [f"m-80.span.{w}.simplified", f"m-80.imposed.{w}.simplified"]
++        if buried:
++            keys.append(f"3.basement.{w}")
++        yield from ((f"en1996.{key}", "unverifiedBasis") for key in keys)
++        yield f"en1996.3.simplified.{w}", "unverifiedBasis" if simplified_applies(m, doc, wall) else "notApplicable"
++        yield f"en1996.loads.empty.{w}", "fail" if kind != "NonLoadBearing" else "unverifiedBasis" if waiting else "notApplicable"
++
++
+ def evaluate(doc):
+     m = base()
+     whole, (doc, refused) = doc, sound_part(doc)
+@@ -521,13 +560,14 @@ def evaluate(doc):
+     rows, outside, snapshot = [], set(), m.snapshot(doc)
+     for wall in doc["walls"]:
+         cites = family_cites(m, doc, wall, annex, cls)
+-        rows += [(prefix + wall["id"], snapshot[wall["id"]][key], cites[key]) for key, prefix in families.items() if key in snapshot[wall["id"]]]
+-        rows += wall_rows(m, doc, wall, annex, cls) + member_rows(m, doc, wall, annex, cls)
+-        if not simplified_applies(m, doc, wall):
++        found = [(prefix + wall["id"], snapshot[wall["id"]][key], cites[key]) for key, prefix in families.items() if key in snapshot[wall["id"]]]
++        found += wall_rows(m, doc, wall, annex, cls) + member_rows(m, doc, wall, annex, cls)
++        rows += [row for row in found if wall["loadCases"] or not row[0].startswith(tuple(f"en1996.{key}." for key in LOAD_ROWS))]
++        if wall["loadCases"] and not simplified_applies(m, doc, wall):
+             outside.add(families["simplified"] + wall["id"])
+     rows += detail_rows(m, doc, annex) + ([] if refused else diaphragm_rows(m, doc, annex))
+     unknown, rows = [check for check, u, _ in rows if u is None], [row for row in rows if row[1] is not None]
+-    uncompared = [*((check, "unverifiedBasis") for check in unknown), *entered_rows(m, doc), *((check, "fail") for check in refused_rows(whole)), *((check, "unverifiedBasis") for check in open_rows(whole, refused))]
++    uncompared = [*((check, "unverifiedBasis") for check in unknown), *entered_rows(m, doc), *unloaded_rows(m, doc), *((check, "fail") for check in refused_rows(whole)), *((check, "unverifiedBasis") for check in open_rows(whole, refused))]
+     return [{"id": check, "utilization": 0.0 if check in outside else u, "status": "notApplicable" if check in outside else verdict(m, check, u, cites, annex), "ndps": sorted(set(cites))} for check, u, cites in rows] + [{"id": check, "utilization": 1.0 if status == "fail" else 0.0, "status": status, "ndps": []} for check, status in uncompared]
+ 
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-en1996-1/🥒️.feature b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-en1996-1/🥒️.feature
+index d25b635..b6ce39f 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-en1996-1/🥒️.feature
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-en1996-1/🥒️.feature
+@@ -9,6 +9,7 @@ Feature: EN 1996 check outcome of committed documents
+   In the document `fire-beyond-table` two walls need 300 min of fire resistance, more than the highest tabulated class of 240 min: the thick wall stays open, the wall too thin for 240 min fails.
+   In the document `reinforced-depth` two thin walls need their vertical steel for lateral flexure: without a bar diameter the effective depth is open and so is the row, with 16 mm bars it is t − c − Ø/2 and the stronger load case fails; a thick wall carries the moment without its steel.
+   The document `sqlite-example` is the example of the SQLite snapshot: a seismic document of masonry class 5 with two walls of the same id. The second wall has in-plane shear but no load case, so its axial force is unknown and M-20 stays open. Only checks whose id occurs once are named.
++  In the document `no-load-case` four walls have no load case: every row that rests on a load is open and the others keep their value. The empty list fails for the load-bearing wall and the shear wall, is open for the partition whose wall ties need a wind pressure and does not apply to the partition without such a check. The fifth wall has a load case entered as 0 and is calculated.
+   Each row names one check id, its status and its utilisation: above 1 a check fails, an advisory one (bearing area, chases, joint spacing, diaphragm) warns; a pass or a warning that rests on a registry value unverified for the annex of the document is `unverifiedBasis`, a fail stays a fail; the simplified method is `notApplicable` with utilisation 0 outside its limits; entered geometry that no clause limits is `info` with utilisation 0 while it fits, an entry that is refused or does not fit fails with utilisation 1; rows were picked away from the near-limit band so the status is unambiguous.
+ 
+   @id-check-outcome
+@@ -263,3 +264,29 @@ Feature: EN 1996 check outcome of committed documents
+       | sqlite-07 | shared://🚦️check-outcome/sqlite-example/🔣️.json | en1996.m-34.n-max.duplicate wall 世界.soil | unverifiedBasis | 0.372377635 | 1e-6 |
+       | sqlite-08 | shared://🚦️check-outcome/sqlite-example/🔣️.json | en1996.m-60.admissible.duplicate wall 世界.durability | fail | 2 | 1e-6 |
+       | sqlite-09 | shared://🚦️check-outcome/sqlite-example/🔣️.json | en1996.m-60.cover.duplicate wall 世界.durability | fail | 1.14285714 | 1e-6 |
++      | no-load-01 | shared://🚦️check-outcome/no-load-case/🔣️.json | en1996.loads.empty.wall-bearing | fail | 1 | 1e-6 |
++      | no-load-02 | shared://🚦️check-outcome/no-load-case/🔣️.json | en1996.3.simplified.wall-bearing | unverifiedBasis | 0 | 1e-6 |
++      | no-load-03 | shared://🚦️check-outcome/no-load-case/🔣️.json | en1996.m-80.span.wall-bearing.simplified | unverifiedBasis | 0 | 1e-6 |
++      | no-load-04 | shared://🚦️check-outcome/no-load-case/🔣️.json | en1996.m-80.imposed.wall-bearing.simplified | unverifiedBasis | 0 | 1e-6 |
++      | no-load-05 | shared://🚦️check-outcome/no-load-case/🔣️.json | en1996.loads.empty.wall-members | fail | 1 | 1e-6 |
++      | no-load-06 | shared://🚦️check-outcome/no-load-case/🔣️.json | en1996.m-15.pier-length.wall-members.piers.pier-1 | unverifiedBasis | 0.555555556 | 1e-6 |
++      | no-load-07 | shared://🚦️check-outcome/no-load-case/🔣️.json | en1996.m-15.pier-compression.wall-members.piers.pier-1 | unverifiedBasis | 0 | 1e-6 |
++      | no-load-08 | shared://🚦️check-outcome/no-load-case/🔣️.json | en1996.m-20.input.wall-members.inplane | unverifiedBasis | 0 | 1e-6 |
++      | no-load-09 | shared://🚦️check-outcome/no-load-case/🔣️.json | en1996.m-34.height.wall-members.soil | fail | 1.05769231 | 1e-6 |
++      | no-load-10 | shared://🚦️check-outcome/no-load-case/🔣️.json | en1996.m-34.n-min.wall-members.soil | unverifiedBasis | 0 | 1e-6 |
++      | no-load-11 | shared://🚦️check-outcome/no-load-case/🔣️.json | en1996.m-34.n-max.wall-members.soil | unverifiedBasis | 0 | 1e-6 |
++      | no-load-12 | shared://🚦️check-outcome/no-load-case/🔣️.json | en1996.m-40.m-rd.wall-members | unverifiedBasis | 0 | 1e-6 |
++      | no-load-13 | shared://🚦️check-outcome/no-load-case/🔣️.json | en1996.m-42.m-rd-n.wall-members.bars.bar-deep.deep | unverifiedBasis | 0 | 1e-6 |
++      | no-load-14 | shared://🚦️check-outcome/no-load-case/🔣️.json | en1996.m-44.initial-stress.wall-members.prestress.ps-1 | unverifiedBasis | 0.11299435 | 1e-6 |
++      | no-load-15 | shared://🚦️check-outcome/no-load-case/🔣️.json | en1996.m-44.compression.wall-members.prestress.ps-1 | unverifiedBasis | 0 | 1e-6 |
++      | no-load-16 | shared://🚦️check-outcome/no-load-case/🔣️.json | en1996.m-51.anchor.wall-members.ties.tie-1.anchor | unverifiedBasis | 0 | 1e-6 |
++      | no-load-17 | shared://🚦️check-outcome/no-load-case/🔣️.json | en1996.m-51.ring-tie.wall-members.ties.tie-1.anchor | unverifiedBasis | 0.75 | 1e-6 |
++      | no-load-18 | shared://🚦️check-outcome/no-load-case/🔣️.json | en1996.m-82.v-rd.wall-members.simplified-shear | unverifiedBasis | 0 | 1e-6 |
++      | no-load-19 | shared://🚦️check-outcome/no-load-case/🔣️.json | en1996.m-91.n-rd-fi.wall-members.isotherm | unverifiedBasis | 0 | 1e-6 |
++      | no-load-20 | shared://🚦️check-outcome/no-load-case/🔣️.json | en1996.3.basement.wall-members | unverifiedBasis | 0 | 1e-6 |
++      | no-load-21 | shared://🚦️check-outcome/no-load-case/🔣️.json | en1996.3.simplified.wall-members | notApplicable | 0 | 1e-6 |
++      | no-load-22 | shared://🚦️check-outcome/no-load-case/🔣️.json | en1996.loads.empty.partition-tied | unverifiedBasis | 0 | 1e-6 |
++      | no-load-23 | shared://🚦️check-outcome/no-load-case/🔣️.json | en1996.m-50.density.partition-tied.ties.tie-1.cavity | fail | 15 | 1e-6 |
++      | no-load-24 | shared://🚦️check-outcome/no-load-case/🔣️.json | en1996.m-50.tie-force.partition-tied.ties.tie-1.cavity | unverifiedBasis | 0 | 1e-6 |
++      | no-load-25 | shared://🚦️check-outcome/no-load-case/🔣️.json | en1996.loads.empty.partition-plain | notApplicable | 0 | 1e-6 |
++      | no-load-26 | shared://🚦️check-outcome/no-load-case/🔣️.json | en1996.m-50.tie-force.partition-zero.ties.tie-1.cavity | unverifiedBasis | 0 | 1e-6 |
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚦️check-outcome/no-load-case/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚦️check-outcome/no-load-case/🔣️.json
+new file mode 100644
+index 0000000..7302d15
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚦️check-outcome/no-load-case/🔣️.json
+@@ -0,0 +1,439 @@
++{
++  "annex": "De",
++  "reliabilityClass": "RC2",
++  "masonryClass": "Class1",
++  "designSituation": "Persistent",
++  "storeys": 2,
++  "walls": [
++    {
++      "id": "wall-bearing",
++      "labelEn": "Load-bearing wall without load cases",
++      "labelDe": "Tragende Wand ohne Lastfälle",
++      "wallType": "LoadBearing",
++      "thicknessM": 0.365,
++      "heightM": 2.75,
++      "lengthM": 5.0,
++      "supportSides": 4,
++      "openings": [],
++      "slabBearingDepthM": 0.12,
++      "eccentricityTopM": 0.02,
++      "eccentricityBottomM": 0.015,
++      "unitGroup": "Group1",
++      "unitMaterial": "Clay",
++      "fBPa": 20000000.0,
++      "unitLengthM": 0.24,
++      "unitWidthM": 0.365,
++      "unitHeightM": 0.113,
++      "mortarType": "GeneralPurpose",
++      "mortarClass": "M10",
++      "mortarStrengthPa": 10000000.0,
++      "bedJointThicknessM": 0.012,
++      "reinforced": false,
++      "asVerticalM2": 0.0,
++      "asHorizontalM2": 0.0,
++      "fYdPa": 0.0,
++      "fireReiMin": 90,
++      "exposure": "Mx1",
++      "mu": 0.4,
++      "densityKgM3": 1800.0,
++      "phiInfinity": 1.5,
++      "isBasement": false,
++      "loadCases": [],
++      "piers": [],
++      "lintels": [],
++      "ties": [],
++      "prestress": [],
++      "confined": [],
++      "flanges": [],
++      "bars": [],
++      "frostClass": "Exempt",
++      "coverM": 0.03,
++      "deflectionLimit": 250.0,
++      "soilHeightM": 0.0,
++      "soilDensityKgM3": 1800.0,
++      "isothermDepthM": 0.0,
++      "planXM": 0.0,
++      "planYM": 0.0,
++      "planAngleDeg": 0.0,
++      "inPlaneShearN": 0.0,
++      "inPlaneMomentNm": 0.0,
++      "bracingSystem": "Unreinforced",
++      "diaphragmStiffnessNPerM": 0.0,
++      "webSpacingM": 0.0
++    },
++    {
++      "id": "wall-members",
++      "labelEn": "Shear wall with members and without load cases",
++      "labelDe": "Wandscheibe mit Bauteilen und ohne Lastfälle",
++      "wallType": "Shear",
++      "thicknessM": 0.365,
++      "heightM": 2.75,
++      "lengthM": 4.0,
++      "supportSides": 4,
++      "openings": [],
++      "slabBearingDepthM": 0.12,
++      "eccentricityTopM": 0.02,
++      "eccentricityBottomM": 0.015,
++      "unitGroup": "Group1",
++      "unitMaterial": "Clay",
++      "fBPa": 20000000.0,
++      "unitLengthM": 0.24,
++      "unitWidthM": 0.365,
++      "unitHeightM": 0.113,
++      "mortarType": "GeneralPurpose",
++      "mortarClass": "M10",
++      "mortarStrengthPa": 10000000.0,
++      "bedJointThicknessM": 0.012,
++      "reinforced": true,
++      "asVerticalM2": 0.001,
++      "asHorizontalM2": 0.0004,
++      "fYdPa": 435000000.0,
++      "fireReiMin": 90,
++      "exposure": "Mx1",
++      "mu": 0.4,
++      "densityKgM3": 1800.0,
++      "phiInfinity": 1.5,
++      "isBasement": true,
++      "loadCases": [],
++      "piers": [
++        {
++          "id": "pier-1",
++          "positionM": 0.0,
++          "widthM": 0.9
++        },
++        {
++          "id": "pier-2",
++          "positionM": 2.7,
++          "widthM": 0.9
++        }
++      ],
++      "lintels": [],
++      "ties": [
++        {
++          "id": "tie-1",
++          "kind": "Anchor",
++          "positionM": 1.0,
++          "levelM": 2.75,
++          "capacityN": 5000.0
++        },
++        {
++          "id": "tie-3",
++          "kind": "Anchor",
++          "positionM": 3.0,
++          "levelM": 2.75,
++          "capacityN": 5000.0
++        },
++        {
++          "id": "tie-2",
++          "kind": "RingTie",
++          "positionM": 2.0,
++          "levelM": 2.75,
++          "capacityN": 40000.0
++        }
++      ],
++      "prestress": [
++        {
++          "id": "ps-1",
++          "forceN": 60000.0,
++          "areaM2": 0.0004,
++          "fPkPa": 1770000000.0,
++          "positionM": 2.0,
++          "eccentricityM": 0.05,
++          "lossRatio": 0.15
++        }
++      ],
++      "confined": [
++        {
++          "id": "conf-1",
++          "positionM": 0.5,
++          "widthM": 0.25,
++          "depthM": 0.3,
++          "asM2": 0.000804
++        }
++      ],
++      "flanges": [
++        {
++          "id": "fl-1",
++          "lengthM": 0.9,
++          "thicknessM": 0.365,
++          "positionM": 4.0
++        }
++      ],
++      "bars": [
++        {
++          "id": "bar-standing",
++          "kind": "Anchorage",
++          "diameterM": 0.012,
++          "lengthM": 2.7,
++          "spacingM": 0.2
++        },
++        {
++          "id": "bar-deep",
++          "kind": "DeepBeam",
++          "diameterM": 0.016,
++          "lengthM": 3.0,
++          "spacingM": 0.2
++        }
++      ],
++      "frostClass": "Exempt",
++      "coverM": 0.03,
++      "deflectionLimit": 250.0,
++      "soilHeightM": 1.0,
++      "soilDensityKgM3": 1800.0,
++      "isothermDepthM": 0.03,
++      "planXM": 0.0,
++      "planYM": 12.0,
++      "planAngleDeg": 0.0,
++      "inPlaneShearN": 20000.0,
++      "inPlaneMomentNm": 30000.0,
++      "bracingSystem": "Confined",
++      "diaphragmStiffnessNPerM": 5000000000.0,
++      "webSpacingM": 0.0
++    },
++    {
++      "id": "partition-tied",
++      "labelEn": "Partition with wall ties and without load cases",
++      "labelDe": "Trennwand mit Drahtankern und ohne Lastfälle",
++      "wallType": "NonLoadBearing",
++      "thicknessM": 0.175,
++      "heightM": 3.0,
++      "lengthM": 4.0,
++      "supportSides": 2,
++      "openings": [],
++      "slabBearingDepthM": 0.12,
++      "eccentricityTopM": 0.02,
++      "eccentricityBottomM": 0.015,
++      "unitGroup": "Group1",
++      "unitMaterial": "Clay",
++      "fBPa": 20000000.0,
++      "unitLengthM": 0.24,
++      "unitWidthM": 0.175,
++      "unitHeightM": 0.113,
++      "mortarType": "GeneralPurpose",
++      "mortarClass": "M10",
++      "mortarStrengthPa": 10000000.0,
++      "bedJointThicknessM": 0.012,
++      "reinforced": false,
++      "asVerticalM2": 0.0,
++      "asHorizontalM2": 0.0,
++      "fYdPa": 0.0,
++      "fireReiMin": 90,
++      "exposure": "Mx1",
++      "mu": 0.4,
++      "densityKgM3": 1800.0,
++      "phiInfinity": 1.5,
++      "isBasement": false,
++      "loadCases": [],
++      "piers": [],
++      "lintels": [],
++      "ties": [
++        {
++          "id": "tie-1",
++          "kind": "WallTie",
++          "positionM": 0.1,
++          "levelM": 1.4,
++          "capacityN": 1500.0
++        },
++        {
++          "id": "tie-2",
++          "kind": "WallTie",
++          "positionM": 0.2,
++          "levelM": 1.4,
++          "capacityN": 1500.0
++        },
++        {
++          "id": "tie-3",
++          "kind": "WallTie",
++          "positionM": 0.30000000000000004,
++          "levelM": 1.4,
++          "capacityN": 1500.0
++        },
++        {
++          "id": "tie-4",
++          "kind": "WallTie",
++          "positionM": 0.4,
++          "levelM": 1.4,
++          "capacityN": 1500.0
++        }
++      ],
++      "prestress": [],
++      "confined": [],
++      "flanges": [],
++      "bars": [],
++      "frostClass": "Exempt",
++      "coverM": 0.03,
++      "deflectionLimit": 250.0,
++      "soilHeightM": 0.0,
++      "soilDensityKgM3": 1800.0,
++      "isothermDepthM": 0.0,
++      "planXM": 0.0,
++      "planYM": 3.0,
++      "planAngleDeg": 0.0,
++      "inPlaneShearN": 0.0,
++      "inPlaneMomentNm": 0.0,
++      "bracingSystem": "Unreinforced",
++      "diaphragmStiffnessNPerM": 0.0,
++      "webSpacingM": 0.0
++    },
++    {
++      "id": "partition-plain",
++      "labelEn": "Partition without load cases",
++      "labelDe": "Trennwand ohne Lastfälle",
++      "wallType": "NonLoadBearing",
++      "thicknessM": 0.175,
++      "heightM": 3.0,
++      "lengthM": 4.0,
++      "supportSides": 2,
++      "openings": [],
++      "slabBearingDepthM": 0.12,
++      "eccentricityTopM": 0.02,
++      "eccentricityBottomM": 0.015,
++      "unitGroup": "Group1",
++      "unitMaterial": "Clay",
++      "fBPa": 20000000.0,
++      "unitLengthM": 0.24,
++      "unitWidthM": 0.175,
++      "unitHeightM": 0.113,
++      "mortarType": "GeneralPurpose",
++      "mortarClass": "M10",
++      "mortarStrengthPa": 10000000.0,
++      "bedJointThicknessM": 0.012,
++      "reinforced": false,
++      "asVerticalM2": 0.0,
++      "asHorizontalM2": 0.0,
++      "fYdPa": 0.0,
++      "fireReiMin": 90,
++      "exposure": "Mx1",
++      "mu": 0.4,
++      "densityKgM3": 1800.0,
++      "phiInfinity": 1.5,
++      "isBasement": false,
++      "loadCases": [],
++      "piers": [],
++      "lintels": [],
++      "ties": [],
++      "prestress": [],
++      "confined": [],
++      "flanges": [],
++      "bars": [],
++      "frostClass": "Exempt",
++      "coverM": 0.03,
++      "deflectionLimit": 250.0,
++      "soilHeightM": 0.0,
++      "soilDensityKgM3": 1800.0,
++      "isothermDepthM": 0.0,
++      "planXM": 0.0,
++      "planYM": 3.0,
++      "planAngleDeg": 0.0,
++      "inPlaneShearN": 0.0,
++      "inPlaneMomentNm": 0.0,
++      "bracingSystem": "Unreinforced",
++      "diaphragmStiffnessNPerM": 0.0,
++      "webSpacingM": 0.0
++    },
++    {
++      "id": "partition-zero",
++      "labelEn": "Partition with wall ties and a load case of 0",
++      "labelDe": "Trennwand mit Drahtankern und einem Lastfall mit 0",
++      "wallType": "NonLoadBearing",
++      "thicknessM": 0.175,
++      "heightM": 3.0,
++      "lengthM": 4.0,
++      "supportSides": 2,
++      "openings": [],
++      "slabBearingDepthM": 0.12,
++      "eccentricityTopM": 0.02,
++      "eccentricityBottomM": 0.015,
++      "unitGroup": "Group1",
++      "unitMaterial": "Clay",
++      "fBPa": 20000000.0,
++      "unitLengthM": 0.24,
++      "unitWidthM": 0.175,
++      "unitHeightM": 0.113,
++      "mortarType": "GeneralPurpose",
++      "mortarClass": "M10",
++      "mortarStrengthPa": 10000000.0,
++      "bedJointThicknessM": 0.012,
++      "reinforced": false,
++      "asVerticalM2": 0.0,
++      "asHorizontalM2": 0.0,
++      "fYdPa": 0.0,
++      "fireReiMin": 90,
++      "exposure": "Mx1",
++      "mu": 0.4,
++      "densityKgM3": 1800.0,
++      "phiInfinity": 1.5,
++      "isBasement": false,
++      "loadCases": [
++        {
++          "id": "none",
++          "designSituation": "persistent",
++          "imposedCategory": "a",
++          "gKSlabN": 0.0,
++          "qKImposedPa": 0.0,
++          "tributaryAreaM2": 12.5,
++          "slabSpanM": 4.5,
++          "qKSnowPa": 0.0,
++          "qPWindPa": 0.0,
++          "cPe": 0.0,
++          "hKEarthN": 0.0,
++          "concentrated": []
++        }
++      ],
++      "piers": [],
++      "lintels": [],
++      "ties": [
++        {
++          "id": "tie-1",
++          "kind": "WallTie",
++          "positionM": 0.1,
++          "levelM": 1.4,
++          "capacityN": 1500.0
++        },
++        {
++          "id": "tie-2",
++          "kind": "WallTie",
++          "positionM": 0.2,
++          "levelM": 1.4,
++          "capacityN": 1500.0
++        },
++        {
++          "id": "tie-3",
++          "kind": "WallTie",
++          "positionM": 0.30000000000000004,
++          "levelM": 1.4,
++          "capacityN": 1500.0
++        },
++        {
++          "id": "tie-4",
++          "kind": "WallTie",
++          "positionM": 0.4,
++          "levelM": 1.4,
++          "capacityN": 1500.0
++        }
++      ],
++      "prestress": [],
++      "confined": [],
++      "flanges": [],
++      "bars": [],
++      "frostClass": "Exempt",
++      "coverM": 0.03,
++      "deflectionLimit": 250.0,
++      "soilHeightM": 0.0,
++      "soilDensityKgM3": 1800.0,
++      "isothermDepthM": 0.0,
++      "planXM": 0.0,
++      "planYM": 3.0,
++      "planAngleDeg": 0.0,
++      "inPlaneShearN": 0.0,
++      "inPlaneMomentNm": 0.0,
++      "bracingSystem": "Unreinforced",
++      "diaphragmStiffnessNPerM": 0.0,
++      "webSpacingM": 0.0
++    }
++  ],
++  "placements": [],
++  "cases": [],
++  "chases": [],
++  "movementJoints": []
++}
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️masonry/🧱️evaluate-wall/🔥️fire-durability-and-reinforcement/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️masonry/🧱️evaluate-wall/🔥️fire-durability-and-reinforcement/🦀️.rs
+index c6ee0a8..a6ac531 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️masonry/🧱️evaluate-wall/🔥️fire-durability-and-reinforcement/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️masonry/🧱️evaluate-wall/🔥️fire-durability-and-reinforcement/🦀️.rs
+@@ -238,9 +238,6 @@ fn simplified_exclusions(storeys: u32, wall: &MasonryWall) -> Vec<(String, Strin
+     if storeys == 0 {
+         reason("number of storeys not entered (storeys = 0)".into(), "Geschosszahl nicht angegeben (storeys = 0)".into());
+     }
+-    if wall.load_cases.is_empty() {
+-        reason("no load case".into(), "kein Lastfall".into());
+-    }
+     if building_h > limit("building-height") {
+         reason(format!("building height≈{building_h:.1} m > {:.0} m", limit("building-height")), format!("Gebäudehöhe≈{building_h:.1} m > {:.0} m", limit("building-height")));
+     }
+@@ -284,6 +281,15 @@ pub(super) fn check_simplified_and_basement(annex: AnnexChoice, masonry_class: M
+     let f_d = f_k_pa(annex, wall) / gamma_m;
+     let span_max = wall.load_cases.iter().map(|lc| lc.slab_span_m).fold(0.0, f64::max);
+     let (reasons, limit_reads) = semio_s_plugin_norm_compliance::record_ndp_reads(|| simplified_exclusions(storeys, wall));
++    let open = |id: &str, title: LocalizedCopy, clause_id: (&str, &str)| {
++        let subject = wall_subject(wall, &wall_path(wall, "loadCases"));
++        CheckResult::assess(format!("en1996.3.{id}.{}", wall.id), part, clause("EN 1996-3", clause_id.0, clause_id.1), subject.clone(), title)
++            .evidence_only(CheckStatus::UnverifiedBasis)
++            .annex(annex)
++            .explanation(loc("loadCases is empty: the load of this check is unknown, so it is not verified.", "loadCases ist leer: Die Last dieses Nachweises ist unbekannt, er ist daher nicht geführt."))
++            .remedy(Remedy::advisory(subject, loc("Enter at least one load case in loadCases; enter 0 for a load that does not act.", "Mindestens einen Lastfall in loadCases eingeben; für eine Last, die nicht wirkt, 0 eingeben.")))
++            .build()
++    };
+     if !reasons.is_empty() {
+         let en = reasons.iter().map(|r| r.0.clone()).collect::<Vec<_>>().join("; ");
+         let de = reasons.iter().map(|r| r.1.clone()).collect::<Vec<_>>().join("; ");
+@@ -295,6 +301,8 @@ pub(super) fn check_simplified_and_basement(annex: AnnexChoice, masonry_class: M
+                 .ndps(&limit_reads)
+                 .build(),
+         );
++    } else if wall.load_cases.is_empty() {
++        out.push(open("simplified", loc("Simplified compression N_Rd", "Vereinfachte Drucktragfähigkeit N_Rd"), ("§4.2", "4.2")));
+     } else {
+         let simplified = |w: &MasonryWall| -> (f64, f64, String, String) {
+             let (n_ed, en, de) = w.load_cases.iter().fold((0.0_f64, String::new(), String::new()), |acc, lc| {
+@@ -323,7 +331,9 @@ pub(super) fn check_simplified_and_basement(annex: AnnexChoice, masonry_class: M
+         out.push(b.ndps(SIMPLIFIED).ndps(&limit_reads).ndps(&simplified_reads).ndps(&strength_ndps(annex, wall)).ndps(if annex == AnnexChoice::De { SLAB_NA } else { &[] }).ndp(gamma_ndp).build());
+     }
+ 
+-    if wall.is_basement {
++    if wall.is_basement && wall.load_cases.is_empty() && wall.soil_height_m > 0.0 {
++        out.push(open("basement", loc("Basement wall earth pressure", "Kellerwand Erddruck"), ("§4.5", "4.5")));
++    } else if wall.is_basement {
+         let basement = |w: &MasonryWall| -> (f64, f64, f64, f64, f64) {
+             let mut n_min = f64::INFINITY;
+             let mut n_max = 0.0_f64;
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️masonry/🧱️evaluate-wall/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️masonry/🧱️evaluate-wall/🦀️.rs
+index a2ccee5..dfa3c8a 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️masonry/🧱️evaluate-wall/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️masonry/🧱️evaluate-wall/🦀️.rs
+@@ -32,17 +32,26 @@ pub(super) fn evaluate_wall(annex: AnnexChoice, masonry_class: MasonryClass, def
+     check_material_conformance(annex, wall, &mut out, &path_fb, &path_mortar_f, &path_unit_h);
+     check_unit_and_opening_fit(annex, wall, &mut out);
+     if wall.load_cases.is_empty() {
++        let title = loc("Load cases present", "Lastfälle vorhanden");
+         out.push(if matches!(wall.wall_type, WallType::NonLoadBearing) {
+-            CheckResult::assess(format!("en1996.loads.empty.{}", wall.id), "EN 1996-1-1", clause("EN 1996-1-1", "§2", "2"), wall_subject(wall, &wall_path(wall, "loadCases")), loc("Load cases present", "Lastfälle vorhanden"))
+-                .not_applicable(loc("Non-load-bearing wall without load cases: only its own weight acts, wind and earth are not entered.", "Nichttragende Wand ohne Lastfälle: Es wirkt nur das Eigengewicht, Wind und Erddruck sind nicht angegeben."))
+-                .annex(annex)
+-                .build()
++            let waiting = document_cases(annex, masonry_class, default_situation, reliability_class, storeys, wall).into_iter().filter(|(_, case)| case.awaits.is_some()).map(|(id, _)| id).collect::<std::collections::BTreeSet<_>>();
++            let subject = wall_subject(wall, &wall_path(wall, "loadCases"));
++            let row = CheckResult::assess(format!("en1996.loads.empty.{}", wall.id), "EN 1996-1-1", clause("EN 1996-1-1", "§2", "2"), subject.clone(), title).annex(annex);
++            if waiting.is_empty() {
++                row.not_applicable(loc("Non-load-bearing wall without load cases: only its own weight acts, wind and earth are not entered.", "Nichttragende Wand ohne Lastfälle: Es wirkt nur das Eigengewicht, Wind und Erddruck sind nicht angegeben.")).build()
++            } else {
++                let ids = waiting.into_iter().collect::<Vec<_>>().join(", ");
++                row.evidence_only(CheckStatus::UnverifiedBasis)
++                    .explanation(loc(&format!("loadCases is empty, but checks of this non-load-bearing wall need a load and are not verified: {ids}."), &format!("loadCases ist leer, aber Nachweise dieser nichttragenden Wand brauchen eine Last und sind nicht geführt: {ids}.")))
++                    .remedy(Remedy::advisory(subject, loc("Enter at least one load case in loadCases; enter 0 for a load that does not act.", "Mindestens einen Lastfall in loadCases eingeben; für eine Last, die nicht wirkt, 0 eingeben.")))
++                    .build()
++            }
+         } else {
+             missing_input(
+                 annex,
+                 format!("en1996.loads.empty.{}", wall.id),
+                 wall_subject(wall, &wall_path(wall, "loadCases")),
+-                loc("Load cases present", "Lastfälle vorhanden"),
++                title,
+                 loc("loadCases is empty: compression, shear, flexure and the fire load ratio of the wall are not verified.", "loadCases ist leer: Druck, Querkraft, Biegung und das Brandlastverhältnis der Wand sind nicht nachgewiesen."),
+                 loc("Enter at least one load case in loadCases.", "Mindestens einen Lastfall in loadCases eingeben."),
+             )
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🌦️serviceability-simplified-and-fire/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🌦️serviceability-simplified-and-fire/🦀️.rs
+index 87651e5..c08d16d 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🌦️serviceability-simplified-and-fire/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🌦️serviceability-simplified-and-fire/🦀️.rs
+@@ -147,7 +147,7 @@ fn m80(c: &Case) -> R {
+         out.push(Outcome::limit(QuantityKind::Length, "building-height", &format!("building height ≤ {:.0} m", limit("building-height")), &format!("Gebäudehöhe ≤ {:.0} m", limit("building-height")), ht, limit("building-height"), format!("H={ht:.1} m")).basis(&basis));
+     }
+     if let Ok(s) = c.n("span_m") {
+-        out.push(Outcome::limit(QuantityKind::Length, "span", &format!("floor span ≤ {:.0} m", limit("floor-span")), &format!("Deckenstützweite ≤ {:.0} m", limit("floor-span")), s, limit("floor-span"), format!("l_f={s:.2} m")).basis(&basis));
++        out.push(Outcome::limit(QuantityKind::Length, "span", &format!("floor span ≤ {:.0} m", limit("floor-span")), &format!("Deckenstützweite ≤ {:.0} m", limit("floor-span")), s, limit("floor-span"), format!("l_f={s:.2} m")).loaded(true).basis(&basis));
+     }
+     if let Ok(q) = c.n("qk_pa") {
+         out.push(Outcome::limit(QuantityKind::Stress, "imposed", &format!("imposed load ≤ {:.0} kN/m²", limit("imposed-load") / 1000.0), &format!("Nutzlast ≤ {:.0} kN/m²", limit("imposed-load") / 1000.0), q, limit("imposed-load"), format!("q_k={q:.0} Pa")).basis(&basis));
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🦀️.rs
+index 1a7b400..0ddf033 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🦀️.rs
+@@ -46,6 +46,7 @@ pub struct Case {
+     pub advisory: bool,
+     pub reads: Vec<&'static str>,
+     pub gap: Option<Gap>,
++    pub awaits: Option<Gap>,
+ }
+ 
+ /// 🕳️ Why a case of the document has nothing to evaluate.
+@@ -65,7 +66,7 @@ pub enum GapKind {
+ 
+ impl Case {
+     pub fn new(id: &str, annex: AnnexChoice) -> Self {
+-        Self { id: id.into(), annex, num: BTreeMap::new(), text: BTreeMap::new(), vec: BTreeMap::new(), subject: None, paths: BTreeMap::new(), advisory: false, reads: Vec::new(), gap: None }
++        Self { id: id.into(), annex, num: BTreeMap::new(), text: BTreeMap::new(), vec: BTreeMap::new(), subject: None, paths: BTreeMap::new(), advisory: false, reads: Vec::new(), gap: None, awaits: None }
+     }
+     /// 🔗️ Bind the case to a document entity: subject entity, subject path and label, so results resolve in the document.
+     pub fn bound(mut self, entity: &str, path: &str, label: LocalizedCopy) -> Self {
+@@ -87,6 +88,16 @@ impl Case {
+         self.gap = Some(Gap { reason, kind: GapKind::Open(path.into(), action) });
+         self
+     }
++    /// ⏳️ Without load cases on the wall the outcomes that rest on a load ([`Outcome::loaded`]) stay open and name `loadCases`; the other outcomes stay calculated. An entered load case counts, also one with the load 0.
++    pub fn until_loaded(mut self, wall: &MasonryWall) -> Self {
++        if wall.load_cases.is_empty() {
++            self.awaits = Some(Gap {
++                reason: loc("loadCases is empty: the load of this check is unknown, so it is not verified.", "loadCases ist leer: Die Last dieses Nachweises ist unbekannt, er ist daher nicht geführt."),
++                kind: GapKind::Open(wall_path(wall, "loadCases"), loc("Enter at least one load case in loadCases; enter 0 for a load that does not act.", "Mindestens einen Lastfall in loadCases eingeben; für eine Last, die nicht wirkt, 0 eingeben.")),
++            });
++        }
++        self
++    }
+     /// 💤️ Mark the case as not applicable for a stated reason.
+     pub fn without(mut self, reason: LocalizedCopy) -> Self {
+         self.gap = Some(Gap { reason, kind: GapKind::Absent });
+@@ -225,7 +236,7 @@ impl Outcome {
+         self.basis.extend_from_slice(ids);
+         self
+     }
+-    /// 🏋️ Whether the outcome rests on the design effects of the case and so cites [`Case::reads`]; forces, moments and stresses do by default.
++    /// 🏋️ Whether the outcome rests on the design effects of the case and so cites [`Case::reads`]; forces, moments and stresses do by default. These outcomes stay open after [`Case::until_loaded`] on a wall without load cases.
+     pub fn loaded(mut self, loaded: bool) -> Self {
+         self.loaded = loaded;
+         self
+@@ -327,6 +338,10 @@ pub fn evaluate_case(entry_id: &str, case: &Case) -> Vec<CheckResult> {
+                 let basis = if o.basis.is_empty() { String::new() } else { format!(" Unverified NDP basis: {}.", o.basis.join(", ")) };
+                 let basis_de = if o.basis.is_empty() { String::new() } else { format!(" Ungeprüfte NDP-Grundlage: {}.", o.basis.join(", ")) };
+                 let row = base(o.key, &format!("{} – {}", e.en, o.en), &format!("{} – {}", e.de, o.de));
++                if let Some(Gap { reason, kind: GapKind::Open(path, action) }) = case.awaits.as_ref().filter(|_| o.loaded) {
++                    let target = case.subject.as_ref().map_or_else(|| subject(case, "inputs"), |(entity, _, label)| SubjectRef::new(entity, path, label.clone()));
++                    return row.evidence_only(CheckStatus::UnverifiedBasis).explanation(reason.clone()).remedy(Remedy::advisory(target, action.clone())).build();
++                }
+                 let row = if o.mode == Mode::Info { row.informative(Quantity::new(o.kind, o.capacity)) } else { row.utilization(Quantity::new(o.kind, o.demand), Quantity::new(o.kind, o.capacity)) };
+                 let mut b = row
+                     .explanation(loc(&format!("{}{basis}", o.steps), &format!("{}{basis_de}", o.steps_de)));
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🧮️document-cases/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🧮️document-cases/🦀️.rs
+index 53991f8..924981e 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🧮️document-cases/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🧮️document-cases/🦀️.rs
+@@ -122,9 +122,7 @@ pub fn document_cases(annex: AnnexChoice, masonry_class: MasonryClass, default_s
+     }
+     let span_max = wall.load_cases.iter().map(|lc| lc.slab_span_m).fold(0.0, f64::max);
+     let q_max = wall.load_cases.iter().map(|lc| lc.q_k_imposed_pa).fold(0.0, f64::max);
+-    out.push((
+-        "M-80",
+-        bound(".simplified")
++    let simplified = bound(".simplified")
+             .advisory()
+             .with_path("h_m", &wall_path(wall, "heightM"))
+             .with_path("l_m", &wall_path(wall, "lengthM"))
+@@ -132,10 +130,8 @@ pub fn document_cases(annex: AnnexChoice, masonry_class: MasonryClass, default_s
+             .with_n("h_m", wall.height_m)
+             .with_n("l_m", wall.length_m)
+             .with_n("storeys", f64::from(storeys))
+-            .with_n("height_total_m", f64::from(storeys) * wall.height_m)
+-            .with_n("span_m", span_max)
+-            .with_n("qk_pa", q_max),
+-    ));
++            .with_n("height_total_m", f64::from(storeys) * wall.height_m);
++    out.push(("M-80", if wall.load_cases.is_empty() && matches!(wall.wall_type, WallType::NonLoadBearing) { simplified } else { simplified.with_n("span_m", span_max).with_n("qk_pa", q_max).until_loaded(wall) }));
+     let (n_bot, effect_reads) = semio_s_plugin_norm_compliance::record_ndp_reads(|| wall.load_cases.iter().flat_map(|lc| design_effects(annex, wall, lc, default_situation, reliability_class)).map(|e| e.n_bot).fold(0.0, f64::max));
+     let n_min = wall.load_cases.iter().flat_map(|lc| design_effects(annex, wall, lc, default_situation, reliability_class)).map(|e| e.n_mid).fold(f64::INFINITY, f64::min);
+     let sigma_min = if n_min.is_finite() { (n_min / area_m2(wall).max(1e-9)).max(0.0) } else { 0.0 };
+@@ -168,7 +164,7 @@ pub fn document_cases(annex: AnnexChoice, masonry_class: MasonryClass, default_s
+                 .with_n("sigma_d_pa", sigma_min)
+                 .with_n("fvk0_pa", f_vk0_mpa(annex, wall.unit_material, wall.mortar_type, wall.mortar_class) * 1e6)
+                 .with_n("gamma_m", gamma_m)
+-                .with_n("v_ed_n", wall.in_plane_shear_n.abs()),
++                .with_n("v_ed_n", wall.in_plane_shear_n.abs()).until_loaded(wall),
+         ));
+     }
+     let steel = wall.reinforced && wall.as_vertical_m2 > 0.0 && wall.f_yd_pa > 0.0;
+@@ -215,7 +211,7 @@ pub fn document_cases(annex: AnnexChoice, masonry_class: MasonryClass, default_s
+                 .with_n("as_m2", wall.as_vertical_m2 / l_ef)
+                 .with_n("fyd_pa", wall.f_yd_pa)
+                 .with_n("fd_pa", f_k / gamma_m)
+-                .with_n("m_ed_nm", m_ed),
++                .with_n("m_ed_nm", m_ed).until_loaded(wall),
+         ));
+     }
+     out.extend(members::member_cases(annex, default_situation, reliability_class, wall, gamma_m, f_k, &resistance_reads));
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🧮️document-cases/🧰️members/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🧮️document-cases/🧰️members/🦀️.rs
+index 8f595e2..56e1241 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🧮️document-cases/🧰️members/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🧮️document-cases/🧰️members/🦀️.rs
+@@ -70,7 +70,7 @@ pub(super) fn member_cases(annex: AnnexChoice, default_situation: DesignSituatio
+     let e_masonry = 1000.0 * f_k;
+     let mut out: Vec<(&'static str, Case)> = Vec::new();
+     for p in &wall.piers {
+-        out.push(("M-15", row_case(annex, wall, "piers", &p.id, "widthM", "").cites(&g.effect_reads).cites(resistance_reads).with_path("pier_l_m", &row_path(wall, "piers", &p.id, "widthM")).with_n("pier_l_m", p.width_m).with_n("t_m", t).with_n("fd_pa", f_d).with_n("phi", PIER_PHI).with_n("n_pier_n", g.n_max * p.width_m / l.max(1e-9))));
++        out.push(("M-15", row_case(annex, wall, "piers", &p.id, "widthM", "").cites(&g.effect_reads).cites(resistance_reads).with_path("pier_l_m", &row_path(wall, "piers", &p.id, "widthM")).with_n("pier_l_m", p.width_m).with_n("t_m", t).with_n("fd_pa", f_d).with_n("phi", PIER_PHI).with_n("n_pier_n", g.n_max * p.width_m / l.max(1e-9)).until_loaded(wall)));
+     }
+     for lt in &wall.lintels {
+         out.push(("M-15", row_case(annex, wall, "lintels", &lt.id, "spanM", "").with_path("opening_w_m", &row_path(wall, "lintels", &lt.id, "spanM")).with_n("t_m", t).with_n("opening_w_m", lt.span_m).with_n("density", wall.density_kg_m3)));
+@@ -103,7 +103,7 @@ pub(super) fn member_cases(annex: AnnexChoice, default_situation: DesignSituatio
+                 .with_n("w_ed_pa", g.w_ed)
+                 .with_n("t1_m", t)
+                 .with_n("t2_m", 0.0)
+-                .with_n("tie_rd_n", rd),
++                .with_n("tie_rd_n", rd).until_loaded(wall),
+         ));
+     }
+     let anchors: Vec<&WallTie> = wall.ties.iter().filter(|x| tie_kind_is(x, TieKind::Anchor)).collect();
+@@ -129,7 +129,7 @@ pub(super) fn member_cases(annex: AnnexChoice, default_situation: DesignSituatio
+                 .with_n("s_anchor_m", if anchors.is_empty() { l } else { spacing })
+                 .with_n("anchor_rk_n", if rk.is_finite() { rk } else { 0.0 })
+                 .with_n("ring_tie_n", rings.iter().map(|x| x.capacity_n).sum::<f64>())
+-                .with_n("gamma_m", 1.0),
++                .with_n("gamma_m", 1.0).until_loaded(wall),
+         ));
+     }
+     for p in &wall.prestress {
+@@ -154,7 +154,7 @@ pub(super) fn member_cases(annex: AnnexChoice, default_situation: DesignSituatio
+                 .with_n("fd_pa", f_d)
+                 .with_n("fxk1_pa", f_xk_pa(1, wall))
+                 .with_n("gamma_m", gamma_m)
+-                .with_n("z_m3", l * t * t / 6.0),
++                .with_n("z_m3", l * t * t / 6.0).until_loaded(wall),
+         ));
+     }
+     if let Some(first) = wall.confined.first() {
+@@ -232,7 +232,7 @@ pub(super) fn member_cases(annex: AnnexChoice, default_situation: DesignSituatio
+                 loc("Enter at least one load case in loadCases.", "Mindestens einen Lastfall in loadCases eingeben."),
+             );
+         }
+-        out.push(("M-20", c));
++        out.push(("M-20", c.until_loaded(wall)));
+         if let Some(bar) = wall.bars.iter().find(|b| b.kind == BarKind::Shear) {
+             out.push((
+                 "M-41",
+@@ -300,7 +300,7 @@ pub(super) fn member_cases(annex: AnnexChoice, default_situation: DesignSituatio
+                     .with_n("n_ed_n", n_ed)
+                     .with_n("fd_pa", f_d)
+                     .with_v("bar_a_m2", &deep.iter().map(|b| PI * b.diameter_m.powi(2) / 4.0).collect::<Vec<_>>())
+-                    .with_v("bar_y_m", &deep.iter().map(|_| (h - wall.cover_m).max(0.0)).collect::<Vec<_>>()),
++                    .with_v("bar_y_m", &deep.iter().map(|_| (h - wall.cover_m).max(0.0)).collect::<Vec<_>>()).until_loaded(wall),
+             ));
+         }
+     }
+@@ -337,7 +337,7 @@ pub(super) fn member_cases(annex: AnnexChoice, default_situation: DesignSituatio
+                 .with_n("n_max_n", g.n_max / effective_length_m(wall))
+                 .with_n("qk_pa", SURCHARGE_PA)
+                 .with_n("hydrostatic", GROUNDWATER)
+-                .with_n("fd_pa", f_d),
++                .with_n("fd_pa", f_d).until_loaded(wall),
+         ));
+     }
+     let earth_force = wall.load_cases.iter().any(|lc| lc.h_k_earth_n != 0.0);
+@@ -369,7 +369,7 @@ pub(super) fn member_cases(annex: AnnexChoice, default_situation: DesignSituatio
+                 .with_n("k_theta", K_THETA)
+                 .with_n("phi", ISOTHERM_PHI)
+                 .with_n("fd_pa", f_d)
+-                .with_n("n_ed_fi_n", g.n_ed_fi),
++                .with_n("n_ed_fi_n", g.n_ed_fi).until_loaded(wall),
+         ));
+     }
+     out
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🪢️reinforced-special-and-ties/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🪢️reinforced-special-and-ties/🦀️.rs
+index 68131fa..e3fb226 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🪢️reinforced-special-and-ties/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🪢️reinforced-special-and-ties/🦀️.rs
+@@ -151,12 +151,12 @@ fn m44(c: &Case) -> R {
+     let fd = c.n("fd_pa")?;
+     let mut out = vec![
+         Outcome::limit(QuantityKind::Stress, "initial-stress", "σ_p0 ≤ 0.75 f_pk", "σ_p0 ≤ 0,75 f_pk", sigma_p0, 0.75 * fpk, format!("σ_p0={:.1} MPa", sigma_p0 / 1e6)).loaded(false).basis(&basis).fix("p0_n", QuantityKind::Force, p0, 0.75 * fpk * ap, false),
+-        Outcome::info(QuantityKind::Force, "p-eff", "effective prestress force after losses", "wirksame Vorspannkraft nach Verlusten", p_eff, format!("losses: creep {:.1}, shrinkage {:.1}, relaxation {:.1} MPa", d_creep / 1e6, d_shrink / 1e6, d_relax / 1e6)).basis(&basis),
++        Outcome::info(QuantityKind::Force, "p-eff", "effective prestress force after losses", "wirksame Vorspannkraft nach Verlusten", p_eff, format!("losses: creep {:.1}, shrinkage {:.1}, relaxation {:.1} MPa", d_creep / 1e6, d_shrink / 1e6, d_relax / 1e6)).loaded(false).basis(&basis),
+         bearing_fix(c, Outcome::limit(QuantityKind::Stress, "compression", "(N_Ed + P_eff)/A ≤ f_d", "(N_Ed + P_eff)/A ≤ f_d", (n_ed + p0) / a, fd, "initial prestress plus load against the design strength".into()).steps_de("Vorspannung im Anfangszustand plus Last gegenüber der Bemessungsfestigkeit").basis(&basis).fix("a_m2", QuantityKind::Area, a, ceil_to((n_ed + p0) / fd, 1e-4), true), (n_ed + p0) / fd, a),
+     ];
+     if c.enters(&["fxk1_pa", "z_m3", "gamma_m"]) {
+         let m_rd = (c.n("fxk1_pa")? / c.gamma_m()? + sigma_eff) * c.n("z_m3")?;
+-        out.push(Outcome::info(QuantityKind::Moment, "m-rd", "flexural resistance (f_xd1 + σ_p,eff) Z", "Biegewiderstand (f_xd1 + σ_p,eff) Z", m_rd, format!("σ_p,eff={:.3} MPa, M_Rd={m_rd:.0} N·m", sigma_eff / 1e6)).basis(&basis));
++        out.push(Outcome::info(QuantityKind::Moment, "m-rd", "flexural resistance (f_xd1 + σ_p,eff) Z", "Biegewiderstand (f_xd1 + σ_p,eff) Z", m_rd, format!("σ_p,eff={:.3} MPa, M_Rd={m_rd:.0} N·m", sigma_eff / 1e6)).loaded(false).basis(&basis));
+     }
+     Ok(out)
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+index b9eb0e4..28d2d8e 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+@@ -1255,8 +1255,11 @@ fn a_wall_without_load_cases_keeps_the_checks_that_need_no_load() {
+     assert_missing(&doc, "en1996.loads.empty.wall-reinforced", "loadCases");
+     let mut partition = doc.clone();
+     partition.walls[0].wall_type = WallType::NonLoadBearing;
++    assert_open(&partition, "en1996.loads.empty.wall-reinforced", "walls[id=wall-reinforced].loadCases");
++    (partition.walls[0].reinforced, partition.walls[0].as_vertical_m2, partition.walls[0].as_horizontal_m2, partition.walls[0].f_yd_pa) = (false, 0.0, 0.0, 0.0);
++    partition.walls[0].bars.clear();
+     assert_eq!(status_of(&partition, "en1996.loads.empty.wall-reinforced"), Some(CheckStatus::NotApplicable));
+-    assert_eq!(find(&bare, "en1996.3.simplified.wall-reinforced").map(|(status, _)| status), Some(CheckStatus::NotApplicable));
++    assert_open(&doc, "en1996.3.simplified.wall-reinforced", "walls[id=wall-reinforced].loadCases");
+     assert!(bare.checks.iter().all(|c| !c.id.starts_with("en1996.1-2.fire.load.")));
+ }
+ 
+@@ -1273,6 +1276,44 @@ fn in_plane_shear_without_a_load_case_is_open_under_its_field_name() {
+     assert_open(&doc, &format!("en1996.m-20.input.{id}.inplane"), &format!("walls[id={id}].loadCases"));
+ }
+ 
++/// ⏳️ Without load cases every row that rests on a load is open and names `loadCases`, none is met or failed with a load of 0, and the rows beside it keep the value they have with loads; a load case entered as 0 is calculated.
++#[test]
++fn rows_that_need_a_load_are_open_without_load_cases_and_the_others_stay() {
++    let path = family_any_dir().join("🧪️tests/🧫️fixtures/🚦️check-outcome/no-load-case/🔣️.json");
++    let bare: En1996Snapshot = serde_json::from_str(&std::fs::read_to_string(path).expect("readable document")).expect("document");
++    let mut loaded = bare.clone();
++    let zero = bare.walls.iter().find(|wall| wall.id == "partition-zero").expect("wall").load_cases.clone();
++    loaded.walls.iter_mut().for_each(|wall| wall.load_cases = zero.clone());
++    let (before, after) = (evaluate(&loaded), evaluate(&bare));
++    let row = |report: &CheckReport, id: &str| report.checks.iter().find(|check| check.id == id).map(|check| (check.status, check.utilization.to_bits(), check.explanation.en.clone()));
++    let needs_load = [
++        "en1996.m-15.pier-compression.", "en1996.m-34.n-min.", "en1996.m-34.n-max.", "en1996.m-40.m-rd.", "en1996.m-42.m-rd-n.", "en1996.m-44.compression.", "en1996.m-50.tie-force.",
++        "en1996.m-51.anchor.", "en1996.m-80.span.", "en1996.m-80.imposed.", "en1996.m-82.v-rd.", "en1996.m-91.n-rd-fi.", "en1996.3.basement.",
++    ];
++    for prefix in needs_load {
++        let open: Vec<_> = after.checks.iter().filter(|check| check.id.starts_with(prefix) && !check.id.contains("partition-zero")).collect();
++        assert!(!open.is_empty(), "{prefix}");
++        for check in open {
++            assert!(check.status == CheckStatus::UnverifiedBasis && check.explanation.en.contains("loadCases is empty") && check.explanation.de.contains("loadCases ist leer"), "{}: {}", check.id, check.explanation.en);
++            assert!(check.remedies.iter().any(|remedy| remedy.target.path.ends_with(".loadCases")), "{}", check.id);
++        }
++    }
++    for id in [
++        "en1996.m-15.pier-length.wall-members.piers.pier-1", "en1996.m-34.height.wall-members.soil", "en1996.m-34.thickness.wall-members.soil", "en1996.m-40.as-min.wall-members", "en1996.m-40.as-max.wall-members",
++        "en1996.m-44.initial-stress.wall-members.prestress.ps-1", "en1996.m-44.p-eff.wall-members.prestress.ps-1", "en1996.m-50.density.partition-tied.ties.tie-1.cavity", "en1996.m-80.height-limit.wall-bearing.simplified",
++        "en1996.m-82.lc-min.wall-members.simplified-shear", "en1996.m-91.t-red.wall-members.isotherm", "en1996.m-43.shear.wall-members.confined.conf-1",
++    ] {
++        assert!(row(&before, id).is_some(), "{id}");
++        assert_eq!(row(&after, id), row(&before, id), "{id}");
++    }
++    assert_open(&bare, "en1996.loads.empty.partition-tied", "walls[id=partition-tied].loadCases");
++    assert_eq!(status_of(&bare, "en1996.loads.empty.partition-plain"), Some(CheckStatus::NotApplicable));
++    assert!(after.checks.iter().any(|check| check.id == "en1996.loads.empty.partition-tied" && check.explanation.en.contains("M-50") && check.explanation.de.contains("M-50")));
++    let calculated = after.checks.iter().find(|check| check.id.starts_with("en1996.m-50.tie-force.partition-zero.")).expect("calculated");
++    assert!(calculated.utilization == 0.0 && !calculated.explanation.en.contains("loadCases is empty"));
++    assert_eq!(status_of(&bare, "en1996.loads.empty.partition-zero"), None);
++}
++
+ /// 👯️ The outcome document `sqlite-example` is the example of the SQLite snapshot, byte for byte.
+ #[test]
+ fn the_sqlite_outcome_document_equals_the_sqlite_example() {

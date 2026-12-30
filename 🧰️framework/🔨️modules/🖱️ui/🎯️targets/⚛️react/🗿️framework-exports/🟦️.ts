@@ -147,7 +147,7 @@ export {
 };
 export { type PaneHostProps, PaneHost, type PaneProps, Pane } from "@semio-tech/ui/elements/WindowPane";
 export { type EngagementOption, type EngagementStatus, type EngagementRingOption, type EngagementSliderControl, type EngagementStepperControl, type EngagementRingControl, type EngagementToggleGroupOption, type EngagementToggleGroupControl, type EngagementSelectItem, type EngagementSelectControl, type EngagementControl, UI_ENGAGEMENT, ENGAGEMENT_USER, type EngagementSpec, type EngagementProps, Engagement } from "@semio-tech/ui/elements/Engagement";
-export { UI_WINDOW_SEARCH, type SearchInput, type SearchPossible, filterSearchPossibles, type SearchInlineCompletion, searchInlineCompletion, searchActiveInlineCompletion, searchHighlightedLabel, isUiTypingTarget, isWindowSearchTypingTarget, shouldRouteKeysToWindowSearch, queryWindowSearchInput, focusActiveSearchInput, revealActiveSearchInput, type SearchLineEdit, SEARCH_LINE_EDIT_SENT_LIMIT, searchControlledLineV1, shouldActivateSearchPossibleOnConfirm, searchSpaceConfirmsLine, applySearchSpaceAction, routeWindowSearchSpace, routeWindowSearchKeydown, routeWindowSearchEscape, SEARCH_LINE_RELEASE_EVENT_V1, type SearchSpec, type SearchProps, normalizeEngagementActionText, Search } from "@semio-tech/ui/elements/WindowSearch";
+export { UI_WINDOW_SEARCH, type SearchInput, type SearchPossible, filterSearchPossibles, type SearchInlineCompletion, searchInlineCompletion, ownsEditorKeyTarget, searchSuggestionKey, searchActiveInlineCompletion, searchHighlightedLabel, isUiTypingTarget, isWindowSearchTypingTarget, shouldRouteKeysToWindowSearch, queryWindowSearchInput, focusActiveSearchInput, revealActiveSearchInput, type SearchLineEdit, SEARCH_LINE_EDIT_SENT_LIMIT, searchControlledLineV1, shouldActivateSearchPossibleOnConfirm, searchSpaceConfirmsLine, applySearchSpaceAction, routeWindowSearchSpace, routeWindowSearchKeydown, routeWindowSearchEscape, SEARCH_LINE_RELEASE_EVENT_V1, type SearchSpec, type SearchProps, normalizeEngagementActionText, Search } from "@semio-tech/ui/elements/WindowSearch";
 export { ContextMenuChrome } from "@semio-tech/ui/elements/ContextMenu/chrome";
 export { windowMeasuresDefaultWidthPx, windowMeasuresMinWidthPx, windowMeasuresMaxWidthPx, windowChromeClearedTopOffset, WINDOW_PANE_MEASURES_ICON, WINDOW_PANE_ACTIONS_ICON, WINDOW_PANE_SEARCH_ICON, WINDOW_PANE_UTILITIES_ICON } from "@semio-tech/ui/modules/window-measures";
 export { publishShellNavbarLeadingEndPx, shellNavbarTrailingEndWidthByRoot, useShellNavbarTrailingEndWidthPx, type SafeAreaBox, type ChromePanelOccupancy, type SafeAreaYield, type ChromePanelSafeArea, safeAreaBoxFromRect, windowChromeInsets, measureWindowChromeInsets, useWindowChromeInsetVariables, type WindowChromeInsets, type WindowChromeChip, publishShellChromePanelBox, useShellChromePanelBoxes, chromeHostedPanelTrailingClearStyle, chromePanelSafeArea, chromePanelSafeAreaStyle, useChromePanelSafeArea } from "@semio-tech/ui/modules/chrome-safe-area";
@@ -250,7 +250,9 @@ export {
   Color,
   ConeGeometry,
   CylinderGeometry,
+  DataArrayTexture,
   DataTexture,
+  FloatType,
   DirectionalLight,
   DoubleSide,
   DynamicDrawUsage,
@@ -265,6 +267,8 @@ export {
   Mesh,
   MeshNormalMaterial,
   MeshPhysicalMaterial,
+  MeshDepthMaterial,
+  MeshDistanceMaterial,
   MeshStandardMaterial,
   NeutralToneMapping,
   NoToneMapping,
@@ -306,6 +310,8 @@ export {
 export type { Material, MagnificationTextureFilter, MinificationTextureFilter } from "three";
 export { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 export { GLTFLoader };
+
+export { enableGltfMeshopt } from "../📦️packages/🟦️typescript/🧵️meshopt.ts";
 export { OBJLoader } from "three/addons/loaders/OBJLoader.js";
 export { OrbitControls as ThreeOrbitControls } from "three/addons/controls/OrbitControls.js";
 // #endregion 📰️Three.js

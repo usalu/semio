@@ -20,3 +20,5 @@ export const REPLACEMENT_REFUSAL_V1: string;
 /** 🧷️ The environment names of the client that happened to start the service, which the service drops so they never follow it (its capacity grant, its plan child, its lease owner and its graph hand-over).
  * @see ../../🧪️tests/🛡️client-kill/🟦️.ts */
 export const CLIENT_BOUND_ENVIRONMENT_V1: readonly string[];
+export const HOST_SEAL_ENVIRONMENT_V1:"SEMIO_HOST_SEAL";
+export function hostSealOfEnvironmentV1(environment:Readonly<Record<string,string|undefined>>):string|undefined;

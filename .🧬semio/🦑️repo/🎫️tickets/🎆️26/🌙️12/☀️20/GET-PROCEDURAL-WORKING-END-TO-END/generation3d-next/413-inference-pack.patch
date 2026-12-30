@@ -1,0 +1,294 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/📐️geometry-service/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/📐️geometry-service/🦀️.rs
+@@ -102,7 +102,7 @@
+     }
+ }
+ 
+-/// 📥️ A geometry request: the snapshot stated in full, or the artifact document the gateway binds; optionally the selected generation whose values override the sliders.
++/// 📥️ A geometry request: the snapshot stated in full, or none when the gateway binds the artifact's snapshot pack beside it; optionally the selected generation whose values override the sliders.
+ #[derive(Clone, Debug, ToValue, FromValue)]
+ #[value(rename_all = "camelCase", deny_unknown_fields)]
+ pub struct GeometryRequest {
+@@ -114,15 +114,15 @@
+ 
+ impl GeometryRequest {
+     /// 📸️ The snapshot this request evaluates, with the selected generation applied; ownership moves to the caller.
+-    pub fn into_snapshot(self, document: Option<&[u8]>) -> Result<Generation3dSnapshot, String> {
++    pub fn into_snapshot(self, document: Option<&[u8]>) -> Result<Generation3dSnapshot, ArtifactInferenceExecutionError> {
+         let mut snapshot = match (self.snapshot, document) {
+             (Some(snapshot), None) => snapshot,
+-            (None, Some(pack)) => <Generation3dSnapshot as pack::snapshot::ArtifactPack>::decode_pack(pack).map_err(|error| format!("artifact-document-decode:{error:?}"))?,
++            (None, Some(pack)) => <Generation3dSnapshot as pack::snapshot::ArtifactPack>::decode_pack(pack).map_err(|error| ArtifactInferenceExecutionError::new("generation3d.geometry.document", format!("{error:?}")))?,
+             (Some(snapshot), Some(_)) => {
+                 snapshot.retire_cold();
+-                return Err("state exactly one of `snapshot` and `document`".into());
++                return Err(invalid("state `snapshot` or name the artifact, not both"));
+             }
+-            (None, None) => return Err("state `snapshot`, or name the artifact so `document` is bound".into()),
++            (None, None) => return Err(ArtifactInferenceExecutionError::new("artifact-inference.document-missing", "state `snapshot`, or name the artifact with `artifactId`")),
+         };
+         if let Some(selected) = self.generation.as_deref() {
+             let patched = generation_host_snapshot_for(&snapshot.host_snapshot, snapshot.generation.as_state(), Some(selected));
+@@ -274,7 +274,7 @@
+                     }
+                     let text=std::str::from_utf8(request.canonical_payload).map_err(|error|invalid(error.to_string()))?;
+                     let parsed:GeometryRequest=semio_framework_pack_json::from_json_str(text,semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error|invalid(error.to_string()))?;
+-                    let snapshot=parsed.into_snapshot(document).map_err(invalid)?;
++                    let snapshot=parsed.into_snapshot(document)?;
+                     host.checkpoint_published.set(false);
+                     **admission=Some(EngineAdmission::new(digest.clone(),snapshot,mode,request.cancellation_id.to_string()));
+                 }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/📐️geometry-service/🧪️tests/🔬️unit/🟦️.ts
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/📐️geometry-service/🧪️tests/🔬️unit/🟦️.ts
+@@ -31,13 +31,14 @@
+   if (!validateSnapshot(fixture.request.snapshot)) throw new Error(JSON.stringify(validateSnapshot.errors));
+ });
+ 
+-test("the request schema refuses both carriers at once, neither, unknown members and an empty generation", () => {
++test("the request schema takes a stated snapshot or a bound artifact and refuses an inline document, unknown members and an empty generation", () => {
+   const snapshot = fixture.request.snapshot;
+   expect(fails(validateRequest, { snapshot, document: { pack: "AA==", spr: "AA==" } })).toBe(true);
+-  expect(fails(validateRequest, {})).toBe(true);
++  expect(fails(validateRequest, {})).toBe(false);
+   expect(fails(validateRequest, { snapshot, targets: [] })).toBe(true);
+   expect(fails(validateRequest, { snapshot, generation: "" })).toBe(true);
+-  expect(fails(validateRequest, { document: { pack: "AA==", spr: "AA==" }, generation: "g1" })).toBe(false);
++  expect(fails(validateRequest, { document: { pack: "AA==", spr: "AA==" } })).toBe(true);
++  expect(fails(validateRequest, { generation: "g1" })).toBe(false);
+ });
+ 
+ for (const name of ["complete", "stepped", "faulted"] as const) {
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/📐️geometry-service/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/📐️geometry-service/🧪️tests/🔬️unit/🦀️.rs
+@@ -102,7 +102,7 @@
+ }
+ 
+ fn request_text(read: Generation3dSnapshotRead, generation: Option<&str>) -> String {
+-    let request = GeometryRequest { snapshot: Some(read.into_inner()), document: None, generation: generation.map(str::to_string) };
++    let request = GeometryRequest { snapshot: Some(read.into_inner()), generation: generation.map(str::to_string) };
+     let text = semio_framework_pack_json::to_json_string(&request);
+     request.snapshot.expect("moved in above").retire_cold();
+     text
+@@ -115,9 +115,13 @@
+     mode: WireArtifactInferenceCacheMode,
+ }
+ 
+-fn call(host: &GeometryHost, call: Call<'_>) -> Result<OriginalOracle<ArtifactInferenceExecution>, OriginalOracle<ArtifactInferenceExecutionError>> {
++fn call(host: &GeometryHost, stated: Call<'_>) -> Result<OriginalOracle<ArtifactInferenceExecution>, OriginalOracle<ArtifactInferenceExecutionError>> {
++    call_bound(host, stated, &[])
++}
++
++fn call_bound(host: &GeometryHost, call: Call<'_>, dependencies: &[(String, Vec<u8>)]) -> Result<OriginalOracle<ArtifactInferenceExecution>, OriginalOracle<ArtifactInferenceExecutionError>> {
+     let budgets = WireArtifactInferenceBudget { allocation_bytes: 1 << 24, work_units: call.work_units, recursion_depth: 8 };
+-    let request = ArtifactInferenceExecutionRequest { operation:17,generation:9,cancelled:false, retained:semio_framework_value::retained_clone::RetainedCloneGrant{maximum_items:4096,maximum_copy_bytes:1048576,maximum_capacity_bytes:1048576,maximum_release_bytes:1048576,maximum_depth:128}, policy: &[], budgets: &budgets, cancellation_id: "geometry-test", previous_state: call.previous, requested_cache_mode: call.mode, canonical_payload: call.payload.as_bytes(), dependencies: &[] };
++    let request = ArtifactInferenceExecutionRequest { operation:17,generation:9,cancelled:false, retained:semio_framework_value::retained_clone::RetainedCloneGrant{maximum_items:4096,maximum_copy_bytes:1048576,maximum_capacity_bytes:1048576,maximum_release_bytes:1048576,maximum_depth:128}, policy: &[], budgets: &budgets, cancellation_id: "geometry-test", previous_state: call.previous, requested_cache_mode: call.mode, canonical_payload: call.payload.as_bytes(), dependencies };
+     host.infer(&request,Some(&host.host))
+ }
+ 
+@@ -249,7 +253,7 @@
+         let parsed: serde_json::Value = serde_json::from_str(schema).expect("the schema is JSON");
+         assert_eq!(parsed["type"], "object");
+     }
+-    assert!(contract.artifact_binding.is_some_and(|binding| binding.field == "document" && !binding.required));
++    assert!(contract.artifact_binding.is_some_and(|binding| binding.field.is_empty() && binding.encoding == semio_framework::INFERENCE_ARTIFACT_PACK_MEMBER && !binding.required));
+     semio_plugin::register_artifact_inference_service(geometry_inference_service()).expect("the service registers without conflict");
+     assert!(semio_plugin::artifact_inference_service("s.procedural.generation3d", "s.procedural.generation3d.inference").expect("registry reads").is_some());
+ }
+@@ -392,7 +396,7 @@
+     assert!(minimum > 1);
+     assert_eq!(refusal(&payload, minimum - 1).code, "generation3d.geometry.invalid-request");
+     assert!(host.terminal_is_empty());
+-    assert_eq!(refusal("{}", 10).code, "generation3d.geometry.invalid-request");
++    assert_eq!(refusal("{}", minimum).code, "artifact-inference.document-missing");
+     assert_eq!(refusal("{\"snapshot\": 3}", 10).code, "generation3d.geometry.invalid-request");
+     assert_eq!(refusal("not json", 10).code, "generation3d.geometry.invalid-request");
+     let tight = WireArtifactInferenceBudget { allocation_bytes: 8, work_units: 10, recursion_depth: 1 };
+@@ -429,5 +433,53 @@
+     assert_eq!(output(&plain, "ball"), output(&tall, "ball"));
+     assert_ne!(output(&plain, "box"), output(&tall, "box"));
+     assert_eq!(output(&tall, "view"), output(&tall, "box"));
++}
++fn refusal_cases(fixture: &serde_json::Value) -> Vec<(Vec<(String, Vec<u8>)>, String)> {
++    fixture["documentRefusals"]
++        .as_array()
++        .expect("document refusals")
++        .iter()
++        .map(|case| {
++            let pack = case["pack"].as_array().map(|bytes| bytes.iter().map(|byte| byte.as_u64().expect("octet") as u8).collect::<Vec<u8>>());
++            (pack.map(|pack| (semio_framework::INFERENCE_DOCUMENT_DEPENDENCY.to_string(), pack)).into_iter().collect(), case["code"].as_str().expect("code").to_string())
++        })
++        .collect()
++}
++
++fn bound_pack(width: f64) -> Vec<(String, Vec<u8>)> {
++    let snapshot = document(width, 1.5).into_inner();
++    let pack = <Generation3dSnapshot as pack::snapshot::ArtifactPack>::encode_pack(&snapshot);
++    snapshot.retire_cold();
++    vec![(semio_framework::INFERENCE_DOCUMENT_DEPENDENCY.to_string(), pack)]
+ }
++
++fn completed_bound(host: &GeometryHost, dependencies: &[(String, Vec<u8>)]) -> Vec<GeometryWidgetResult> {
++    let mut previous = None;
++    for _ in 0..100 {
++        let execution = call_bound(host, Call { payload: "{}", work_units: 1000, previous: previous.as_deref(), mode: WireArtifactInferenceCacheMode::Incremental }, dependencies).expect("the service answers a bound document");
++        if execution.complete { return typed(&execution).widgets; }
++        previous = execution.canonical_payload.clone();
++    }
++    panic!("the bound document never completed");
++}
++
++#[test]
++fn a_bound_document_evaluates_like_the_stated_snapshot_and_each_document_is_its_own_run() {
++    let host = GeometryHost::default();
++    for width in [2.0, 3.0] {
++        let (_, stated) = completed_document(&GeometryHost::default(), &request_text(document(width, 1.5), None), 1000);
++        assert_eq!(completed_bound(&host, &bound_pack(width)), typed(&stated).widgets, "{width}");
++    }
++}
++
++#[test]
++fn a_missing_or_undecodable_document_is_refused_by_name() {
++    let host = GeometryHost::default();
++    let units = host.caller.borrow().caller.as_ref().unwrap().source_parent().loan_admission_work_demand().unwrap().max(1000);
++    for (dependencies, code) in refusal_cases(&fixture()) {
++        let error = call_bound(&host, Call { payload: "{}", work_units: units, previous: None, mode: WireArtifactInferenceCacheMode::Incremental }, &dependencies).err().expect("the service refuses");
++        assert_eq!(error.code, code);
++    }
++    assert!(host.terminal_is_empty());
++}
+ //#endregion 🧪️Refusals
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/📐️geometry-service/🧪️tests/🧫️fixtures/🔣️.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/📐️geometry-service/🧪️tests/🧫️fixtures/🔣️.json
+@@ -246,5 +246,9 @@
+         "quality": "exact-analytic"
+       }
+     ]
+-  }
++  },
++  "documentRefusals": [
++    { "name": "no bound document", "pack": null, "code": "artifact-inference.document-missing" },
++    { "name": "undecodable document", "pack": [0, 1, 2], "code": "generation3d.geometry.document" }
++  ]
+ }
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/💡️inferences/🧮️evaluation/📥️request.json
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/💡️inferences/🧮️evaluation/📥️request.json
+@@ -2,17 +2,10 @@
+   "$schema": "https://json-schema.org/draft/2020-12/schema",
+   "$id": "s.flow.flow.evaluation.request",
+   "title": "FlowEvaluationRequest",
+-  "description": "The flow artifact to evaluate, optionally limited to one neuron and everything it depends on.",
++  "description": "Evaluates the flow artifact, optionally limited to one neuron and everything it depends on. Name the artifact; the gateway binds its snapshot pack beside the body.",
+   "type": "object",
+   "additionalProperties": false,
+-  "required": ["document"],
+   "properties": {
+-    "document": {
+-      "type": "object",
+-      "additionalProperties": false,
+-      "required": ["pack", "spr"],
+-      "properties": { "pack": { "type": "string", "contentEncoding": "base64" }, "spr": { "type": "string", "contentEncoding": "base64" } }
+-    },
+     "neuronId": { "type": "string", "minLength": 1 }
+   }
+ }
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/💡️inferences/🧮️evaluation/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/💡️inferences/🧮️evaluation/🦀️.rs
+@@ -303,11 +303,16 @@
+     ArtifactInferenceExecutionError::new(code, message)
+ }
+ 
++/// 📄️ The flow artifact bound to this request, refused by name when it is absent or does not decode.
++fn bound_flow(dependencies: &[(String, Vec<u8>)]) -> Result<FlowSnapshot, ArtifactInferenceExecutionError> {
++    let pack = semio_plugin::inference_document_pack(dependencies).ok_or_else(|| refusal("artifact-inference.document-missing", "name the artifact with `artifactId`"))?;
++    <FlowSnapshot as ArtifactPack>::decode_pack(pack).map_err(|error| refusal("flow.evaluation.document", format!("{error:?}")))
++}
++
+ fn open_run(request: &ArtifactInferenceExecutionRequest<'_>, context: &GeometryInferenceContext) -> Result<FlowEvaluationRun, ArtifactInferenceExecutionError> {
+     let text = std::str::from_utf8(request.canonical_payload).map_err(|error| refusal("flow.evaluation.request", error.to_string()))?;
+     let parsed: FlowEvaluationRequest = semio_framework_pack_json::from_json_str(text, JsonMemberPolicy::Reject).map_err(|error| refusal("flow.evaluation.request", error.to_string()))?;
+-    let pack = semio_plugin::inference_document_pack(request.dependencies).ok_or_else(|| refusal("flow.evaluation.request", "name the artifact to evaluate with `artifactId`"))?;
+-    let parent = <FlowSnapshot as ArtifactPack>::decode_pack(pack).map_err(|error| refusal("flow.evaluation.document", format!("{error:?}")))?;
++    let parent = bound_flow(request.dependencies)?;
+     let children = semio_plugin::RequestChildren(request.dependencies);
+     semio_plugin::require_inference_children(&parent, &children)?;
+     let child: SemioFlowSnapshot = semio_plugin::inference_child(&children, "content", &parent.content.child_id).map_err(|error| refusal("artifact-inference.child-decode", error.to_string()))?;
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/💡️inferences/🧮️evaluation/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/💡️inferences/🧮️evaluation/🧪️tests/🔬️unit/🦀️.rs
+@@ -84,3 +84,27 @@
+     ids.sort_unstable();
+     assert_eq!(ids, limit["neurons"].as_array().unwrap().iter().map(|value| value.as_str().unwrap()).collect::<Vec<_>>());
+ }
++
++fn refusal_cases(fixture: &serde_json::Value) -> Vec<(Vec<(String, Vec<u8>)>, String)> {
++    fixture["documentRefusals"]
++        .as_array()
++        .expect("document refusals")
++        .iter()
++        .map(|case| {
++            let pack = case["pack"].as_array().map(|bytes| bytes.iter().map(|byte| byte.as_u64().expect("octet") as u8).collect::<Vec<u8>>());
++            (pack.map(|pack| (semio_framework::INFERENCE_DOCUMENT_DEPENDENCY.to_string(), pack)).into_iter().collect(), case["code"].as_str().expect("code").to_string())
++        })
++        .collect()
++}
++
++#[test]
++fn a_missing_or_undecodable_document_is_refused_by_name() {
++    let fixture: serde_json::Value = serde_json::from_str(FIXTURE).unwrap();
++    for (dependencies, code) in refusal_cases(&fixture) {
++        assert_eq!(bound_flow(&dependencies).err().expect("refused").code, code);
++    }
++    let binding = FLOW_EVALUATION_INFERENCE_CONTRACT.artifact_binding.expect("artifact binding");
++    assert_eq!((binding.field, binding.encoding, binding.required), ("", semio_framework::INFERENCE_ARTIFACT_PACK_MEMBER, true));
++    let request: serde_json::Value = serde_json::from_str(FLOW_EVALUATION_INFERENCE_CONTRACT.input_schema).unwrap();
++    assert!(request["properties"].get("document").is_none());
++}
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/💡️inferences/🧮️evaluation/🧫️fixtures/🔣️.json
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/💡️inferences/🧮️evaluation/🧫️fixtures/🔣️.json
+@@ -31,5 +31,9 @@
+     "sum": 5.0,
+     "halfExtents": [1.0, 1.5, 2.0],
+     "limitedTo": { "neuronId": "volume", "neurons": ["box", "depth", "height", "volume", "width"] }
+-  }
++  },
++  "documentRefusals": [
++    { "name": "no bound document", "pack": null, "code": "artifact-inference.document-missing" },
++    { "name": "undecodable document", "pack": [0, 1, 2], "code": "flow.evaluation.document" }
++  ]
+ }
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/👁️preview/📥️request.json
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/👁️preview/📥️request.json
+@@ -2,33 +2,14 @@
+   "$schema": "https://json-schema.org/draft/2020-12/schema",
+   "$id": "s.process.process3d.preview.request",
+   "title": "Process3dPreviewRequest",
+-  "description": "The process3d artifact, the picked workshop capability and, when it is being placed, its world position.",
++  "description": "The picked workshop capability and, when it is being placed, its world position. Name the artifact; the gateway binds its snapshot pack beside the body.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+-    "document",
+     "machineId",
+     "capabilityId"
+   ],
+   "properties": {
+-    "document": {
+-      "type": "object",
+-      "additionalProperties": false,
+-      "required": [
+-        "pack",
+-        "spr"
+-      ],
+-      "properties": {
+-        "pack": {
+-          "type": "string",
+-          "contentEncoding": "base64"
+-        },
+-        "spr": {
+-          "type": "string",
+-          "contentEncoding": "base64"
+-        }
+-      }
+-    },
+     "machineId": {
+       "type": "string",
+       "minLength": 1

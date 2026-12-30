@@ -1,7 +1,7 @@
 /** 🧪 `change-test-variation-known` wire twin: the leaf payload `ChangeTestVariationKnown`, exactly as `./🦀️.rs` writes it. Generated from `./🔣️.json`
  * by `repo schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.
  * @see ./🔣️.json */
-import { normWireLiteral, normWireNumber, normWireObject, normWireRequired, normWireString, type NormWireReader } from "@semio-tech/norm-js/registry/contract";
+import { normWireLiteral, normWireNumber, normWireObject, normWireRange, normWireRequired, normWireString, type NormWireReader } from "@semio-tech/norm-js/registry/contract";
 
 export interface ChangeTestVariationKnown {
   mutation: "changeTestVariationKnown";
@@ -9,4 +9,4 @@ export interface ChangeTestVariationKnown {
   newVariationKnown: number;
 }
 
-export const parseChangeTestVariationKnown: NormWireReader<ChangeTestVariationKnown> = normWireObject<ChangeTestVariationKnown>({ mutation: normWireRequired(normWireLiteral("changeTestVariationKnown")), id: normWireRequired(normWireString), newVariationKnown: normWireRequired(normWireNumber) });
+export const parseChangeTestVariationKnown: NormWireReader<ChangeTestVariationKnown> = normWireObject<ChangeTestVariationKnown>({ mutation: normWireRequired(normWireLiteral("changeTestVariationKnown")), id: normWireRequired(normWireString), newVariationKnown: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });

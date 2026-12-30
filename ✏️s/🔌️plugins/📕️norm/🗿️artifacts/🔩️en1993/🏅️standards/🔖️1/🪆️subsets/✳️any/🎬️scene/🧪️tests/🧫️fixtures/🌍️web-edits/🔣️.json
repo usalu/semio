@@ -1,0 +1,31 @@
+[
+  {
+    "edit": {"collection": "memberActions", "field": "action", "leaf": "my", "value": 200000.0},
+    "rows": [
+      ["en1993.7.sls.sls-char-q-imposed", 0.3031, "Pass", 1.1489, "Fail"],
+      ["en1993.6.3.2.mb.uls-6.10-q-imposed", 0.2480, "UnverifiedBasis", 0.9174, "UnverifiedBasis"],
+      ["en1993.1-2.4.2.3.ltb.fire-1", 0.2919, "UnverifiedBasis", 1.0800, "Fail"],
+      ["en1993.1-8.3.6.shear.joint-j1", 0.2006, "UnverifiedBasis", 0.2006, "UnverifiedBasis"]
+    ],
+    "added": [], "removed": [], "reshaped": ["act-b1-g:my"], "still": ["member-b1", "joint-j1:bolts"]
+  },
+  {
+    "edit": {"collection": "members", "field": "length", "leaf": null, "value": 8.0},
+    "rows": [
+      ["en1993.7.sls.sls-char-q-imposed", 0.3031, "Pass", 0.6062, "Pass"],
+      ["en1993.6.3.1.nb.uls-6.10-q-imposed", 0.0937, "UnverifiedBasis", 0.0937, "UnverifiedBasis"],
+      ["en1993.6.3.2.mb.uls-6.10-q-imposed", 0.2480, "UnverifiedBasis", 0.2480, "UnverifiedBasis"]
+    ],
+    "added": ["member-b1:restraint-2", "member-b1:restraint-3"], "removed": [], "reshaped": ["member-b1", "joint-j1:bolts"], "still": ["silo-1"]
+  },
+  {
+    "edit": {"collection": "joints", "field": "boltRows", "leaf": null, "value": 1},
+    "rows": [
+      ["en1993.1-8.3.6.shear.joint-j1", 0.2006, "UnverifiedBasis", 0.4013, "UnverifiedBasis"],
+      ["en1993.1-8.3.6.bearing.joint-j1", 0.1875, "UnverifiedBasis", 0.3751, "UnverifiedBasis"],
+      ["en1993.1-8.3.10.block.joint-j1", 0.1782, "UnverifiedBasis", 0.2819, "UnverifiedBasis"],
+      ["en1993.7.sls.sls-char-q-imposed", 0.3031, "Pass", 0.3031, "Pass"]
+    ],
+    "added": [], "removed": ["joint-j1:gusset"], "reshaped": ["joint-j1:plate", "joint-j1:bolts"], "still": ["member-b1"]
+  }
+]

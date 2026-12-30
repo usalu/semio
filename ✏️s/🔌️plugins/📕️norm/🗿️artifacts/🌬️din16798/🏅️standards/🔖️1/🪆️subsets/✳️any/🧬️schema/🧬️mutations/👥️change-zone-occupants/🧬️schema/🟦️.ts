@@ -8,4 +8,4 @@ export interface ChangeZoneOccupants {
   newOccupants: number;
 }
 
-export const parseChangeZoneOccupants: NormWireReader<ChangeZoneOccupants> = normWireObject<ChangeZoneOccupants>({ zoneId: normWireRequired(normWireString), newOccupants: normWireRequired(normWireRange(normWireInteger, {"minimum":0})) });
+export const parseChangeZoneOccupants: NormWireReader<ChangeZoneOccupants> = normWireObject<ChangeZoneOccupants>({ zoneId: normWireRequired(normWireString), newOccupants: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})) });

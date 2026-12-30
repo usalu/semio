@@ -1,0 +1,3 @@
+# Program dispatch fixture
+
+Restored the missing `🚀️program-dispatch/🧪️tests/cancel-order.json` create-only from authenticated g1-m18 receipt `20261228T093253410Z-60008-a51asc`, SHA-256 `17f111c6461efce8fe0927d2768c4870e969f0623a0cc06795e843201cac83e5`. It supplies the existing test's typed cancellation action and 16-digit operation and generation identifiers; m16 and m07 had no file. The focused Bun test was requested through repo in `20261228T093314090Z-62524-j4b4sy`, but waited for managed capacity and was canceled before execution to avoid competing with active work. No test result is claimed.

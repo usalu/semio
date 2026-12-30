@@ -18,7 +18,7 @@ use norm::CheckReport;
 use scene::diagram_kit::{curves, Xy};
 use scene::*;
 use scene::projection_kit::diagram_parts::{column, stroke, axis};
-use thermal_fire::gas_temperature_k;
+use thermal_fire::{gas_temperature_k, parametric_fire};
 use wind::{cpe_candidates, qp_at};
 use traffic::{RAIL_AXLES, RAIL_AXLE_SPACING, RAIL_LEAD, SW0_GAP, SW0_LENGTH, SW2_GAP, SW2_LENGTH};
 use checks::{part_1_2, part_1_3, part_1_4, part_1_5, part_1_6, part_1_7, part_2, part_3, part_4};
@@ -34,7 +34,6 @@ mod snow_shape;
 
 const SAMPLES: usize = 48;
 const SNOW_MU2_CAP: f64 = 1.6;
-const PARAMETRIC_T_LIM_H: f64 = 20.0 / 60.0;
 
 fn loc(en: &str, de: &str) -> LocalizedCopy {
     LocalizedCopy::new(en, de)
@@ -56,17 +55,10 @@ fn line_or_point(id: &str, en: &str, de: &str, points: Vec<Xy>, tone: Tone, widt
     Series::Scatter { id: id.to_string(), label: loc(en, de), points: points.into_iter().map(|point| ScatterPoint { at: p(point), tone, label: None }).collect() }
 }
 
-fn utilisation_tone(ratio: f64) -> Tone {
-    scene::utilisation_tone(ratio)
-}
-
-fn utilisation_of(report: &CheckReport, check_id: &str) -> Option<f64> {
-    report.checks.iter().find(|c| c.id == check_id && c.utilization.is_finite()).map(|c| c.utilization.max(0.0))
-}
-
 fn marker(report: &CheckReport, id: &str, at: Xy, check_id: Option<String>, label: LocalizedCopy, binding: Option<FieldBinding>) -> Marker {
-    let utilisation = check_id.as_deref().and_then(|c| utilisation_of(report, c));
-    Marker { id: id.to_string(), at: p(at), shape: MarkerShape::Circle, tone: utilisation.map_or(Tone::Neutral, utilisation_tone), label, utilisation, bound_check: check_id, binding }
+    let check = check_id.as_deref().and_then(|id| report.checks.iter().find(|c| c.id == id && c.utilization.is_finite()));
+    let utilisation = check.and_then(crate::norm::CheckResult::rated_utilisation).map(|ratio| ratio.max(0.0));
+    Marker { id: id.to_string(), at: p(at), shape: MarkerShape::Circle, tone: check.map_or(Tone::Neutral, |c| verdict_tone(c.status, c.utilization)), label, utilisation, bound_check: check_id, binding }
 }
 
 fn bound(path: String, unit: &str, k: f64, step: f64) -> FieldBinding {
@@ -82,7 +74,7 @@ fn qp_profile(d: &En1991Snapshot, report: &CheckReport) -> Option<Diagram2d> {
         .iter()
         .filter_map(|f| {
             let q = qp_at(d, f.z)? / 1000.0;
-            Some(marker(report, &format!("face-{}", f.id), [f.z, q], Some(format!("en1991.1-4.wind.{}", f.id)), loc(&format!("{}: z = {:.2} m, q_p = {q:.3} kN/m²", f.id, f.z), &format!("{}: z = {:.2} m, q_p = {q:.3} kN/m²", f.id, f.z).replace('.', ",")), Some(bound(format!("windFaces[id={}].z", f.id), "m", 1.0, 0.1))))
+            Some(marker(report, &format!("face-{}", f.id), [f.z, q], Some(format!("en1991.1-4.wind.{}", f.id)), loc(&format!("{}: z = {:.2} m, q_p = {q:.3} kN/m²", f.id, f.z), &format!("{}: z = {} m, q_p = {} kN/m²", f.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", f.z)), semio_s_plugin_norm_compliance::german_number(format_args!("{q:.3}")))), Some(bound(format!("windFaces[id={}].z", f.id), "m", 1.0, 0.1))))
         })
         .collect();
     Some(Diagram2d {
@@ -113,14 +105,14 @@ fn cpe_area(d: &En1991Snapshot, report: &CheckReport) -> Option<Diagram2d> {
     for f in &d.wind_faces {
         let user: Vec<Xy> = areas.iter().map(|a| [*a, part_1_4::area_cpe(f.c_pe1, f.c_pe10, *a)]).collect();
         columns.push(column(&format!("c_pe {}", f.id), &format!("c_pe {}", f.id), "1", user.iter().map(|q| q[1]).collect()));
-        series.push(line(&format!("cpe-{}", f.id), &format!("{} (c_pe,1 = {:.2}, c_pe,10 = {:.2})", f.id, f.c_pe1, f.c_pe10), &format!("{} (c_pe,1 = {:.2}, c_pe,10 = {:.2})", f.id, f.c_pe1, f.c_pe10), user, Tone::Info, 2.0, Dash::Solid));
+        series.push(line(&format!("cpe-{}", f.id), &format!("{} (c_pe,1 = {:.2}, c_pe,10 = {:.2})", f.id, f.c_pe1, f.c_pe10), &format!("{} (c_pe,1 = {}, c_pe,10 = {})", f.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", f.c_pe1)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", f.c_pe10))), user, Tone::Info, 2.0, Dash::Solid));
         if let Some(&(c10, c1)) = f.zone.chars().next().and_then(|z| cpe_candidates(d, z.to_ascii_uppercase())).as_ref().and_then(|c| c.first()) {
             let table: Vec<Xy> = areas.iter().map(|a| [*a, part_1_4::area_cpe(c1, c10, *a)]).collect();
             columns.push(column(&format!("Table c_pe {}", f.id), &format!("Tabelle c_pe {}", f.id), "1", table.iter().map(|q| q[1]).collect()));
             series.push(line(&format!("table-{}", f.id), &format!("Zone {} (Table 7.1 to 7.4)", f.zone), &format!("Zone {} (Tabellen 7.1 bis 7.4)", f.zone), table, Tone::Neutral, 1.0, Dash::Dashed));
         }
         let area = f.loaded_area.clamp(0.5, 20.0);
-        markers.push(marker(report, &format!("face-{}", f.id), [area, part_1_4::area_cpe(f.c_pe1, f.c_pe10, area)], Some(format!("en1991.1-4.cpe10.{}", f.id)), loc(&format!("{}: A = {:.1} m²", f.id, f.loaded_area), &format!("{}: A = {:.1} m²", f.id, f.loaded_area).replace('.', ",")), Some(bound(format!("windFaces[id={}].loadedArea", f.id), "m2", 1.0, 0.1))));
+        markers.push(marker(report, &format!("face-{}", f.id), [area, part_1_4::area_cpe(f.c_pe1, f.c_pe10, area)], Some(format!("en1991.1-4.cpe10.{}", f.id)), loc(&format!("{}: A = {:.1} m²", f.id, f.loaded_area), &format!("{}: A = {} m²", f.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", f.loaded_area)))), Some(bound(format!("windFaces[id={}].loadedArea", f.id), "m2", 1.0, 0.1))));
     }
     Some(Diagram2d {
         id: "cpe:area".into(),
@@ -145,7 +137,7 @@ fn snow_mu(d: &En1991Snapshot, report: &CheckReport) -> Option<Vec<Diagram2d>> {
     let markers = d
         .roofs
         .iter()
-        .map(|r| marker(report, &format!("roof-{}", r.id), [r.pitch_deg.clamp(0.0, 60.0), part_1_3::mu_1(r.pitch_deg)], Some(format!("en1991.1-3.snow.{}", r.id)), loc(&format!("{}: α = {:.1}°, μ₁ = {:.2}", r.id, r.pitch_deg, part_1_3::mu_1(r.pitch_deg)), &format!("{}: α = {:.1}°, μ₁ = {:.2}", r.id, r.pitch_deg, part_1_3::mu_1(r.pitch_deg)).replace('.', ",")), Some(bound(format!("roofs[id={}].pitchDeg", r.id), "deg", 1.0, 0.5))))
+        .map(|r| marker(report, &format!("roof-{}", r.id), [r.pitch_deg.clamp(0.0, 60.0), part_1_3::mu_1(r.pitch_deg)], Some(format!("en1991.1-3.snow.{}", r.id)), loc(&format!("{}: α = {:.1}°, μ₁ = {:.2}", r.id, r.pitch_deg, part_1_3::mu_1(r.pitch_deg)), &format!("{}: α = {}°, μ₁ = {}", r.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", r.pitch_deg)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", part_1_3::mu_1(r.pitch_deg))))), Some(bound(format!("roofs[id={}].pitchDeg", r.id), "deg", 1.0, 0.5))))
         .collect();
     let first = Diagram2d {
         id: "snow:mu".into(),
@@ -194,9 +186,7 @@ fn fire_curves(d: &En1991Snapshot, report: &CheckReport) -> Option<Diagram2d> {
         columns.push(column(en, de, "°C", points.iter().map(|q| q[1]).collect()));
         series.push(line(id, en, de, points, if selected { Tone::Error } else { Tone::Neutral }, if selected { 2.5 } else { 1.0 }, Dash::Solid));
     }
-    if let Some(qfd) = part_1_2::design_fire_load_j_m2(d.fire_load_basis, d.fire_load_density_qf, d.annex, d.fire_occupancy, d.fire_compartment_area, 1.0) {
-        let opening = (d.fire_opening_factor > 1e-9).then_some(d.fire_opening_factor);
-        let points: Vec<Xy> = times.iter().map(|t| [*t, part_1_2::parametric_gas_temp_k(t * 60.0, d.fire_compartment_area, d.fire_compartment_height, d.fire_thermal_inertia, qfd, opening, PARAMETRIC_T_LIM_H).0 - 273.15]).collect();
+    if let Some(points) = times.iter().map(|t| parametric_fire(d, t * 60.0).map(|(theta, _)| [*t, theta - 273.15])).collect::<Option<Vec<Xy>>>() {
         columns.push(column("Parametric fire (Annex A)", "Parametrische Brandkurve (Anhang A)", "°C", points.iter().map(|q| q[1]).collect()));
         let selected = d.fire_mode == FireMode::Parametric;
         series.push(line("fire-parametric", "Parametric fire (Annex A)", "Parametrische Brandkurve (Anhang A)", points, if selected { Tone::Error } else { Tone::Neutral }, if selected { 2.5 } else { 1.0 }, Dash::Dashed));
@@ -206,16 +196,14 @@ fn fire_curves(d: &En1991Snapshot, report: &CheckReport) -> Option<Diagram2d> {
         .into_iter()
         .collect();
     if d.fire_mode == FireMode::Parametric {
-        if let Some(qfd) = part_1_2::design_fire_load_j_m2(d.fire_load_basis, d.fire_load_density_qf, d.annex, d.fire_occupancy, d.fire_compartment_area, 1.0) {
-            let opening = (d.fire_opening_factor > 1e-9).then_some(d.fire_opening_factor);
-            let fire = part_1_2::parametric_gas_temp_k(d.fire_duration, d.fire_compartment_area, d.fire_compartment_height, d.fire_thermal_inertia, qfd, opening, PARAMETRIC_T_LIM_H).1;
+        if let Some((_, fire)) = parametric_fire(d, d.fire_duration) {
             let (minutes, peak) = (fire.t_max_h * 60.0, fire.theta_max_c);
             markers.push(marker(
                 report,
                 "theta-max",
                 [minutes, peak],
                 Some("en1991.1-2.gas-temperature".into()),
-                loc(&format!("θ_max = {peak:.0} °C at t_max = {minutes:.0} min (O = {:.4} m½, b = {:.0} J/m²s½K, q_t,d = {:.0} MJ/m²)", fire.o, d.fire_thermal_inertia, fire.q_td_mj), &format!("θ_max = {peak:.0} °C bei t_max = {minutes:.0} min (O = {:.4} m½, b = {:.0} J/m²s½K, q_t,d = {:.0} MJ/m²)", fire.o, d.fire_thermal_inertia, fire.q_td_mj).replace('.', ",")),
+                loc(&format!("θ_max = {peak:.0} °C at t_max = {minutes:.0} min (O = {:.4} m½, b = {:.0} J/m²s½K, q_t,d = {:.0} MJ/m²)", fire.o, d.fire_thermal_inertia, fire.q_td_mj), &format!("θ_max = {peak:.0} °C bei t_max = {minutes:.0} min (O = {} m½, b = {:.0} J/m²s½K, q_t,d = {:.0} MJ/m²)", semio_s_plugin_norm_compliance::german_number(format_args!("{:.4}", fire.o)), d.fire_thermal_inertia, fire.q_td_mj)),
                 None,
             ));
         }
@@ -242,8 +230,9 @@ fn influence(d: &En1991Snapshot, report: &CheckReport) -> Option<Diagram2d> {
     let eta = |x: f64| x.min(span - x).max(0.0) / 2.0;
     let line_points: Vec<Xy> = curves::sample_with_breaks(eta, 0.0, span, SAMPLES, &[span / 2.0]);
     let axles = [d.bridge_tandem_x - 0.6, d.bridge_tandem_x + 0.6];
-    let lane = d.bridge_lane.max(1);
-    let markers: Vec<Marker> = axles.iter().enumerate().map(|(i, x)| marker(report, &format!("axle-{i}"), [*x, eta(*x)], Some("en1991.2.lm1-tandem".into()), loc(&format!("Axle {}: x = {x:.2} m, η = {:.3} m", i + 1, eta(*x)), &format!("Achse {}: x = {x:.2} m, η = {:.3} m", i + 1, eta(*x)).replace('.', ",")), None)).collect();
+    let lanes = part_2::lane_layout(d.bridge_lane_width, &d.bridge_lanes.iter().map(|l| l.width).collect::<Vec<_>>()).0;
+    let lane = part_2::governing_lane(d.annex, lanes, part_2::lm1_tandem_n).0;
+    let markers: Vec<Marker> = axles.iter().enumerate().map(|(i, x)| marker(report, &format!("axle-{i}"), [*x, eta(*x)], Some("en1991.2.lm1-tandem".into()), loc(&format!("Axle {}: x = {x:.2} m, η = {:.3} m", i + 1, eta(*x)), &format!("Achse {}: x = {} m, η = {} m", i + 1, semio_s_plugin_norm_compliance::german_number(format_args!("{x:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", eta(*x))))), None)).collect();
     let moment: f64 = axles.iter().map(|x| part_2::lm1_tandem_n(d.annex, lane) * eta(*x)).sum();
     Some(Diagram2d {
         id: "bridge:influence".into(),
@@ -269,7 +258,7 @@ fn rail_influence(d: &En1991Snapshot, report: &CheckReport) -> Option<Diagram2d>
     let eta = |x: f64| x.min(span - x).max(0.0) / 2.0;
     let curve: Vec<Xy> = curves::sample_with_breaks(eta, 0.0, span, SAMPLES, &[mid]);
     let axles: Vec<f64> = (0..RAIL_AXLES).map(|j| mid + (j as f64 - (RAIL_AXLES as f64 - 1.0) / 2.0) * RAIL_AXLE_SPACING).collect();
-    let markers: Vec<Marker> = axles.iter().enumerate().map(|(j, x)| marker(report, &format!("axle-{j}"), [*x, eta(*x)], Some("en1991.2.rail.lm71-axle".into()), loc(&format!("LM71 axle {}: x = {x:.2} m, η = {:.3} m", j + 1, eta(*x)), &format!("LM71-Achse {}: x = {x:.2} m, η = {:.3} m", j + 1, eta(*x)).replace('.', ",")), None)).collect();
+    let markers: Vec<Marker> = axles.iter().enumerate().map(|(j, x)| marker(report, &format!("axle-{j}"), [*x, eta(*x)], Some("en1991.2.rail.lm71-axle".into()), loc(&format!("LM71 axle {}: x = {x:.2} m, η = {:.3} m", j + 1, eta(*x)), &format!("LM71-Achse {}: x = {} m, η = {} m", j + 1, semio_s_plugin_norm_compliance::german_number(format_args!("{x:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", eta(*x))))), None)).collect();
     let area = |a: f64, b: f64| {
         let (a, b) = (a.clamp(0.0, mid), b.clamp(0.0, mid));
         if b <= a { 0.0 } else { span / 4.0 * (b - a) - (b * b - a * a) / 4.0 }
@@ -348,7 +337,7 @@ fn stage_timeline(d: &En1991Snapshot, report: &CheckReport) -> Option<Diagram2d>
             required.extend([[start, years], [end, years]]);
         }
         let (need_en, need_de) = need.map_or(("awaiting values".to_string(), "Werte ausstehend".to_string()), |years| (format!("{years:.0} a"), format!("{years:.0} a")));
-        markers.push(marker(report, &format!("stage-{}", stage.id), [(start + end) / 2.0, stage.return_years], Some(format!("en1991.1-6.stage-return-period.{}", stage.id)), loc(&format!("{}: {:.0} d, T = {:.1} a (required {need_en})", stage.id, stage.duration_days, stage.return_years), &format!("{}: {:.0} d, T = {:.1} a (erforderlich {need_de})", stage.id, stage.duration_days, stage.return_years)), Some(bound(format!("constructionStages[id={}].returnYears", stage.id), "a", 1.0, 0.5))));
+        markers.push(marker(report, &format!("stage-{}", stage.id), [(start + end) / 2.0, stage.return_years], Some(format!("en1991.1-6.stage-return-period.{}", stage.id)), loc(&format!("{}: {:.0} d, T = {:.1} a (required {need_en})", stage.id, stage.duration_days, stage.return_years), &format!("{}: {:.0} d, T = {} a (erforderlich {need_de})", stage.id, stage.duration_days, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", stage.return_years)))), Some(bound(format!("constructionStages[id={}].returnYears", stage.id), "a", 1.0, 0.5))));
         start = end;
     }
     let with_required = required.len() == assumed.len();
@@ -383,13 +372,14 @@ fn silo_pressure(d: &En1991Snapshot, report: &CheckReport) -> Option<Diagram2d> 
     let mut series = vec![line("p-h", if tank { "Hydrostatic pressure" } else { "Horizontal pressure p_h" }, if tank { "Hydrostatischer Druck" } else { "Horizontaldruck p_h" }, horizontal.clone(), Tone::Info, 2.5, Dash::Solid)];
     let mut columns = vec![column("Depth z", "Tiefe z", "m", horizontal.iter().map(|q| q[0]).collect()), column("Horizontal pressure p_h", "Horizontaldruck p_h", "kN/m²", horizontal.iter().map(|q| q[1]).collect())];
     if !tank {
-        let friction = kpa(&|z| part_4::wall_friction_pa(d.silo_bulk_density, d.silo_hydraulic_radius, d.silo_mu, d.silo_k, z));
-        let vertical = kpa(&|z| part_4::janssen_vertical_pa(d.silo_bulk_density, d.silo_hydraulic_radius, d.silo_mu, d.silo_k, z));
-        let patch = kpa(&|z| part_4::patch_pressure_pa(d.silo_bulk_density, d.silo_hydraulic_radius, d.silo_mu, d.silo_k, z, d.annex));
-        let discharge = kpa(&|z| part_4::discharge_horizontal_max_pa(d.silo_bulk_density, d.silo_hydraulic_radius, d.silo_mu, d.silo_k, z));
+        let hydraulic_radius = silo::hydraulic_radius_m(d);
+        let friction = kpa(&|z| part_4::wall_friction_max_pa(d.silo_bulk_density, hydraulic_radius, d.silo_mu, d.silo_k, z));
+        let vertical = kpa(&|z| part_4::janssen_vertical_pa(d.silo_bulk_density, hydraulic_radius, d.silo_mu, d.silo_k, z));
+        let patch = kpa(&|z| silo::patch_pa(d, z));
+        let discharge = kpa(&|z| part_4::discharge_horizontal_max_pa(d.silo_bulk_density, hydraulic_radius, d.silo_mu, d.silo_k, z));
         columns.push(column("Discharge pressure p_he", "Entleerungsdruck p_he", "kN/m²", discharge.iter().map(|q| q[1]).collect()));
         series.push(line("p-he", "Discharge pressure p_he", "Entleerungsdruck p_he", discharge, Tone::Warning, 1.5, Dash::Dashed));
-        for (id, en, de, points, dash) in [("p-w", "Wall friction p_w", "Wandreibung p_w", friction, Dash::Solid), ("p-v", "Vertical pressure p_v", "Vertikaldruck p_v", vertical, Dash::Dotted), ("p-patch", "Patch load p_patch", "Patchlast p_patch", patch, Dash::Dashed)] {
+        for (id, en, de, points, dash) in [("p-w", "Wall friction p_w", "Wandreibung p_w", friction, Dash::Solid), ("p-v", "Vertical pressure p_v (mean values)", "Vertikaldruck p_v (Mittelwerte)", vertical, Dash::Dotted), ("p-patch", "Patch load p_patch", "Patchlast p_patch", patch, Dash::Dashed)] {
             columns.push(column(en, de, "kN/m²", points.iter().map(|q| q[1]).collect()));
             series.push(line(id, en, de, points, Tone::Neutral, 1.5, dash));
         }
@@ -402,7 +392,7 @@ fn silo_pressure(d: &En1991Snapshot, report: &CheckReport) -> Option<Diagram2d> 
         description: loc("Janssen horizontal pressure, wall friction, vertical pressure and patch load of a silo, or the hydrostatic pressure of a tank, over the depth below the top (EN 1991-4, 5.2 and 7).", "Janssen-Horizontaldruck, Wandreibung, Vertikaldruck und Patchlast eines Silos beziehungsweise hydrostatischer Druck eines Tanks über der Tiefe unter der Oberkante (EN 1991-4, 5.2 und 7)."),
         axes: vec![axis("Depth z below the top", "Tiefe z unter Oberkante", QuantityKind::Length, "m", AxisScale::Linear, Some((0.0, height))), axis("Pressure", "Druck", QuantityKind::Pressure, "kN/m²", AxisScale::Linear, None)],
         series,
-        markers: vec![marker(report, "height", at, Some(check.into()), loc(&format!("H = {height:.1} m, p_h = {:.1} kN/m²", at[1]), &format!("H = {height:.1} m, p_h = {:.1} kN/m²", at[1]).replace('.', ",")), Some(bound("siloHeight".into(), "m", 1.0, 0.1)))],
+        markers: vec![marker(report, "height", at, Some(check.into()), loc(&format!("H = {height:.1} m, p_h = {:.1} kN/m²", at[1]), &format!("H = {} m, p_h = {} kN/m²", semio_s_plugin_norm_compliance::german_number(format_args!("{height:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", at[1])))), Some(bound("siloHeight".into(), "m", 1.0, 0.1)))],
         annotations: Vec::new(),
         focus: Some(EntityRef::new(EntityKind::Shell, "silo", "site")),
         legend: true,
@@ -431,9 +421,9 @@ fn psi_chart(d: &En1991Snapshot, report: &CheckReport) -> Option<Diagram2d> {
         return None;
     }
     let index = |i: usize| (i + 1) as f64;
-    let factor = |name: &str, tone: Tone, pick: fn(&(String, LocalizedCopy, f64, f64, f64, Option<String>)) -> f64| Series::Scatter { id: name.to_string(), label: loc(&format!("ψ{}", &name[3..]), &format!("ψ{}", &name[3..])), points: rows.iter().enumerate().map(|(i, r)| ScatterPoint { at: Vec2::new(index(i), pick(r)), tone, label: Some(loc(&format!("{}: ψ{} = {:.1}", r.1.en, &name[3..], pick(r)), &format!("{}: ψ{} = {}", r.1.de, &name[3..], format!("{:.1}", pick(r)).replace('.', ",")))) }).collect() };
+    let factor = |name: &str, tone: Tone, pick: fn(&(String, LocalizedCopy, f64, f64, f64, Option<String>)) -> f64| Series::Scatter { id: name.to_string(), label: loc(&format!("ψ{}", &name[3..]), &format!("ψ{}", &name[3..])), points: rows.iter().enumerate().map(|(i, r)| ScatterPoint { at: Vec2::new(index(i), pick(r)), tone, label: Some(loc(&format!("{}: ψ{} = {:.1}", r.1.en, &name[3..], pick(r)), &format!("{}: ψ{} = {}", r.1.de, &name[3..], semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", pick(r)))))) }).collect() };
     let series = vec![factor("psi0", Tone::Info, |r| r.2), factor("psi1", Tone::Warning, |r| r.3), factor("psi2", Tone::Neutral, |r| r.4)];
-    let markers = rows.iter().enumerate().filter_map(|(i, r)| r.5.as_ref().map(|check| marker(report, &format!("category-{}", r.0), [index(i), r.2], Some(check.clone()), loc(&format!("{}: ψ0 = {:.1}", r.1.en, r.2), &format!("{}: ψ0 = {}", r.1.de, format!("{:.1}", r.2).replace('.', ","))), None))).collect();
+    let markers = rows.iter().enumerate().filter_map(|(i, r)| r.5.as_ref().map(|check| marker(report, &format!("category-{}", r.0), [index(i), r.2], Some(check.clone()), loc(&format!("{}: ψ0 = {:.1}", r.1.en, r.2), &format!("{}: ψ0 = {}", r.1.de, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", r.2)))), None))).collect();
     let notes = rows.iter().enumerate().map(|(i, r)| DiagramNote { id: format!("category-note-{}", r.0), at: Vec2::new(index(i), -0.06), text: r.1.clone(), tone: Tone::Neutral }).collect();
     let columns = vec![column("Category index", "Kategorieindex", "1", (0..rows.len()).map(index).collect()), column("ψ0", "ψ0", "1", rows.iter().map(|r| r.2).collect()), column("ψ1", "ψ1", "1", rows.iter().map(|r| r.3).collect()), column("ψ2", "ψ2", "1", rows.iter().map(|r| r.4).collect())];
     Some(Diagram2d {
@@ -464,8 +454,8 @@ fn bridge_wind_force(d: &En1991Snapshot, report: &CheckReport) -> Option<Diagram
         let Some(qp) = qp_at(d, row.height_above_ground) else { continue };
         let required = part_1_4::bridge_force_x_n_m(qp, part_1_4::bridge_c_fx0(row.deck_width, *depth_tot), *depth_tot) / 1000.0;
         let check = format!("en1991.1-4.bridge-wind.{}", row.id);
-        markers.push(marker(report, &format!("required-{}", row.id), [row.height_above_ground, required], Some(check.clone()), loc(&format!("{}: F_W,x = {required:.2} kN/m", row.id), &format!("{}: F_W,x = {required:.2} kN/m", row.id)), None));
-        markers.push(marker(report, &format!("assumed-{}", row.id), [row.height_above_ground, row.assumed_force / 1000.0], Some(check), loc(&format!("{}: assumed {:.2} kN/m", row.id, row.assumed_force / 1000.0), &format!("{}: angenommen {:.2} kN/m", row.id, row.assumed_force / 1000.0)), Some(bound(format!("windBridges[id={}].assumedForce", row.id), "N", 1000.0, 100.0))));
+        markers.push(marker(report, &format!("required-{}", row.id), [row.height_above_ground, required], Some(check.clone()), loc(&format!("{}: F_W,x = {required:.2} kN/m", row.id), &format!("{}: F_W,x = {} kN/m", row.id, semio_s_plugin_norm_compliance::german_number(format_args!("{required:.2}")))), None));
+        markers.push(marker(report, &format!("assumed-{}", row.id), [row.height_above_ground, row.assumed_force / 1000.0], Some(check), loc(&format!("{}: assumed {:.2} kN/m", row.id, row.assumed_force / 1000.0), &format!("{}: angenommen {} kN/m", row.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", row.assumed_force / 1000.0)))), Some(bound(format!("windBridges[id={}].assumedForce", row.id), "N", 1000.0, 100.0))));
     }
     Some(Diagram2d { id: "bridge:wind-force".into(),
         title: loc("Wind force on the bridge deck", "Windkraft auf den Brückenüberbau"), description: loc("Horizontal wind force per metre F_W,x = q_p(z) c_f,x d_tot against the height above ground; c_f,x0 and the depth increments are unverified registry values (EN 1991-1-4, 8.3).", "Horizontale Windkraft je Meter F_W,x = q_p(z) c_f,x d_tot über der Höhe über Grund; c_f,x0 und die Höhenzuschläge sind ungeprüfte Registerwerte (EN 1991-1-4, 8.3)."),
@@ -484,8 +474,8 @@ fn dynamic_cscd(d: &En1991Snapshot, report: &CheckReport) -> Option<Diagram2d> {
     let mut markers: Vec<Marker> = Vec::new();
     for row in &d.dynamic_elements {
         let Some((required, ..)) = wave3::dynamic_values(d, row) else { continue };
-        markers.push(marker(report, &format!("required-{}", row.id), [row.height, required], Some(format!("en1991.1-4.dyn-cscd.{}", row.id)), loc(&format!("{}: required c_s c_d = {required:.3}", row.id), &format!("{}: erforderliches c_s c_d = {required:.3}", row.id)), None));
-        markers.push(marker(report, &format!("assumed-{}", row.id), [row.height, row.assumed_cscd], Some(format!("en1991.1-4.dyn-cscd.{}", row.id)), loc(&format!("{}: assumed c_s c_d = {:.3}", row.id, row.assumed_cscd), &format!("{}: angenommenes c_s c_d = {:.3}", row.id, row.assumed_cscd)), Some(bound(format!("dynamicElements[id={}].assumedCscd", row.id), "1", 1.0, 0.01))));
+        markers.push(marker(report, &format!("required-{}", row.id), [row.height, required], Some(format!("en1991.1-4.dyn-cscd.{}", row.id)), loc(&format!("{}: required c_s c_d = {required:.3}", row.id), &format!("{}: erforderliches c_s c_d = {}", row.id, semio_s_plugin_norm_compliance::german_number(format_args!("{required:.3}")))), None));
+        markers.push(marker(report, &format!("assumed-{}", row.id), [row.height, row.assumed_cscd], Some(format!("en1991.1-4.dyn-cscd.{}", row.id)), loc(&format!("{}: assumed c_s c_d = {:.3}", row.id, row.assumed_cscd), &format!("{}: angenommenes c_s c_d = {}", row.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", row.assumed_cscd)))), Some(bound(format!("dynamicElements[id={}].assumedCscd", row.id), "1", 1.0, 0.01))));
     }
     Some(Diagram2d { id: "dynamic:cscd".into(),
         title: loc("Structural factor c_s c_d", "Strukturbeiwert c_s c_d"), description: loc("c_s c_d of the first slender element over the height h (Annex B, n₁ = 46/h unless given) with the required and the assumed value of every element; below the registry height the procedure is skipped and c_s c_d = 1.", "c_s c_d des ersten schlanken Bauteils über der Höhe h (Anhang B, n₁ = 46/h, sofern nicht angegeben) mit dem erforderlichen und dem angenommenen Wert jedes Bauteils; unter der Registerhöhe entfällt das Verfahren, c_s c_d = 1."),
@@ -507,8 +497,8 @@ fn dynamic_cscd_frequency(d: &En1991Snapshot, report: &CheckReport) -> Option<Di
     let mut markers: Vec<Marker> = Vec::new();
     for (row, (required, ..)) in &rows {
         let n = n_of(row);
-        markers.push(marker(report, &format!("required-{}", row.id), [n, *required], Some(format!("en1991.1-4.dyn-cscd.{}", row.id)), loc(&format!("{}: n₁ = {n:.2} Hz, required c_s c_d = {required:.3}", row.id), &format!("{}: n₁ = {n:.2} Hz, erforderliches c_s c_d = {required:.3}", row.id)), Some(bound(format!("dynamicElements[id={}].firstFrequency", row.id), "Hz", 1.0, 0.05))));
-        markers.push(marker(report, &format!("assumed-{}", row.id), [n, row.assumed_cscd], Some(format!("en1991.1-4.dyn-cscd.{}", row.id)), loc(&format!("{}: assumed c_s c_d = {:.3}", row.id, row.assumed_cscd), &format!("{}: angenommenes c_s c_d = {:.3}", row.id, row.assumed_cscd)), Some(bound(format!("dynamicElements[id={}].assumedCscd", row.id), "1", 1.0, 0.01))));
+        markers.push(marker(report, &format!("required-{}", row.id), [n, *required], Some(format!("en1991.1-4.dyn-cscd.{}", row.id)), loc(&format!("{}: n₁ = {n:.2} Hz, required c_s c_d = {required:.3}", row.id), &format!("{}: n₁ = {} Hz, erforderliches c_s c_d = {}", row.id, semio_s_plugin_norm_compliance::german_number(format_args!("{n:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{required:.3}")))), Some(bound(format!("dynamicElements[id={}].firstFrequency", row.id), "Hz", 1.0, 0.05))));
+        markers.push(marker(report, &format!("assumed-{}", row.id), [n, row.assumed_cscd], Some(format!("en1991.1-4.dyn-cscd.{}", row.id)), loc(&format!("{}: assumed c_s c_d = {:.3}", row.id, row.assumed_cscd), &format!("{}: angenommenes c_s c_d = {}", row.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", row.assumed_cscd)))), Some(bound(format!("dynamicElements[id={}].assumedCscd", row.id), "1", 1.0, 0.01))));
     }
     Some(Diagram2d { id: "dynamic:cscd-frequency".into(),
         title: loc("Structural factor c_s c_d over the frequency", "Strukturbeiwert c_s c_d über der Eigenfrequenz"), description: loc("c_s c_d of the first slender element at its height over the first natural frequency n₁ (Annex B); the markers are the required and the assumed value of every element at its own n₁ (46/h unless given); below the registry height the procedure is skipped and c_s c_d = 1.", "c_s c_d des ersten schlanken Bauteils in seiner Höhe über der ersten Eigenfrequenz n₁ (Anhang B); die Marker sind der erforderliche und der angenommene Wert jedes Bauteils bei seinem eigenen n₁ (46/h, sofern nicht angegeben); unter der Registerhöhe entfällt das Verfahren, c_s c_d = 1."),
@@ -530,7 +520,7 @@ fn vortex_velocity(d: &En1991Snapshot, report: &CheckReport) -> Option<Diagram2d
     for (row, (_, v_crit, v_m)) in &rows {
         let n = n_of(row);
         onset.extend([[0.0, part_1_4::vortex_onset_velocity(*v_m)], [n_max, part_1_4::vortex_onset_velocity(*v_m)]]);
-        markers.push(marker(report, &format!("critical-{}", row.id), [n, *v_crit], Some(format!("en1991.1-4.vortex-shedding.{}", row.id)), loc(&format!("{}: n₁ = {n:.2} Hz, v_crit = {v_crit:.1} m/s", row.id), &format!("{}: n₁ = {n:.2} Hz, v_crit = {v_crit:.1} m/s", row.id)), Some(bound(format!("dynamicElements[id={}].firstFrequency", row.id), "Hz", 1.0, 0.05))));
+        markers.push(marker(report, &format!("critical-{}", row.id), [n, *v_crit], Some(format!("en1991.1-4.vortex-shedding.{}", row.id)), loc(&format!("{}: n₁ = {n:.2} Hz, v_crit = {v_crit:.1} m/s", row.id), &format!("{}: n₁ = {} Hz, v_crit = {} m/s", row.id, semio_s_plugin_norm_compliance::german_number(format_args!("{n:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{v_crit:.1}")))), Some(bound(format!("dynamicElements[id={}].firstFrequency", row.id), "Hz", 1.0, 0.05))));
     }
     Some(Diagram2d { id: "vortex:velocity".into(),
         title: loc("Vortex shedding onset", "Beginn der Wirbelerregung"), description: loc("Critical velocity v_crit = b n₁/St over the first natural frequency against the onset velocity 1.25 v_m: vortex shedding is relevant where the line lies below the onset (EN 1991-1-4, E.1.3.1).", "Kritische Geschwindigkeit v_crit = b n₁/St über der ersten Eigenfrequenz gegen die Einsatzgeschwindigkeit 1,25 v_m: Wirbelerregung ist relevant, wo die Linie unter der Einsatzgeschwindigkeit liegt (EN 1991-1-4, E.1.3.1)."),
@@ -574,9 +564,9 @@ fn gas_explosion(d: &En1991Snapshot, report: &CheckReport) -> Option<Diagram2d> 
     let d2 = curves::sample(|r| part_1_7::gas_explosion_pd_kn_m2(p_v, r), x_min, x_max, SAMPLES);
     let mut markers: Vec<Marker> = Vec::new();
     for row in &rows {
-        let required = part_1_7::gas_explosion_governing_kn_m2(row.vent_pressure / 1000.0, ratio_of(row));
-        markers.push(marker(report, &format!("required-{}", row.id), [ratio_of(row), required], Some(format!("en1991.1-7.gas-explosion.{}", row.id)), loc(&format!("{}: p_d = {required:.1} kN/m²", row.id), &format!("{}: p_d = {required:.1} kN/m²", row.id)), None));
-        markers.push(marker(report, &format!("assumed-{}", row.id), [ratio_of(row), row.assumed_pressure / 1000.0], Some(format!("en1991.1-7.gas-explosion.{}", row.id)), loc(&format!("{}: assumed {:.1} kN/m²", row.id, row.assumed_pressure / 1000.0), &format!("{}: angenommen {:.1} kN/m²", row.id, row.assumed_pressure / 1000.0)), Some(bound(format!("internalExplosions[id={}].assumedPressure", row.id), "Pa", 1000.0, 100.0))));
+        let required = part_1_7::gas_explosion_required_kn_m2(row.vent_pressure / 1000.0, ratio_of(row));
+        markers.push(marker(report, &format!("required-{}", row.id), [ratio_of(row), required], Some(format!("en1991.1-7.gas-explosion.{}", row.id)), loc(&format!("{}: p_d = {required:.1} kN/m²", row.id), &format!("{}: p_d = {} kN/m²", row.id, semio_s_plugin_norm_compliance::german_number(format_args!("{required:.1}")))), None));
+        markers.push(marker(report, &format!("assumed-{}", row.id), [ratio_of(row), row.assumed_pressure / 1000.0], Some(format!("en1991.1-7.gas-explosion.{}", row.id)), loc(&format!("{}: assumed {:.1} kN/m²", row.id, row.assumed_pressure / 1000.0), &format!("{}: angenommen {} kN/m²", row.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", row.assumed_pressure / 1000.0)))), Some(bound(format!("internalExplosions[id={}].assumedPressure", row.id), "Pa", 1000.0, 100.0))));
     }
     Some(Diagram2d { id: "gas-explosion:pressure".into(),
         title: loc("Internal explosion design pressure", "Bemessungsdruck der inneren Explosion"), description: loc("Design pressure p_d of Annex D.1 (constant) and D.2 (vent ratio) of the first room over A_v/V, with the required and the assumed pressure of every room; the larger formula governs (selection rule unverified).", "Bemessungsdruck p_d nach Anhang D.1 (konstant) und D.2 (Entlastungsverhältnis) des ersten Raums über A_v/V, mit dem erforderlichen und dem angenommenen Druck jedes Raums; die größere Formel ist maßgebend (Auswahlregel ungeprüft)."),
@@ -592,16 +582,16 @@ fn section_profile(d: &En1991Snapshot, report: &CheckReport) -> Option<Diagram2d
     let (first, (heat, cool)) = *rows.first()?;
     let heating = vec![[-heat / 2.0, 0.0], [heat / 2.0, first.depth]];
     let cooling = vec![[cool / 2.0, 0.0], [-cool / 2.0, first.depth]];
-    let markers: Vec<Marker> = rows.iter().map(|(r, (h, _))| marker(report, &format!("section-{}", r.id), [h / 2.0, r.depth], Some(format!("en1991.1-5.section-range.{}", r.id)), loc(&format!("{}: ΔT_M,heat = {h:.1} K, h = {:.2} m", r.id, r.depth), &format!("{}: ΔT_M,heat = {h:.1} K, h = {:.2} m", r.id, r.depth)), Some(bound(format!("thermalSections[id={}].depth", r.id), "m", 1.0, 0.05)))).collect();
+    let markers: Vec<Marker> = rows.iter().map(|(r, (h, _))| marker(report, &format!("section-{}", r.id), [h / 2.0, r.depth], Some(format!("en1991.1-5.section-range.{}", r.id)), loc(&format!("{}: ΔT_M,heat = {h:.1} K, h = {:.2} m", r.id, r.depth), &format!("{}: ΔT_M,heat = {} K, h = {} m", r.id, semio_s_plugin_norm_compliance::german_number(format_args!("{h:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", r.depth)))), Some(bound(format!("thermalSections[id={}].depth", r.id), "m", 1.0, 0.05)))).collect();
     Some(Diagram2d { id: "section:temperature-profile".into(),
         title: loc("Linear temperature difference over the section", "Linearer Temperaturunterschied über den Querschnitt"), description: loc("Heating and cooling profile ΔT_M of the first bridge section over its depth (EN 1991-1-5, Table 6.1 base values times k_sur, unverified).", "Erwärmungs- und Abkühlungsprofil ΔT_M des ersten Brückenquerschnitts über seine Höhe (EN 1991-1-5, Grundwerte der Tabelle 6.1 mal k_sur, ungeprüft)."),
-        axes: vec![axis("Temperature difference", "Temperaturunterschied", QuantityKind::Temperature, "K", AxisScale::Linear, None), axis("Height in the section", "Höhe im Querschnitt", QuantityKind::Length, "m", AxisScale::Linear, Some((0.0, first.depth)))], series: vec![line("heating", "Heating ΔT_M,heat", "Erwärmung ΔT_M,heat", heating.clone(), Tone::Error, 2.0, Dash::Solid), line("cooling", "Cooling ΔT_M,cool", "Abkühlung ΔT_M,cool", cooling, Tone::Info, 2.0, Dash::Solid)],
+        axes: vec![axis("Temperature difference", "Temperaturunterschied", QuantityKind::TemperatureDifference, "K", AxisScale::Linear, None), axis("Height in the section", "Höhe im Querschnitt", QuantityKind::Length, "m", AxisScale::Linear, Some((0.0, first.depth)))], series: vec![line("heating", "Heating ΔT_M,heat", "Erwärmung ΔT_M,heat", heating.clone(), Tone::Error, 2.0, Dash::Solid), line("cooling", "Cooling ΔT_M,cool", "Abkühlung ΔT_M,cool", cooling, Tone::Info, 2.0, Dash::Solid)],
         markers, annotations: Vec::new(),
         focus: Some(EntityRef::new(EntityKind::Solid, &first.id, format!("thermalSections[id={}]", first.id))), legend: true, table_twin: DataTable { columns: vec![column("Height in the section", "Höhe im Querschnitt", "m", heating.iter().map(|q| q[1]).collect()), column("Heating ΔT_M", "Erwärmung ΔT_M", "K", heating.iter().map(|q| q[0]).collect())] },
     })
 }
 
-/// 🪢 Horizontal tie force against the span (EN 1991-1-7, Annex A): the peripheral T_p = 0.4 (g + ψ q) s L and the internal T_i = 0.8 (g + ψ q) s L, each capped at 75 kN, with the required and the provided force of every tie run.
+/// 🪢 Horizontal tie force against the span (EN 1991-1-7, Annex A): the peripheral T_p = 0.4 (g + ψ q) s L and the internal T_i = 0.8 (g + ψ q) s L, each at least 75 kN, with the required and the provided force of every tie run.
 fn tie_forces(d: &En1991Snapshot, report: &CheckReport) -> Option<Diagram2d> {
     let rows: Vec<_> = d.tie_runs.iter().filter(|r| r.span > 0.0 && r.spacing > 0.0).collect();
     let first = *rows.first()?;
@@ -611,15 +601,15 @@ fn tie_forces(d: &En1991Snapshot, report: &CheckReport) -> Option<Diagram2d> {
     for row in &rows {
         let factor = if row.kind == 0 { 0.4 } else { 0.8 };
         let (_, required) = part_1_7::tie_force_kn(factor, row.dead_load / 1000.0, row.imposed_load / 1000.0, row.psi, row.spacing, row.span);
-        markers.push(marker(report, &format!("required-{}", row.id), [row.span, required], Some(format!("en1991.1-7.tie-force.{}", row.id)), loc(&format!("{}: required {required:.1} kN", row.id), &format!("{}: erforderlich {required:.1} kN", row.id)), None));
-        markers.push(marker(report, &format!("provided-{}", row.id), [row.span, row.provided_force / 1000.0], Some(format!("en1991.1-7.tie-force.{}", row.id)), loc(&format!("{}: provided {:.1} kN", row.id, row.provided_force / 1000.0), &format!("{}: vorhanden {:.1} kN", row.id, row.provided_force / 1000.0)), Some(bound(format!("tieRuns[id={}].providedForce", row.id), "N", 1000.0, 500.0))));
+        markers.push(marker(report, &format!("required-{}", row.id), [row.span, required], Some(format!("en1991.1-7.tie-force.{}", row.id)), loc(&format!("{}: required {required:.1} kN", row.id), &format!("{}: erforderlich {} kN", row.id, semio_s_plugin_norm_compliance::german_number(format_args!("{required:.1}")))), None));
+        markers.push(marker(report, &format!("provided-{}", row.id), [row.span, row.provided_force / 1000.0], Some(format!("en1991.1-7.tie-force.{}", row.id)), loc(&format!("{}: provided {:.1} kN", row.id, row.provided_force / 1000.0), &format!("{}: vorhanden {} kN", row.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", row.provided_force / 1000.0)))), Some(bound(format!("tieRuns[id={}].providedForce", row.id), "N", 1000.0, 500.0))));
     }
     let peripheral = curves::sample(force(0.4), 0.0, l_max, SAMPLES);
     let internal = curves::sample(force(0.8), 0.0, l_max, SAMPLES);
     Some(Diagram2d {
         id: "tie:forces".into(),
         title: loc("Horizontal tie force against span", "Horizontale Zugkraft über der Spannweite"),
-        description: loc("Peripheral and internal tie force T = factor (g + \u{3c8} q) s L of the first tie run over the span L, limited to 75 kN, with the required and the provided force of every tie run (EN 1991-1-7, Annex A).", "Rand- und Innenzugkraft T = Faktor (g + \u{3c8} q) s L des ersten Zugankers \u{fc}ber der Spannweite L, begrenzt auf 75 kN, mit erforderlicher und vorhandener Kraft jedes Zugankers (EN 1991-1-7, Anhang A)."),
+        description: loc("Peripheral and internal tie force T = factor (g + \u{3c8} q) s L of the first tie run over the span L, at least 75 kN, with the required and the provided force of every tie run (EN 1991-1-7, Annex A).", "Rand- und Innenzugkraft T = Faktor (g + \u{3c8} q) s L des ersten Zugankers \u{fc}ber der Spannweite L, mindestens 75 kN, mit erforderlicher und vorhandener Kraft jedes Zugankers (EN 1991-1-7, Anhang A)."),
         axes: vec![axis("Span L", "Spannweite L", QuantityKind::Length, "m", AxisScale::Linear, Some((0.0, l_max))), axis("Tie force T", "Zugkraft T", QuantityKind::Force, "kN", AxisScale::Linear, None)],
         series: vec![line("peripheral", "Peripheral tie T_p", "Randzugkraft T_p", peripheral.clone(), Tone::Info, 2.0, Dash::Solid), line("internal", "Internal tie T_i", "Innenzugkraft T_i", internal.clone(), Tone::Warning, 2.0, Dash::Solid)],
         markers,
@@ -638,8 +628,8 @@ fn helicopter_landing(d: &En1991Snapshot, report: &CheckReport) -> Option<Diagra
     let curve = curves::sample(|m| 3.0 * m.sqrt(), 0.0, m_max, SAMPLES);
     let mut markers: Vec<Marker> = Vec::new();
     for row in &rows {
-        markers.push(marker(report, &format!("required-{}", row.id), [row.mass, 3.0 * row.mass.sqrt()], Some(format!("en1991.1-7.helicopter-force.{}", row.id)), loc(&format!("{}: F_d = {:.1} kN", row.id, 3.0 * row.mass.sqrt()), &format!("{}: F_d = {:.1} kN", row.id, 3.0 * row.mass.sqrt())), None));
-        markers.push(marker(report, &format!("assumed-{}", row.id), [row.mass, row.assumed_force / 1000.0], Some(format!("en1991.1-7.helicopter-force.{}", row.id)), loc(&format!("{}: assumed {:.1} kN", row.id, row.assumed_force / 1000.0), &format!("{}: angenommen {:.1} kN", row.id, row.assumed_force / 1000.0)), Some(bound(format!("helicopterLandings[id={}].assumedForce", row.id), "N", 1000.0, 500.0))));
+        markers.push(marker(report, &format!("required-{}", row.id), [row.mass, 3.0 * row.mass.sqrt()], Some(format!("en1991.1-7.helicopter-force.{}", row.id)), loc(&format!("{}: F_d = {:.1} kN", row.id, 3.0 * row.mass.sqrt()), &format!("{}: F_d = {} kN", row.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", 3.0 * row.mass.sqrt())))), None));
+        markers.push(marker(report, &format!("assumed-{}", row.id), [row.mass, row.assumed_force / 1000.0], Some(format!("en1991.1-7.helicopter-force.{}", row.id)), loc(&format!("{}: assumed {:.1} kN", row.id, row.assumed_force / 1000.0), &format!("{}: angenommen {} kN", row.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", row.assumed_force / 1000.0)))), Some(bound(format!("helicopterLandings[id={}].assumedForce", row.id), "N", 1000.0, 500.0))));
     }
     Some(Diagram2d {
         id: "helicopter:landing-force".into(),
@@ -655,13 +645,9 @@ fn helicopter_landing(d: &En1991Snapshot, report: &CheckReport) -> Option<Diagra
     })
 }
 
-fn dec(text: String) -> String {
-    text.replace('.', ",")
-}
-
 struct Pair {
     id: String,
-    name: String,
+    name: LocalizedCopy,
     required: f64,
     assumed: f64,
     check: String,
@@ -682,8 +668,8 @@ fn compare(report: &CheckReport, id: &str, title: LocalizedCopy, description: Lo
     let assumed: Vec<Xy> = pairs.iter().enumerate().map(|(i, r)| [at(i), r.assumed]).collect();
     let mut markers: Vec<Marker> = Vec::new();
     for (i, r) in pairs.iter().enumerate() {
-        markers.push(marker(report, &format!("required-{}", r.id), [at(i), r.required], Some(r.check.clone()), loc(&format!("{}: required {:.2} {y_unit}", r.name, r.required), &dec(format!("{}: erforderlich {:.2} {y_unit}", r.name, r.required))), None));
-        markers.push(marker(report, &format!("assumed-{}", r.id), [at(i), r.assumed], Some(r.check.clone()), loc(&format!("{}: assumed {:.2} {y_unit}", r.name, r.assumed), &dec(format!("{}: angenommen {:.2} {y_unit}", r.name, r.assumed))), Some(bound(r.path.clone(), r.unit, r.k, r.step))));
+        markers.push(marker(report, &format!("required-{}", r.id), [at(i), r.required], Some(r.check.clone()), loc(&format!("{}: required {:.2} {y_unit}", r.name.en, r.required), &format!("{}: erforderlich {} {y_unit}", r.name.de, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", r.required)))), None));
+        markers.push(marker(report, &format!("assumed-{}", r.id), [at(i), r.assumed], Some(r.check.clone()), loc(&format!("{}: assumed {:.2} {y_unit}", r.name.en, r.assumed), &format!("{}: angenommen {} {y_unit}", r.name.de, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", r.assumed)))), Some(bound(r.path.clone(), r.unit, r.k, r.step))));
     }
     let columns = vec![column("Row number", "Zeilennummer", "1", (0..pairs.len()).map(at).collect()), column("Required", "Erforderlich", &y_unit, required.iter().map(|q| q[1]).collect()), column("Assumed", "Angenommen", &y_unit, assumed.iter().map(|q| q[1]).collect())];
     Some(Diagram2d {
@@ -693,7 +679,7 @@ fn compare(report: &CheckReport, id: &str, title: LocalizedCopy, description: Lo
         axes: axes.into(),
         series: vec![line_or_point("required", "Required", "Erforderlich", required, Tone::Info, 2.0, Dash::Solid), line_or_point("assumed", "Assumed", "Angenommen", assumed, Tone::Warning, 1.5, Dash::Dashed)],
         markers,
-        annotations: pairs.iter().enumerate().map(|(i, r)| DiagramNote { id: format!("row-{}", r.id), at: Vec2::new(at(i), 0.0), text: loc(&r.name, &r.name), tone: Tone::Neutral }).collect(),
+        annotations: pairs.iter().enumerate().map(|(i, r)| DiagramNote { id: format!("row-{}", r.id), at: Vec2::new(at(i), 0.0), text: r.name.clone(), tone: Tone::Neutral }).collect(),
         focus: Some(focus),
         legend: true,
         table_twin: DataTable { columns },
@@ -712,8 +698,8 @@ fn wind_face_pressure(d: &En1991Snapshot, report: &CheckReport) -> Option<Diagra
         .filter_map(|f| {
             let ze = if f.zone.trim().eq_ignore_ascii_case("D") { part_1_4::reference_height_ze(f.z, d.height, d.width) } else { d.height };
             let qp = qp_at(d, ze)?;
-            let required = part_1_4::governing_wind_pressure_pa(qp, part_1_4::area_cpe(f.c_pe1, f.c_pe10, f.loaded_area), f.c_pi, f.c_s, f.c_d) / 1000.0;
-            Some(Pair { id: f.id.clone(), name: format!("{} ({})", f.id, f.zone), required, assumed: f.assumed_wp / 1000.0, check: format!("en1991.1-4.wind.{}", f.id), path: format!("windFaces[id={}].assumedWp", f.id), unit: "Pa", k: 1000.0, step: 10.0 })
+            let required = part_1_4::governing_face_pressure_pa(qp, (f.c_pe10, f.c_pe1), &wind::face_load_cases(d, f), f.loaded_area, f.c_pi, f.c_s, f.c_d).0 / 1000.0;
+            Some(Pair { id: f.id.clone(), name: LocalizedCopy::new(format!("{} ({})", f.id, f.zone), format!("{} ({})", f.id, f.zone)), required, assumed: f.assumed_wp / 1000.0, check: format!("en1991.1-4.wind.{}", f.id), path: format!("windFaces[id={}].assumedWp", f.id), unit: "Pa", k: 1000.0, step: 10.0 })
         })
         .collect();
     let first = d.wind_faces.first()?;
@@ -727,8 +713,8 @@ fn roof_snow_loads(d: &En1991Snapshot, report: &CheckReport) -> Option<Diagram2d
         .roofs
         .iter()
         .map(|r| {
-            let mu = part_1_3::shape_mu(&r.roof_type, r.pitch_deg, r.has_parapet, r.parapet_height, r.drift_obstruction_height, r.multi_span, sk, d.annex);
-            Pair { id: r.id.clone(), name: format!("{} (μ = {mu:.2})", r.id), required: part_1_3::roof_snow_pa(sk, mu, r.c_e, r.c_t) / 1000.0, assumed: r.assumed_sk / 1000.0, check: format!("en1991.1-3.snow.{}", r.id), path: format!("roofs[id={}].assumedSk", r.id), unit: "Pa", k: 1000.0, step: 10.0 }
+            let mu = part_1_3::roof_mu(d, r, sk);
+            Pair { id: r.id.clone(), name: LocalizedCopy::new(format!("{} (μ = {mu:.2})", r.id), format!("{} (μ = {})", r.id, semio_s_plugin_norm_compliance::german_number(format_args!("{mu:.2}")))), required: part_1_3::roof_snow_pa(sk, mu, r.c_e, r.c_t, d.annex) / 1000.0, assumed: r.assumed_sk / 1000.0, check: format!("en1991.1-3.snow.{}", r.id), path: format!("roofs[id={}].assumedSk", r.id), unit: "Pa", k: 1000.0, step: 10.0 }
         })
         .collect();
     let first = d.roofs.first()?;
@@ -742,7 +728,7 @@ fn self_weight_breakdown(d: &En1991Snapshot, report: &CheckReport) -> Option<Dia
         .iter()
         .filter_map(|e| {
             let required = checks::part_1_1::self_weight_pa(&e.material, e.thickness, d.annex)? / 1000.0;
-            Some(Pair { id: e.id.clone(), name: format!("{}, t = {:.2} m", e.id, e.thickness), required, assumed: e.assumed_gk / 1000.0, check: format!("en1991.1-1.self-weight.{}", e.id), path: format!("selfWeightElements[id={}].assumedGk", e.id), unit: "Pa", k: 1000.0, step: 10.0 })
+            Some(Pair { id: e.id.clone(), name: LocalizedCopy::new(format!("{}, t = {:.2} m", e.id, e.thickness), format!("{}, t = {} m", e.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", e.thickness)))), required, assumed: e.assumed_gk / 1000.0, check: format!("en1991.1-1.self-weight.{}", e.id), path: format!("selfWeightElements[id={}].assumedGk", e.id), unit: "Pa", k: 1000.0, step: 10.0 })
         })
         .collect();
     let first = d.self_weight_elements.first()?;
@@ -757,7 +743,7 @@ fn stage_loads(d: &En1991Snapshot, report: &CheckReport) -> Option<Diagram2d> {
         .filter(|s| d.construction_loads.iter().any(|l| l.stage == s.id))
         .map(|s| Pair {
             id: s.id.clone(),
-            name: s.id.clone(),
+            name: LocalizedCopy::new(s.id.clone(), s.id.clone()),
             required: part_1_6::combined_construction_load_pa(d.construction_loads.iter().filter(|l| l.stage == s.id).map(|l| l.magnitude)) / 1000.0,
             assumed: s.assumed_qk / 1000.0,
             check: format!("en1991.1-6.stage-combination.{}", s.id),
@@ -780,7 +766,7 @@ fn accidental_impacts(d: &En1991Snapshot, report: &CheckReport) -> Option<Diagra
         .flat_map(|c| {
             c.impact.iter().enumerate().map(move |(j, i)| Pair {
                 id: format!("{}-{j}", c.id),
-                name: format!("{}[{j}]", c.id),
+                name: LocalizedCopy::new(format!("{}[{j}]", c.id), format!("{}[{j}]", c.id)),
                 required: part_1_7::vehicle_impact_force_n(i.vehicle_mass, i.vehicle_speed) / 1000.0,
                 assumed: i.assumed_force / 1000.0,
                 check: format!("en1991.1-7.impact.{}.{j}", c.id),
@@ -803,7 +789,7 @@ fn accidental_explosions(d: &En1991Snapshot, report: &CheckReport) -> Option<Dia
         .flat_map(|c| {
             c.explosion.iter().enumerate().map(move |(j, e)| Pair {
                 id: format!("{}-{j}", c.id),
-                name: format!("{}[{j}]", c.id),
+                name: LocalizedCopy::new(format!("{}[{j}]", c.id), format!("{}[{j}]", c.id)),
                 required: part_1_7::explosion_pressure_pa(e.explosion_mass, e.standoff) / 1000.0,
                 assumed: e.assumed_pressure / 1000.0,
                 check: format!("en1991.1-7.explosion.{}.{j}", c.id),
@@ -849,8 +835,8 @@ fn falling_force(d: &En1991Snapshot, report: &CheckReport) -> Option<Diagram2d> 
     let mut markers: Vec<Marker> = Vec::new();
     for row in &rows {
         let required = part_1_6::falling_arrest_force_n(row.mass, row.drop_height, row.stopping_distance) / 1000.0;
-        markers.push(marker(report, &format!("required-{}", row.id), [row.stopping_distance, required], Some(format!("en1991.1-6.falling-load.{}", row.id)), loc(&format!("{}: required {required:.1} kN", row.id), &dec(format!("{}: erforderlich {required:.1} kN", row.id))), None));
-        markers.push(marker(report, &format!("assumed-{}", row.id), [row.stopping_distance, row.assumed_force / 1000.0], Some(format!("en1991.1-6.falling-load.{}", row.id)), loc(&format!("{}: assumed {:.1} kN", row.id, row.assumed_force / 1000.0), &dec(format!("{}: angenommen {:.1} kN", row.id, row.assumed_force / 1000.0))), Some(bound(format!("fallingLoads[id={}].assumedForce", row.id), "N", 1000.0, 1000.0))));
+        markers.push(marker(report, &format!("required-{}", row.id), [row.stopping_distance, required], Some(format!("en1991.1-6.falling-load.{}", row.id)), loc(&format!("{}: required {required:.1} kN", row.id), &format!("{}: erforderlich {} kN", row.id, semio_s_plugin_norm_compliance::german_number(format_args!("{required:.1}")))), None));
+        markers.push(marker(report, &format!("assumed-{}", row.id), [row.stopping_distance, row.assumed_force / 1000.0], Some(format!("en1991.1-6.falling-load.{}", row.id)), loc(&format!("{}: assumed {:.1} kN", row.id, row.assumed_force / 1000.0), &format!("{}: angenommen {} kN", row.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", row.assumed_force / 1000.0)))), Some(bound(format!("fallingLoads[id={}].assumedForce", row.id), "N", 1000.0, 1000.0))));
     }
     Some(Diagram2d {
         id: "falling:load-force".into(),
@@ -875,8 +861,8 @@ fn imperfection_force(d: &En1991Snapshot, report: &CheckReport) -> Option<Diagra
     let mut markers: Vec<Marker> = Vec::new();
     for row in &rows {
         let required = part_1_6::imperfection_force_n(row.vertical_load, row.tolerance, row.height) / 1000.0;
-        markers.push(marker(report, &format!("required-{}", row.id), [row.tolerance, required], Some(format!("en1991.1-6.execution-imperfection.{}", row.id)), loc(&format!("{}: required {required:.2} kN", row.id), &dec(format!("{}: erforderlich {required:.2} kN", row.id))), None));
-        markers.push(marker(report, &format!("assumed-{}", row.id), [row.tolerance, row.assumed_force / 1000.0], Some(format!("en1991.1-6.execution-imperfection.{}", row.id)), loc(&format!("{}: assumed {:.2} kN", row.id, row.assumed_force / 1000.0), &dec(format!("{}: angenommen {:.2} kN", row.id, row.assumed_force / 1000.0))), Some(bound(format!("executionImperfections[id={}].assumedForce", row.id), "N", 1000.0, 100.0))));
+        markers.push(marker(report, &format!("required-{}", row.id), [row.tolerance, required], Some(format!("en1991.1-6.execution-imperfection.{}", row.id)), loc(&format!("{}: required {required:.2} kN", row.id), &format!("{}: erforderlich {} kN", row.id, semio_s_plugin_norm_compliance::german_number(format_args!("{required:.2}")))), None));
+        markers.push(marker(report, &format!("assumed-{}", row.id), [row.tolerance, row.assumed_force / 1000.0], Some(format!("en1991.1-6.execution-imperfection.{}", row.id)), loc(&format!("{}: assumed {:.2} kN", row.id, row.assumed_force / 1000.0), &format!("{}: angenommen {} kN", row.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", row.assumed_force / 1000.0)))), Some(bound(format!("executionImperfections[id={}].assumedForce", row.id), "N", 1000.0, 100.0))));
     }
     Some(Diagram2d {
         id: "execution:imperfection-force".into(),
@@ -902,14 +888,14 @@ fn derailment_forces(d: &En1991Snapshot, report: &CheckReport) -> Option<Diagram
     let x_max = rows.iter().map(|r| r.distance).fold(1.0, f64::max) * 1.2;
     let markers: Vec<Marker> = rows
         .iter()
-        .map(|r| marker(report, &format!("assumed-{}", r.id), [r.distance, r.assumed_force / 1000.0], Some(format!("en1991.1-7.derailment-force.{}", r.id)), loc(&format!("{}: d = {:.1} m, assumed {:.0} kN, F_dx = {:.0} kN", r.id, r.distance, r.assumed_force / 1000.0, r.design_force_x / 1000.0), &dec(format!("{}: d = {:.1} m, angenommen {:.0} kN, F_dx = {:.0} kN", r.id, r.distance, r.assumed_force / 1000.0, r.design_force_x / 1000.0))), Some(bound(format!("derailmentCases[id={}].assumedForce", r.id), "N", 1000.0, 10_000.0))))
+        .map(|r| marker(report, &format!("assumed-{}", r.id), [r.distance, r.assumed_force / 1000.0], Some(format!("en1991.1-7.derailment-force.{}", r.id)), loc(&format!("{}: d = {:.1} m, assumed {:.0} kN, F_dx = {:.0} kN", r.id, r.distance, r.assumed_force / 1000.0, r.design_force_x / 1000.0), &format!("{}: d = {} m, angenommen {:.0} kN, F_dx = {:.0} kN", r.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", r.distance)), r.assumed_force / 1000.0, r.design_force_x / 1000.0)), Some(bound(format!("derailmentCases[id={}].assumedForce", r.id), "N", 1000.0, 10_000.0))))
         .collect();
     Some(Diagram2d {
         id: "derailment:forces".into(),
         title: loc("Derailment forces against distance", "Entgleisungskräfte über dem Abstand"),
         description: loc("Entered design forces F_dx (along the track) and F_dy (across) of the derailment cases over their distance from the track axis against the assumed resistance (EN 1991-1-7, 4.4).", "Eingegebene Bemessungskräfte F_dx (in Gleisrichtung) und F_dy (quer) der Entgleisungsfälle über ihrem Abstand von der Gleisachse gegen den angenommenen Widerstand (EN 1991-1-7, 4.4)."),
         axes: vec![axis("Distance d from the track axis", "Abstand d von der Gleisachse", QuantityKind::Length, "m", AxisScale::Linear, Some((0.0, x_max))), axis("Force F", "Kraft F", QuantityKind::Force, "kN", AxisScale::Linear, None)],
-        series: vec![line("fdx", "Design force F_dx", "Bemessungskraft F_dx", fdx.clone(), Tone::Info, 2.0, Dash::Solid), line("fdy", "Design force F_dy", "Bemessungskraft F_dy", fdy.clone(), Tone::Neutral, 1.5, Dash::Solid), line("assumed", "Assumed resistance", "Angenommener Widerstand", assumed.clone(), Tone::Warning, 1.5, Dash::Dashed)],
+        series: vec![line_or_point("fdx", "Design force F_dx", "Bemessungskraft F_dx", fdx.clone(), Tone::Info, 2.0, Dash::Solid), line_or_point("fdy", "Design force F_dy", "Bemessungskraft F_dy", fdy.clone(), Tone::Neutral, 1.5, Dash::Solid), line_or_point("assumed", "Assumed resistance", "Angenommener Widerstand", assumed.clone(), Tone::Warning, 1.5, Dash::Dashed)],
         markers,
         annotations: Vec::new(),
         focus: Some(EntityRef::new(EntityKind::Load, &first.id, format!("derailmentCases[id={}]", first.id))),
@@ -925,7 +911,7 @@ fn fatigue_axle_loads(d: &En1991Snapshot, report: &CheckReport) -> Option<Diagra
         .iter()
         .filter_map(|r| {
             let (_, axle) = wave3_rows::fatigue_axles(r, d.annex)?;
-            Some(Pair { id: r.id.clone(), name: format!("{} ({} {})", r.id, r.model.to_uppercase(), r.lane), required: axle / 1000.0, assumed: r.assumed_axle_load / 1000.0, check: format!("en1991.2.fatigue-axle.{}", r.id), path: format!("fatigueModels[id={}].assumedAxleLoad", r.id), unit: "N", k: 10_000.0, step: 1000.0 })
+            Some(Pair { id: r.id.clone(), name: LocalizedCopy::new(format!("{} ({} {})", r.id, r.model.to_uppercase(), r.lane), format!("{} ({} {})", r.id, r.model.to_uppercase(), r.lane)), required: axle / 1000.0, assumed: r.assumed_axle_load / 1000.0, check: format!("en1991.2.fatigue-axle.{}", r.id), path: format!("fatigueModels[id={}].assumedAxleLoad", r.id), unit: "N", k: 10_000.0, step: 1000.0 })
         })
         .collect();
     let first = d.fatigue_models.first()?;
@@ -938,7 +924,7 @@ fn collision_forces(d: &En1991Snapshot, report: &CheckReport) -> Option<Diagram2
         .support_collisions
         .iter()
         .filter(|r| checks::part_2::COLLISION_LOCATIONS.contains(&r.location.as_str()))
-        .map(|r| Pair { id: r.id.clone(), name: format!("{} ({})", r.id, r.location), required: checks::part_2::collision_force_x_n(r.location == "soffit") / 1000.0, assumed: r.assumed_force_x / 1000.0, check: format!("en1991.2.collision-x.{}", r.id), path: format!("supportCollisions[id={}].assumedForceX", r.id), unit: "N", k: 100_000.0, step: 10_000.0 })
+        .map(|r| Pair { id: r.id.clone(), name: LocalizedCopy::new(format!("{} ({})", r.id, checks::catalogue::form_word("location", &r.location, false)), format!("{} ({})", r.id, checks::catalogue::form_word("location", &r.location, true))), required: checks::part_2::collision_force_x_n(r.location == "soffit") / 1000.0, assumed: r.assumed_force_x / 1000.0, check: format!("en1991.2.collision-x.{}", r.id), path: format!("supportCollisions[id={}].assumedForceX", r.id), unit: "N", k: 100_000.0, step: 10_000.0 })
         .collect();
     let first = d.support_collisions.first()?;
     compare(report, "collision:forces", loc("Collision forces on supports", "Anprallkräfte auf Stützen"), loc("Collision force F_dx in driving direction on every struck support or soffit against the force the document assumes; the marker drags the assumed force (EN 1991-2, 4.7; registry values unverified).", "Anprallkraft F_dx in Fahrtrichtung auf jede getroffene Stütze oder Unterseite gegen die im Dokument angenommene Kraft; der Marker verschiebt die angenommene Kraft (EN 1991-2, 4.7; Registerwerte ungeprüft)."), [row_axis("Collision number", "Anprallnummer", pairs.len()), axis("Force F_dx", "Kraft F_dx", QuantityKind::Force, "kN", AxisScale::Linear, None)], &pairs, EntityRef::new(EntityKind::Load, &first.id, format!("supportCollisions[id={}]", first.id)))
@@ -952,8 +938,8 @@ fn snow_guard_forces(d: &En1991Snapshot, report: &CheckReport) -> Option<Diagram
         .iter()
         .filter_map(|g| {
             let r = d.roofs.iter().find(|r| r.id == g.roof_id)?;
-            let mu = part_1_3::shape_mu(&r.roof_type, r.pitch_deg, r.has_parapet, r.parapet_height, r.drift_obstruction_height, r.multi_span, sk, d.annex);
-            Some(Pair { id: g.id.clone(), name: format!("{} ({})", g.id, r.id), required: part_1_3::snow_guard_force_n_m(part_1_3::roof_snow_pa(sk, mu, r.c_e, r.c_t), g.slope_length, r.pitch_deg) / 1000.0, assumed: g.assumed_force / 1000.0, check: format!("en1991.1-3.snow-guard.{}", g.id), path: format!("snowGuards[id={}].assumedForce", g.id), unit: "N/m", k: 1000.0, step: 100.0 })
+            let mu = part_1_3::roof_mu(d, r, sk);
+            Some(Pair { id: g.id.clone(), name: LocalizedCopy::new(format!("{} ({})", g.id, r.id), format!("{} ({})", g.id, r.id)), required: part_1_3::snow_guard_force_n_m(part_1_3::roof_snow_pa(sk, mu, r.c_e, r.c_t, d.annex), g.slope_length, r.pitch_deg) / 1000.0, assumed: g.assumed_force / 1000.0, check: format!("en1991.1-3.snow-guard.{}", g.id), path: format!("snowGuards[id={}].assumedForce", g.id), unit: "N/m", k: 1000.0, step: 100.0 })
         })
         .collect();
     let first = d.snow_guards.first()?;
@@ -974,8 +960,8 @@ fn local_fire_flux(d: &En1991Snapshot, report: &CheckReport) -> Option<Diagram2d
     let mut markers: Vec<Marker> = Vec::new();
     for row in &rows {
         let required = flux_at(row, row.horizontal_distance);
-        markers.push(marker(report, &format!("required-{}", row.id), [row.horizontal_distance, required], Some(format!("en1991.1-2.local-flux.{}", row.id)), loc(&format!("{}: required {required:.1} kW/m²", row.id), &dec(format!("{}: erforderlich {required:.1} kW/m²", row.id))), None));
-        markers.push(marker(report, &format!("assumed-{}", row.id), [row.horizontal_distance, row.assumed_flux / 1000.0], Some(format!("en1991.1-2.local-flux.{}", row.id)), loc(&format!("{}: assumed {:.1} kW/m²", row.id, row.assumed_flux / 1000.0), &dec(format!("{}: angenommen {:.1} kW/m²", row.id, row.assumed_flux / 1000.0))), Some(bound(format!("localFires[id={}].assumedFlux", row.id), "W/m2", 10_000.0, 1000.0))));
+        markers.push(marker(report, &format!("required-{}", row.id), [row.horizontal_distance, required], Some(format!("en1991.1-2.local-flux.{}", row.id)), loc(&format!("{}: required {required:.1} kW/m²", row.id), &format!("{}: erforderlich {} kW/m²", row.id, semio_s_plugin_norm_compliance::german_number(format_args!("{required:.1}")))), None));
+        markers.push(marker(report, &format!("assumed-{}", row.id), [row.horizontal_distance, row.assumed_flux / 1000.0], Some(format!("en1991.1-2.local-flux.{}", row.id)), loc(&format!("{}: assumed {:.1} kW/m²", row.id, row.assumed_flux / 1000.0), &format!("{}: angenommen {} kW/m²", row.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", row.assumed_flux / 1000.0)))), Some(bound(format!("localFires[id={}].assumedFlux", row.id), "W/m2", 10_000.0, 1000.0))));
     }
     Some(Diagram2d {
         id: "local-fire:flux".into(),
@@ -1004,10 +990,10 @@ fn lane_plan(d: &En1991Snapshot, report: &CheckReport) -> Option<Diagram2d> {
         .map(|l| {
             let (a, b, q) = (l.offset - l.width / 2.0, l.offset + l.width / 2.0, udl(l.lm1_lane));
             let tone = if l.id == governing.id { Tone::Warning } else { Tone::Info };
-            line(&format!("lane-{}", l.id), &format!("{} (lane {}, q_ik = {q:.1} kN/m²)", l.id, l.lm1_lane), &dec(format!("{} (Fahrstreifen {}, q_ik = {q:.1} kN/m²)", l.id, l.lm1_lane)), vec![[a, 0.0], [a, q], [b, q], [b, 0.0]], tone, 2.0, Dash::Solid)
+            line(&format!("lane-{}", l.id), &format!("{} (lane {}, q_ik = {q:.1} kN/m²)", l.id, l.lm1_lane), &format!("{} (Fahrstreifen {}, q_ik = {} kN/m²)", l.id, l.lm1_lane, semio_s_plugin_norm_compliance::german_number(format_args!("{q:.1}"))), vec![[a, 0.0], [a, q], [b, q], [b, 0.0]], tone, 2.0, Dash::Solid)
         })
         .collect();
-    let markers: Vec<Marker> = d.bridge_lanes.iter().map(|l| marker(report, &format!("lane-{}", l.id), [l.offset, udl(l.lm1_lane)], Some(format!("en1991.2.lm1-lane-udl.{}", l.id)), loc(&format!("{}: offset {:.2} m, width {:.2} m{}", l.id, l.offset, l.width, if l.id == governing.id { ", governing tandem" } else { "" }), &dec(format!("{}: Versatz {:.2} m, Breite {:.2} m{}", l.id, l.offset, l.width, if l.id == governing.id { ", maßgebendes Tandem" } else { "" }))), Some(bound(format!("bridgeLanes[id={}].offset", l.id), "m", 1.0, 0.1)))).collect();
+    let markers: Vec<Marker> = d.bridge_lanes.iter().map(|l| marker(report, &format!("offset-{}", l.id), [l.offset, udl(l.lm1_lane)], Some(format!("en1991.2.lm1-lane-udl.{}", l.id)), loc(&format!("{}: offset {:.2} m, width {:.2} m{}", l.id, l.offset, l.width, if l.id == governing.id { ", governing tandem" } else { "" }), &format!("{}: Versatz {} m, Breite {} m{}", l.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", l.offset)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", l.width)), if l.id == governing.id { ", maßgebendes Tandem" } else { "" })), Some(bound(format!("bridgeLanes[id={}].offset", l.id), "m", 1.0, 0.1)))).collect();
     let half = d.bridge_lanes.iter().map(|l| l.offset.abs() + l.width / 2.0).fold(d.bridge_lane_width / 2.0, f64::max) * 1.1;
     let columns = vec![column("Lane offset", "Fahrstreifenversatz", "m", d.bridge_lanes.iter().map(|l| l.offset).collect()), column("Lane width", "Fahrstreifenbreite", "m", d.bridge_lanes.iter().map(|l| l.width).collect()), column("UDL q_ik", "Gleichlast q_ik", "kN/m²", d.bridge_lanes.iter().map(|l| udl(l.lm1_lane)).collect()), column("Tandem Q_ik", "Tandem Q_ik", "kN", d.bridge_lanes.iter().map(|l| part_2::lm1_tandem_n(d.annex, l.lm1_lane) / 1000.0).collect())];
     Some(Diagram2d {
@@ -1060,7 +1046,7 @@ enum Group {
 
 /// 📈️ Every diagram of the document; with `focus` set to an entity id only the diagrams of the group that entity belongs to (building and wind faces: wind; roofs: snow; and so on).
 pub fn diagrams(document: &En1991Snapshot, report: &CheckReport, focus: Option<&str>) -> Vec<Diagram2d> {
-    ::semio_s_plugin_norm_structural_scene::projection::with_basis(diagrams_unbased(document, report, focus), &::semio_s_plugin_norm_structural_scene::projection::Basis::new(::semio_s_plugin_norm_compliance::NormFamilyId::En1991, document.annex))
+    ::semio_s_plugin_norm_structural_scene::projection::with_basis(::semio_s_plugin_norm_structural_scene::projection_kit::with_rated_markers(diagrams_unbased(document, report, focus), report), &::semio_s_plugin_norm_structural_scene::projection::Basis::new(::semio_s_plugin_norm_compliance::NormFamilyId::En1991, document.annex))
 }
 
 fn diagrams_unbased(document: &En1991Snapshot, report: &CheckReport, focus: Option<&str>) -> Vec<Diagram2d> {

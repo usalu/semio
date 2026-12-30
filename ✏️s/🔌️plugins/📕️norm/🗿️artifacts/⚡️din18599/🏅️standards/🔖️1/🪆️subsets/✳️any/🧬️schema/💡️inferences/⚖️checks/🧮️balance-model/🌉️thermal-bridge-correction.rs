@@ -4,6 +4,13 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BridgeCategory { A, B }
 
+impl BridgeCategory {
+    /// 🏷️ The flat surcharge of the category [W/(m²·K)] before any correction.
+    pub fn base_surcharge(self) -> f64 {
+        match self { Self::A => 0.05, Self::B => 0.03 }
+    }
+}
+
 /// 📏️ One measured bridge, including its temperature-adjusted actual and matching reference Ψ values.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct BridgeCorrection {
@@ -12,7 +19,7 @@ pub struct BridgeCorrection {
     pub reference_psi_w_mk: Option<f64>,
 }
 
-/// 🧮️ Calculate the documented correction, or return no result for non-finite or invalid inputs.
+/// 🧮️ Calculate the documented correction, or return no result for non-finite or invalid inputs. Negative Ψ values of unlisted bridges can take it below the category value; the caller bounds it.
 pub fn extended_bridge_surcharge(category: BridgeCategory, area_m2: f64, bridges: &[BridgeCorrection]) -> Option<f64> {
     if !area_m2.is_finite() || area_m2 <= 0.0 { return None; }
     let mut correction = 0.0;
@@ -26,7 +33,7 @@ pub fn extended_bridge_surcharge(category: BridgeCategory, area_m2: f64, bridges
         correction += psi * bridge.length_m;
         if !correction.is_finite() { return None; }
     }
-    let result = match category { BridgeCategory::A => 0.05, BridgeCategory::B => 0.03 } + correction / area_m2;
+    let result = category.base_surcharge() + correction / area_m2;
     result.is_finite().then_some(result)
 }
 

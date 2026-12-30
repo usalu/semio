@@ -1,0 +1,32 @@
+[
+  {
+    "pluginId": "architect",
+    "instanceId": 7,
+    "inputSeq": 81,
+    "matches": true
+  },
+  {
+    "pluginId": "architect",
+    "instanceId": 7,
+    "inputSeq": 82,
+    "matches": false
+  },
+  {
+    "pluginId": "architect",
+    "instanceId": 8,
+    "inputSeq": 81,
+    "matches": false
+  },
+  {
+    "pluginId": "cad",
+    "instanceId": 7,
+    "inputSeq": 81,
+    "matches": false
+  },
+  {
+    "pluginId": "architect",
+    "instanceId": 7,
+    "inputSeq": null,
+    "matches": false
+  }
+]

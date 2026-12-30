@@ -1,0 +1,1088 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🌳️tree-roving-and-keys/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🌳️tree-roving-and-keys/🦀️.rs
+@@ -261,6 +261,11 @@
+         }
+     }
+ 
++    /// ⏳️ The list and the zero-based place of the row the keyboard is on its way to, while that row is not loaded.
++    pub fn awaited_row(&self) -> Option<(NodeId, u32)> {
++        self.row_seek.map(|seek| (seek.list, seek.position))
++    }
++
+     /// ⌨️ The node whose list the keyboard walks: the list a row is still loading in, else the focused tree or table row.
+     pub fn list_keyboard_owner(&self, tree: &UiTree) -> Option<NodeId> {
+         self.row_seek.map(|seek| seek.list).or_else(|| self.focus.focused.filter(|row| tree_row_owner(tree, *row).is_some() || document_table_row(tree, *row).is_some())).filter(|node| tree.contains(*node))
+--- a/🧰️framework/🔨️modules/🖱️ui/🧪️tests/🌳️tree-keys-unloaded-rows/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🧪️tests/🌳️tree-keys-unloaded-rows/🦀️.rs
+@@ -1,13 +1,17 @@
+ //! 🪟️ LAW: the keyboard alone reaches every row of a list that has loaded only a window of them. Arrow, Page, Home and End keys move on to
+ //! rows that are not loaded, their place scrolls into view, the tree-window rule asks for them exactly as after a wheel turn, and focus,
+-//! its announcement and the row's place in the whole list follow once the rows are shown — for a tree section and for a document table.
++//! its announcement and the row's place in the whole list follow once the rows are shown — for a tree section, a list nested in a row, a tree
++//! that reads bottom to top and a document table.
++//!
++//! Oracle: `🌳️Tree/🧪️tests/🧫️fixtures/⌨️roving/window-boundaries.json`, the key table the browser's `⌨️window-boundary.test.ts` replays too.
+ 
+ use super::*;
++use semio_framework_test_fixtures::fixture_text;
+ use semio_ui_retained_tree::tree::NodeKey;
+ use semio_ui_wgpu_events::EventModifiers;
+ use semio_ui_wgpu_hosting::accessibility::accessibility_projection;
+ use semio_ui_wgpu_light::tree_window::{served_requests, TreeWindowServedMemory};
+-use ui_contract::{EdgeSpace, LayoutSpec, ScrollAxes, ScrollLayout, Sizing, UiNodeRecord, UiRevision, TREE_WINDOW_BODY_NODE_BUDGET};
++use ui_contract::{EdgeSpace, LayoutSpec, ScrollAxes, ScrollLayout, Sizing, UiFlow, UiNodeRecord, UiRevision, TREE_WINDOW_BODY_NODE_BUDGET};
+ 
+ const SURFACE: &str = "keys.unloaded";
+ const TOTAL: u32 = 150;
+@@ -19,40 +23,37 @@
+ #[derive(Clone, Copy, Debug, PartialEq)]
+ enum List {
+     Section,
++    Nested,
++    Upward,
+     Table,
+ }
+ 
++const LISTS: [List; 4] = [List::Section, List::Nested, List::Upward, List::Table];
++
+ fn record(value: serde_json::Value) -> UiNodeRecord {
+     serde_json::from_value(value).expect("a windowed list record deserializes against the contract")
+ }
+ 
+-/// 📃️ The guest's answer to one window: a scroll root holding a tree or a table whose rows `[offset, offset + rows)` are loaded.
+-fn document(list: List, generation: u64, offset: u32, rows: u32) -> UiDocumentTree {
+-    let stack = serde_json::json!({ "kind": "stack", "axis": "vertical", "gap": "none", "padding": { "all": "none" }, "align": "stretch", "justify": "start", "wrap": false, "grow": false });
+-    let leaf = serde_json::json!({ "kind": "leaf", "width": "hug", "height": "hug" });
+-    let window = serde_json::json!({ "total": TOTAL, "offset": offset, "rowExtent": "standard" });
+-    let node = |id: u64, key: String, component: serde_json::Value, layout: &serde_json::Value, children: Vec<u64>| {
+-        record(serde_json::json!({ "id": id, "key": key, "component": component, "layout": layout, "style": {}, "activity": "idle", "accessibility": {}, "children": children }))
++fn node(id: u64, key: &str, component: serde_json::Value, children: &[u64]) -> UiNodeRecord {
++    let layout = if children.is_empty() {
++        serde_json::json!({ "kind": "leaf", "width": "hug", "height": "hug" })
++    } else {
++        serde_json::json!({ "kind": "stack", "axis": "vertical", "gap": "none", "padding": { "all": "none" }, "align": "stretch", "justify": "start", "wrap": false, "grow": false })
+     };
+-    let mut root = node(0, "scroll".into(), serde_json::json!({ "type": "container" }), &leaf, vec![1]);
++    record(serde_json::json!({ "id": id, "key": key, "component": component, "layout": layout, "style": {}, "activity": "idle", "accessibility": {}, "children": children }))
++}
++
++fn windowed(mut component: serde_json::Value, total: u64, offset: u64) -> serde_json::Value {
++    component["window"] = serde_json::json!({ "total": total, "offset": offset, "rowExtent": "standard" });
++    component
++}
++
++/// 📜️ A document whose scroll root holds the node `1` of `records`.
++fn scrolling(generation: u64, mut records: Vec<UiNodeRecord>) -> UiDocumentTree {
++    let mut root = node(0, "scroll", serde_json::json!({ "type": "container" }), &[1]);
+     root.layout = LayoutSpec::Scroll(ScrollLayout { axes: ScrollAxes::Vertical, padding: EdgeSpace::default(), sizing: Sizing::Fill });
+-    let loaded: Vec<u64> = (offset..offset + rows).map(|row| u64::from(row) + 3).collect();
+-    let mut records = vec![root];
+-    match list {
+-        List::Section => {
+-            records.push(node(1, "tree".into(), serde_json::json!({ "type": "tree" }), &stack, vec![2]));
+-            records.push(node(2, "rows".into(), serde_json::json!({ "type": "treeSection", "defaultOpen": true, "window": window }), &stack, loaded));
+-        }
+-        List::Table => records.push(node(1, "rows".into(), serde_json::json!({ "type": "table", "label": "Rows", "columns": ["Name"], "window": window }), &stack, loaded)),
+-    }
+-    for row in offset..offset + rows {
+-        let label = format!("Row {row}");
+-        let component = match list {
+-            List::Section => serde_json::json!({ "type": "treeItem", "label": label }),
+-            List::Table => serde_json::json!({ "type": "tableRow", "cells": [label] }),
+-        };
+-        records.push(node(u64::from(row) + 3, format!("row-{row}"), component, &leaf, Vec::new()));
+-    }
++    records.push(root);
++    records.sort_by_key(|record| record.id.0);
+     let header = UiDocumentLeaseHeader { generation, surface: SurfaceId::try_from(SURFACE).expect("surface id"), revision: UiRevision(generation), root: UiNodeId(0), layout_epoch: generation, node_count: records.len() };
+     let mut document = UiDocumentTree::new(header).expect("the list header admits");
+     for record in records {
+@@ -61,6 +62,54 @@
+     document
+ }
+ 
++/// 📃️ The guest's answer to one window: a scroll root holding a tree or a table whose rows `[offset, offset + rows)` are loaded.
++fn document(list: List, generation: u64, offset: u32, rows: u32) -> UiDocumentTree {
++    let id = |row: u32| u64::from(row) + 4;
++    let loaded: Vec<u64> = (offset..offset + rows).map(id).collect();
++    let list_of = |component| windowed(component, u64::from(TOTAL), u64::from(offset));
++    let section = serde_json::json!({ "type": "treeSection", "defaultOpen": true });
++    let mut records = match list {
++        List::Table => vec![node(1, "rows", list_of(serde_json::json!({ "type": "table", "label": "Rows", "columns": ["Name"] })), &loaded)],
++        List::Section | List::Upward => vec![node(1, "tree", serde_json::json!({ "type": "tree" }), &[2]), node(2, "rows", list_of(section), &loaded)],
++        List::Nested => vec![
++            node(1, "tree", serde_json::json!({ "type": "tree" }), &[2]),
++            node(2, "section", section, &[3]),
++            node(3, "rows", list_of(serde_json::json!({ "type": "treeItem", "label": "Rows", "defaultOpen": true })), &loaded),
++        ],
++    };
++    records.extend((offset..offset + rows).map(|row| {
++        let label = format!("Row {row}");
++        let component = if list == List::Table { serde_json::json!({ "type": "tableRow", "cells": [label] }) } else { serde_json::json!({ "type": "treeItem", "label": label }) };
++        node(id(row), &format!("row-{row}"), component, &[])
++    }));
++    scrolling(generation, records)
++}
++
++/// 🌳️ Adds the rows of `list`, one entry of the shared key table, and answers their ids.
++fn table_rows(list: &serde_json::Value, records: &mut Vec<UiNodeRecord>, next: &mut u64) -> Vec<u64> {
++    let rows = list["rows"].as_array().map_or(&[][..], Vec::as_slice);
++    rows.iter().map(|row| table_node(row, serde_json::json!({ "type": "treeItem", "label": row["id"], "defaultOpen": row["closed"] != true }), records, next)).collect()
++}
++
++fn table_node(entry: &serde_json::Value, component: serde_json::Value, records: &mut Vec<UiNodeRecord>, next: &mut u64) -> u64 {
++    let id = *next;
++    *next += 1;
++    let children = table_rows(entry, records, next);
++    let component = match entry["total"].as_u64() {
++        Some(total) => windowed(component, total, entry["offset"].as_u64().expect("offset")),
++        None => component,
++    };
++    records.push(node(id, entry["id"].as_str().expect("id"), component, &children));
++    id
++}
++
++fn table_document(vector: &serde_json::Value) -> UiDocumentTree {
++    let (mut records, mut next) = (Vec::new(), 2);
++    let sections: Vec<u64> = vector["lists"].as_array().expect("lists").iter().map(|list| table_node(list, serde_json::json!({ "type": "treeSection", "defaultOpen": true }), &mut records, &mut next)).collect();
++    records.push(node(1, "tree", serde_json::json!({ "type": "tree" }), &sections));
++    scrolling(1, records)
++}
++
+ fn still_clock() -> Option<u64> {
+     Some(0)
+ }
+@@ -72,16 +121,25 @@
+     }
+ }
+ 
+-fn first_row(tree: &UiTree, parent: NodeId) -> Option<NodeId> {
+-    tree.children(parent).find_map(|child| if row_of(&tree.node(child)?.key) == Some(0) { Some(child) } else { first_row(tree, child) })
++fn key_of(tree: &UiTree, node: NodeId) -> Option<&str> {
++    match &tree.node(node)?.key {
++        NodeKey::Explicit(key) => Some(key.as_str()),
++        _ => None,
++    }
+ }
+ 
++fn node_named(tree: &UiTree, parent: NodeId, key: &str) -> Option<NodeId> {
++    tree.children(parent).find_map(|child| if key_of(tree, child) == Some(key) { Some(child) } else { node_named(tree, child, key) })
++}
++
+ /// 🧭️ One presented window, its guest and the row focus the engine announced last.
+ struct Walk {
+     ui: UiFixture,
+     atlas: FontAtlas,
+     pool: semio_framework_async::WorkerPool,
+     list: List,
++    viewport: (f32, f32),
++    flow: UiFlow,
+     generation: u64,
+     witness: u64,
+     loaded: (u32, u32),
+@@ -90,25 +148,52 @@
+ }
+ 
+ impl Walk {
+-    fn open(list: List) -> Self {
++    fn new(list: List, viewport: (f32, f32), document: UiDocumentTree) -> Self {
+         let pool = semio_framework_async::WorkerPool::new(semio_framework_async::WorkerPoolConfig::new(semio_framework_async::ProcessKind::HeadlessBatch, 1));
+-        let mut walk = Self { ui: UiFixture::new(semio_ui_locale::Locale::En), atlas: FontAtlas::builtin(), pool, list, generation: 0, witness: 0, loaded: (0, 0), memory: Vec::new(), announced: None };
+-        walk.answer(0, FIRST_ROWS);
++        let flow = UiFlow { block: if list == List::Upward { ui_contract::FlowBlock::Up } else { ui_contract::FlowBlock::Down }, ..UiFlow::DEFAULT };
++        let mut walk = Self { ui: UiFixture::new(semio_ui_locale::Locale::En), atlas: FontAtlas::builtin(), pool, list, viewport, flow, generation: 0, witness: 0, loaded: (0, FIRST_ROWS), memory: Vec::new(), announced: None };
++        walk.publish(document);
+         walk.present();
+-        let window = walk.ui.windows.get_mut(SURFACE).expect("the presented window");
+-        let first = first_row(&window.presented_tree, window.presented_tree.root.expect("root")).expect("the first row is loaded");
+-        let _ = window.presented_router.focus.set_focus(&mut window.presented_tree, Some(first), true);
+-        walk.present();
++        walk
++    }
++
++    fn open(list: List) -> Self {
++        let mut walk = Self::new(list, VIEWPORT, document(list, 1, 0, FIRST_ROWS));
++        walk.focus("row-0");
+         assert_eq!(walk.focused(), Some(0));
+         walk
+     }
+ 
+-    fn answer(&mut self, offset: u32, rows: u32) {
++    fn focus(&mut self, key: &str) {
++        let window = self.ui.windows.get_mut(SURFACE).expect("the presented window");
++        let row = node_named(&window.presented_tree, window.presented_tree.root.expect("root"), key).unwrap_or_else(|| panic!("{key} is loaded"));
++        let _ = window.presented_router.focus.set_focus(&mut window.presented_tree, Some(row), true);
++        self.present();
++    }
++
++    fn publish(&mut self, document: UiDocumentTree) {
+         self.generation += 1;
++        assert!(self.ui.publish_document(SURFACE, document), "the guest's answer publishes");
++    }
++
++    fn answer(&mut self, offset: u32, rows: u32) {
+         self.loaded = (offset, rows);
+-        assert!(self.ui.publish_document(SURFACE, document(self.list, self.generation, offset, rows)), "the guest's answer publishes");
++        self.publish(document(self.list, self.generation + 1, offset, rows));
+     }
+ 
++    /// 🙃️ The key that means `key` in this list: a tree that reads bottom to top goes on with the opposite one.
++    fn key(&self, key: &'static str) -> &'static str {
++        match (self.list, key) {
++            (List::Upward, "ArrowDown") => "ArrowUp",
++            (List::Upward, "ArrowUp") => "ArrowDown",
++            (List::Upward, "PageDown") => "PageUp",
++            (List::Upward, "PageUp") => "PageDown",
++            (List::Upward, "Home") => "End",
++            (List::Upward, "End") => "Home",
++            _ => key,
++        }
++    }
++
+     fn reconcile(&mut self) {
+         let operation = semio_framework_job::allocate_operation_id();
+         let cancel = semio_framework_job::CancelToken::root_now();
+@@ -136,7 +221,8 @@
+     /// 🎞️ Shows the newest candidate and lets the clock run once when the window asks for it, as the host does after a frame.
+     fn present(&mut self) {
+         self.reconcile();
+-        self.ui.set_viewport(SURFACE, VIEWPORT.0, VIEWPORT.1);
++        self.ui.set_window_flow(SURFACE, self.flow);
++        self.ui.set_viewport(SURFACE, self.viewport.0, self.viewport.1);
+         assert!(self.ui.settle_layout(SURFACE, &self.pool, &mut self.atlas), "the list layout settles");
+         self.witness += 1;
+         assert!(self.ui.seal_presented_input_candidate(self.witness, &[SURFACE.to_string()]));
+@@ -173,7 +259,8 @@
+         }
+     }
+ 
+-    fn press(&mut self, key: &str) {
++    fn press(&mut self, key: &'static str) {
++        let key = self.key(key);
+         let commands = self.ui.dispatch_event(SURFACE, UiEvent::KeyDown { key: key.into(), modifiers: EventModifiers::default() });
+         self.hear(&commands);
+         assert!(self.ui.window_has_focus(SURFACE), "{key} never leaves the list without the keyboard");
+@@ -204,7 +291,7 @@
+         assert!(band.y >= frame.y - 0.5 && band.y + band.h <= frame.y + frame.h + 0.5, "{:?}: row {row} shows inside the list: {band:?} in {frame:?}", self.list);
+     }
+ 
+-    fn walk(&mut self, key: &str, row: u32) {
++    fn walk(&mut self, key: &'static str, row: u32) {
+         self.press(key);
+         self.arrives(row);
+     }
+@@ -212,7 +299,7 @@
+ 
+ #[test]
+ fn arrow_keys_alone_walk_from_the_first_row_to_the_last_and_back() {
+-    for list in [List::Section, List::Table] {
++    for list in LISTS {
+         let mut walk = Walk::open(list);
+         for row in 1..TOTAL {
+             walk.walk("ArrowDown", row);
+@@ -227,10 +314,15 @@
+ 
+ #[test]
+ fn end_home_and_page_keys_reach_rows_that_are_not_loaded() {
+-    for list in [List::Section, List::Table] {
++    for list in LISTS {
+         let mut walk = Walk::open(list);
+         walk.walk("End", TOTAL - 1);
+-        walk.walk("Home", 0);
++        if list == List::Nested {
++            walk.press("Home");
++            walk.walk("ArrowDown", 0);
++        } else {
++            walk.walk("Home", 0);
++        }
+         walk.press("PageDown");
+         walk.present();
+         let page = walk.focused().expect("a page key moves the focus");
+@@ -240,8 +332,8 @@
+             row = (row + page).min(TOTAL - 1);
+             walk.walk("PageDown", row);
+         }
+-        while row > 0 {
+-            row = row.saturating_sub(page);
++        while row > page {
++            row -= page;
+             walk.walk("PageUp", row);
+         }
+     }
+@@ -251,7 +343,7 @@
+ /// a row do not act on the one it left, and a press or a wheel turn ends the move.
+ #[test]
+ fn keys_count_on_while_rows_load_and_a_wheel_turn_ends_the_move() {
+-    for list in [List::Section, List::Table] {
++    for list in LISTS {
+         let mut walk = Walk::open(list);
+         for row in 1..FIRST_ROWS {
+             walk.press("ArrowDown");
+@@ -272,5 +364,29 @@
+             let _ = walk.serve();
+         }
+         assert_ne!(walk.focused(), Some(TOTAL - 1), "{list:?}: a wheel turn ends the move");
++    }
++}
++
++/// ⚖️ LAW: every key of the shared table leads to the same row as in the browser, in flat and nested lists and in both reading directions.
++#[test]
++fn the_shared_key_table_leads_to_the_same_rows_as_in_the_browser() {
++    let table: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../../🧱️elements/🌳️Tree/🧪️tests/🧫️fixtures/⌨️roving/window-boundaries.json")).expect("the shared key table parses");
++    let pitch = semio_ui_wgpu_layout::layout::tree_window_row_extent_px(semio_ui_declaration::ui::UiTreeWindowRowExtent::Standard);
++    for vector in table.as_array().expect("key vectors") {
++        let shown = vector["shown"].as_u64().unwrap_or(5) as f32;
++        let list = if vector["direction"] == "up" { List::Upward } else { List::Section };
++        let mut walk = Walk::new(list, (VIEWPORT.0, (shown + 0.5) * pitch), table_document(vector));
++        let from = vector["from"].as_str().expect("from");
++        walk.focus(from);
++        for key in vector["keys"].as_array().expect("keys") {
++            let key = key.as_str().expect("key").to_owned();
++            let _ = walk.ui.dispatch_event(SURFACE, UiEvent::KeyDown { key, modifiers: EventModifiers::default() });
++        }
++        let window = walk.ui.windows.get(SURFACE).expect("the presented window");
++        let (tree, router) = (&window.presented_tree, &window.presented_router);
++        let focused = router.focus.focused.and_then(|row| key_of(tree, row));
++        let awaited = router.awaited_row().map(|(list, position)| (key_of(tree, list), u64::from(position) + 1));
++        let expected = vector["to"]["list"].as_str().map(|list| (Some(list), vector["to"]["place"].as_u64().expect("place")));
++        assert_eq!((focused, awaited), (Some(vector["to"].as_str().unwrap_or(from)), expected), "{}", vector["name"]);
+     }
+ }
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/⌨️roving/🟦️.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/⌨️roving/🟦️.ts
+@@ -27,10 +27,11 @@
+ }
+ 
+ const ROW_SELECTOR = '[role="treeitem"]';
++const HIDDEN_SELECTOR = '[hidden],[inert],[aria-hidden="true"]';
+ 
+ /** 🌳️ Visible rows of a tree root in document order: rows inside hidden or inert subtrees are skipped. */
+ export function visibleTreeRowsV1(root: Element): HTMLElement[] {
+-  return [...root.querySelectorAll<HTMLElement>(ROW_SELECTOR)].filter((row) => row.closest('[hidden],[inert],[aria-hidden="true"]') === null);
++  return [...root.querySelectorAll<HTMLElement>(ROW_SELECTOR)].filter((row) => row.closest(HIDDEN_SELECTOR) === null);
+ }
+ 
+ function rowOf(element: HTMLElement): TreeNavRowV1 {
+@@ -48,63 +49,138 @@
+   }
+ }
+ 
+-/** 🪟️ Asks the host to mount a window row that is not in the DOM yet: the owning window element and the 1-based logical position. Returns whether the request was accepted. */
+-export type TreeWindowSeekV1 = (owner: HTMLElement, position: number) => boolean;
++/** 🚶️ The keys that walk a tree row by row, page by page or to its ends. */
++const WALK_KEYS: ReadonlySet<string> = new Set(["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End"]);
+ 
+-type WindowRequestV1 = Readonly<{ owner: HTMLElement; position: number }>;
++/** 🛑️ The keys that act on the focused row, which a keyboard on its way to another row has already left. */
++const ROW_KEYS: ReadonlySet<string> = new Set(["Enter", " ", "F2", "ArrowLeft", "ArrowRight"]);
+ 
++/** 📍️ A row of a partly loaded tree: the stretch it lies in and its place inside that stretch. */
++export type TreePlaceV1 = Readonly<{ stretch: number; row: number }>;
++
++/** 🪟️ Where a walk key leads in a tree of `stretches`, each a loaded row (`1`) or a run of rows that are not loaded, in reading order — the twin of `tree_walk` in `🦀️.rs`. `null` when the key does not walk or the tree ends here; a page stops at the first or the last row. */
++export function treeWalkV1(key: string, stretches: readonly number[], at: TreePlaceV1, page: number): TreePlaceV1 | null {
++  const last = stretches.reduce((sum, rows) => sum + rows, 0) - 1;
++  const current = stretches.slice(0, at.stretch).reduce((sum, rows) => sum + rows, 0) + at.row;
++  if (last < 0 || !WALK_KEYS.has(key)) return null;
++  const step = Math.max(1, page);
++  let target = key === "ArrowDown" ? current + 1 : key === "ArrowUp" ? current - 1 : key === "PageDown" ? Math.min(last, current + step) : key === "PageUp" ? Math.max(0, current - step) : key === "Home" ? 0 : last;
++  if (target < 0 || target > last) return null;
++  for (const [stretch, rows] of stretches.entries()) {
++    if (target < rows) return { stretch, row: target };
++    target -= rows;
++  }
++  return null;
++}
++
++/** 🎯️ A row of a virtual window by its one-based place in the whole list. */
++export type TreeWindowPlaceV1 = Readonly<{ owner: HTMLElement; position: number }>;
++
++/** 🪟️ A keyboard move to a row that is not loaded: `seek` starts it and says whether the window holds that place, `pending` is the row it is on its way to. */
++export interface TreeWindowMovesV1 {
++  readonly seek: (owner: HTMLElement, position: number) => boolean;
++  readonly pending: () => TreeWindowPlaceV1 | undefined;
++  readonly cancel: () => void;
++}
++
+ const WINDOW_SELECTOR = "[data-tree-window-path]";
++const SPACER_SELECTOR = "[data-tree-window-spacer]";
+ 
+ function windowNumber(element: Element, name: string): number {
+-  return Number(element.getAttribute(name) ?? "");
++  return Number(element.getAttribute(name) ?? "") || 0;
+ }
+ 
+-function windowRowRequest(root: Element, rows: readonly HTMLElement[], current: number, key: string): WindowRequestV1 | undefined {
+-  const ascending = root.getAttribute("data-tree-direction") !== "up";
+-  const edge = (index: number): { owner: HTMLElement; offset: number; length: number; total: number; position: number } | undefined => {
+-    const candidate = rows[index];
+-    const owner = candidate?.hasAttribute("data-tree-window-row") ? candidate.closest<HTMLElement>(WINDOW_SELECTOR) : null;
+-    if (!candidate || !owner) return undefined;
+-    const position = windowNumber(candidate, "aria-posinset");
+-    const total = windowNumber(candidate, "aria-setsize");
+-    return Number.isInteger(position) && Number.isInteger(total) ? { owner, offset: windowNumber(owner, "data-tree-window-offset"), length: windowNumber(owner, "data-tree-window-length"), total, position } : undefined;
+-  };
+-  const step = (delta: number): WindowRequestV1 | undefined => {
+-    const own = edge(current);
+-    const neighbour = rows[current + delta];
+-    if (!own || (neighbour && own.owner.contains(neighbour))) return undefined;
+-    const position = own.position + (ascending ? delta : -delta);
+-    return position >= 1 && position <= own.total ? { owner: own.owner, position } : undefined;
+-  };
+-  switch (key) {
+-    case "ArrowDown": return step(1);
+-    case "ArrowUp": return step(-1);
+-    case "Home": {
+-      const first = edge(0);
+-      return first && (ascending ? first.offset > 0 : first.offset + first.length < first.total) ? { owner: first.owner, position: ascending ? 1 : first.total } : undefined;
+-    }
+-    case "End": {
+-      const last = edge(rows.length - 1);
+-      return last && (ascending ? last.offset + last.length < last.total : last.offset > 0) ? { owner: last.owner, position: ascending ? last.total : 1 } : undefined;
+-    }
+-    default: return undefined;
++/** 🧺️ The elements matching `selector` that belong to the window `owner` itself, not to a window nested in one of its rows. */
++export function treeWindowOwnV1(owner: HTMLElement, selector: string): HTMLElement[] {
++  return [...owner.querySelectorAll<HTMLElement>(selector)].filter((element) => element.closest(WINDOW_SELECTOR) === owner);
++}
++
++/** 🕳️ A run of unloaded rows: the places it stands for, `first` to `last` in reading order — descending in a tree that reads bottom to top. */
++export type TreeWindowGapV1 = Readonly<{ owner: HTMLElement; spacer: HTMLElement; first: number; last: number; rows: number }>;
++
++function gapOf(spacer: HTMLElement): TreeWindowGapV1 | undefined {
++  const owner = spacer.closest<HTMLElement>(WINDOW_SELECTOR);
++  const rows = windowNumber(spacer, "data-tree-window-rows");
++  if (owner === null || rows <= 0) return undefined;
++  const low = spacer.getAttribute("data-tree-window-spacer") === "leading" ? 1 : windowNumber(owner, "data-tree-window-total") - rows + 1;
++  const high = low + rows - 1;
++  const ascending = spacer.closest('[role="tree"]')?.getAttribute("data-tree-direction") !== "up";
++  return { owner, spacer, rows, first: ascending ? low : high, last: ascending ? high : low };
++}
++
++/** 🔎️ The run of unloaded rows of `owner` that stands for `position`, and the row's index in it from the top. */
++export function treeWindowGapAtV1(owner: HTMLElement, position: number): Readonly<{ gap: TreeWindowGapV1; index: number }> | undefined {
++  for (const spacer of treeWindowOwnV1(owner, SPACER_SELECTOR)) {
++    const gap = gapOf(spacer);
++    const index = gap === undefined ? -1 : Math.abs(position - gap.first);
++    if (gap !== undefined && position >= Math.min(gap.first, gap.last) && position <= Math.max(gap.first, gap.last)) return { gap, index };
+   }
++  return undefined;
+ }
+ 
+-/** ⌨️ Handles one keydown on a tree root; only keys that land on the row itself count, so controls inside a row keep their own keys. A key that would leave a virtual window for a row that is not mounted is handed to `seek` instead of moving focus. Returns whether it handled the key. */
+-export function handleTreeKeyDownV1(root: Element, event: Pick<KeyboardEvent, "key" | "target" | "ctrlKey" | "metaKey" | "altKey" | "shiftKey" | "preventDefault">, seek?: TreeWindowSeekV1): boolean {
++/** 🧭️ The loaded rows of a tree and the runs of unloaded rows between them, at every depth, in reading order. */
++function treeStops(root: Element): (HTMLElement | TreeWindowGapV1)[] {
++  return [...root.querySelectorAll<HTMLElement>(`${ROW_SELECTOR},${SPACER_SELECTOR}`)].flatMap((element): (HTMLElement | TreeWindowGapV1)[] => {
++    if (element.matches(ROW_SELECTOR)) return element.closest(HIDDEN_SELECTOR) === null ? [element] : [];
++    const gap = element.parentElement?.closest(HIDDEN_SELECTOR) === null ? gapOf(element) : undefined;
++    return gap === undefined ? [] : [gap];
++  });
++}
++
++/** 📜️ The box a tree scrolls in: the tree itself or its nearest ancestor that scrolls vertically. */
++export function treeScrollHostV1(root: Element): HTMLElement | undefined {
++  for (let element: Element | null = root; element !== null; element = element.parentElement) {
++    if (element instanceof HTMLElement && /^(auto|scroll|overlay)$/u.test(getComputedStyle(element).overflowY)) return element;
++  }
++  return undefined;
++}
++
++/** 📄️ The rows one page key walks: one fewer than the tree shows, at least one. */
++function treePageRows(root: Element, at: HTMLElement | TreeWindowGapV1): number {
++  const height = at instanceof HTMLElement ? at.getBoundingClientRect().height : at.spacer.getBoundingClientRect().height / at.rows;
++  const shown = Math.min(root.getBoundingClientRect().height, treeScrollHostV1(root)?.clientHeight ?? window.innerHeight);
++  return height > 0 ? Math.max(1, Math.floor(shown / height) - 1) : 1;
++}
++
++/** 🎯️ Moves focus and the one tab stop of a tree to `row`. */
++export function focusTreeRowV1(root: Element, row: HTMLElement): void {
++  applyRovingTabindexV1(root, row);
++  row.focus();
++}
++
++/** 🚶️ Answers a walk key the loaded rows alone cannot: a page, a step onto a row that is not loaded, and every step while such a row is on its way. `undefined` leaves the key to {@link treeNavigateV1}. */
++function walkUnloaded(root: Element, target: HTMLElement, key: string, moves: TreeWindowMovesV1): boolean | undefined {
++  const waiting = moves.pending();
++  const stops = treeStops(root);
++  const held = waiting === undefined ? undefined : treeWindowGapAtV1(waiting.owner, waiting.position);
++  const stretch = stops.findIndex((stop) => (stop instanceof HTMLElement ? held === undefined && stop === target : stop.spacer === held?.gap.spacer));
++  const at = stops[stretch];
++  if (at === undefined) return undefined;
++  const page = key.startsWith("Page");
++  const next = treeWalkV1(key, stops.map((stop) => (stop instanceof HTMLElement ? 1 : stop.rows)), { stretch, row: held?.index ?? 0 }, page ? treePageRows(root, at) : 1);
++  const stop = next === null ? undefined : stops[next.stretch];
++  if (next === null || stop === undefined) return held === undefined ? undefined : true;
++  if (!(stop instanceof HTMLElement)) return moves.seek(stop.owner, stop.first <= stop.last ? stop.first + next.row : stop.first - next.row) ? true : undefined;
++  if (held === undefined && !page) return undefined;
++  moves.cancel();
++  focusTreeRowV1(root, stop);
++  return true;
++}
++
++/** ⌨️ Handles one keydown on a tree root; only keys that land on the row itself count, so controls inside a row keep their own keys. A key that leads to a row that is not loaded starts a move through `moves`; until it ends the keys count on from that row, wherever focus fell back to, and keys that act on a row do nothing. Returns whether it handled the key. */
++export function handleTreeKeyDownV1(root: Element, event: Pick<KeyboardEvent, "key" | "target" | "ctrlKey" | "metaKey" | "altKey" | "shiftKey" | "preventDefault">, moves?: TreeWindowMovesV1): boolean {
+   const target = event.target;
+-  if (!(target instanceof HTMLElement) || target.getAttribute("role") !== "treeitem" || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return false;
++  if (!(target instanceof HTMLElement) || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return false;
++  const waiting = moves?.pending() !== undefined;
++  if (target.getAttribute("role") !== "treeitem" && !(waiting && target === root)) return false;
+   const nearest = target.closest('[role="tree"]');
+   if (nearest !== null && nearest !== root) return false;
+-  const elements = visibleTreeRowsV1(root);
+-  const current = elements.indexOf(target);
+-  const intent = treeNavigateV1(event.key, elements.map(rowOf), current);
+-  const request = seek === undefined || current < 0 ? undefined : windowRowRequest(root, elements, current, event.key);
+-  if (request !== undefined && seek!(request.owner, request.position)) {
++  if ((waiting && ROW_KEYS.has(event.key)) || (moves !== undefined && WALK_KEYS.has(event.key) && walkUnloaded(root, target, event.key, moves) === true)) {
+     event.preventDefault();
+     return true;
+   }
++  const elements = visibleTreeRowsV1(root);
++  const intent = treeNavigateV1(event.key, elements.map(rowOf), elements.indexOf(target));
+   if (intent === null) return false;
+   event.preventDefault();
+   const element = elements[intent.index]!;
+@@ -112,7 +188,6 @@
+     element.click();
+     return true;
+   }
+-  applyRovingTabindexV1(root, element);
+-  element.focus();
++  focusTreeRowV1(root, element);
+   return true;
+ }
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🎯️focus/🟦️.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🎯️focus/🟦️.ts
+@@ -1,3 +1,5 @@
++import { focusTreeRowV1, treeScrollHostV1, treeWindowGapAtV1, treeWindowOwnV1, type TreeWindowMovesV1, type TreeWindowPlaceV1 } from "../⌨️roving/🟦️.ts";
++
+ const focusable = 'button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),a[href],[tabindex]:not([tabindex="-1"]),[contenteditable]:not([contenteditable="false"])';
+ 
+ type FocusOwner = { target: HTMLElement; id: string; path: readonly string[] };
+@@ -55,44 +57,71 @@
+   };
+ }
+ 
+-/** 🪟️ Carries a keyboard move across a virtual window: scrolls the unmounted edge into view, then focuses the addressed row once the host has mounted it; a pointer press or focus outside the tree cancels the pending move. */
+-export function retainTreeWindowFocus(root: HTMLElement): { seek: (owner: HTMLElement, position: number) => boolean; dispose: () => void } {
++/** 👁️ Scrolls the place of an unloaded row into view, so the host asks for the rows around it as after any scroll. Returns whether `owner` holds that place. */
++function revealTreeWindowPlace(root: HTMLElement, owner: HTMLElement, position: number): boolean {
++  const place = treeWindowGapAtV1(owner, position);
++  if (place === undefined) return false;
++  const { gap: { spacer, rows }, index } = place;
++  spacer.scrollIntoView({ block: index * 2 < rows ? "start" : "end" });
++  const host = treeScrollHostV1(root);
++  if (host === undefined) return true;
++  const box = spacer.getBoundingClientRect();
++  const view = host.getBoundingClientRect();
++  const pitch = box.height / rows;
++  const top = box.top + index * pitch;
++  host.scrollTop += Math.min(0, top - view.top) + Math.max(0, top + pitch - view.top - host.clientHeight);
++  return true;
++}
++
++/** 🪟️ Carries a keyboard move across a virtual window: scrolls the place of the unloaded row into view, then focuses the row once the host has mounted it. A pointer press, a wheel turn, Tab or focus outside the tree ends the move. */
++export function retainTreeWindowFocus(root: HTMLElement): TreeWindowMovesV1 & { readonly dispose: () => void } {
+   const document = root.ownerDocument;
+-  let pending: { path: string; position: number } | undefined;
+-  const cancel = (event: Event) => {
+-    if (event.type === "pointerdown" || !(event.target instanceof Node) || !root.contains(event.target)) pending = undefined;
++  let move: { path: string; position: number } | undefined;
++  const cancel = (): void => { move = undefined; };
++  const leave = (event: Event): void => {
++    if (!(event.target instanceof Node) || !root.contains(event.target)) cancel();
+   };
++  const tab = (event: KeyboardEvent): void => {
++    if (event.key === "Tab") cancel();
++  };
++  const pending = (): TreeWindowPlaceV1 | undefined => {
++    const owner = move && [...root.querySelectorAll<HTMLElement>("[data-tree-window-path]")].find((window) => window.dataset.treeWindowPath === move?.path);
++    return move && owner ? { owner, position: move.position } : undefined;
++  };
+   const observer = new MutationObserver(() => {
+-    if (!pending) return;
+-    const target = Array.from(root.querySelectorAll<HTMLElement>("[data-tree-window-path]"))
+-      .filter(owner => owner.dataset.treeWindowPath === pending?.path)
+-      .flatMap(owner => Array.from(owner.querySelectorAll<HTMLElement>("[data-tree-window-row]")))
+-      .find(row => row.getAttribute("aria-posinset") === String(pending?.position));
+-    if (!target) return;
+-    pending = undefined;
+-    target.focus({preventScroll:true});
++    const place = pending();
++    if (!move || !place) return;
++    const position = Math.min(place.position, Number(place.owner.dataset.treeWindowTotal ?? place.position));
++    const row = treeWindowOwnV1(place.owner, "[data-tree-window-row]").find((candidate) => candidate.getAttribute("aria-posinset") === String(position));
++    if (row) {
++      cancel();
++      focusTreeRowV1(root, row);
++      return;
++    }
++    move = revealTreeWindowPlace(root, place.owner, position) ? { path: move.path, position } : undefined;
+   });
+   const seek = (owner: HTMLElement, position: number): boolean => {
+     const path = owner.dataset.treeWindowPath;
+-    if (path === undefined) return false;
+-    const mounted = Array.from(owner.querySelectorAll<HTMLElement>("[data-tree-window-row]"), row => Number(row.getAttribute("aria-posinset")));
+-    const trailing = position > Math.max(...mounted);
+-    const spacer = owner.querySelector<HTMLElement>(`[data-tree-window-spacer="${trailing ? "trailing" : "leading"}"]`);
+-    if (!spacer) return false;
+-    pending = {path, position};
+-    spacer.scrollIntoView({block:trailing ? "start" : "end"});
++    if (path === undefined || !revealTreeWindowPlace(root, owner, position)) return false;
++    move = { path, position };
+     return true;
+   };
+-  document.addEventListener("focusin", cancel);
++  document.addEventListener("focusin", leave);
+   document.addEventListener("pointerdown", cancel, true);
+-  observer.observe(root, {childList:true, subtree:true});
++  document.addEventListener("wheel", cancel, { capture: true, passive: true });
++  document.addEventListener("keydown", tab, true);
++  observer.observe(root, { childList: true, subtree: true });
+   return {
+     seek,
++    pending,
++    cancel,
+     dispose: () => {
+       observer.disconnect();
+-      document.removeEventListener("focusin", cancel);
++      document.removeEventListener("focusin", leave);
+       document.removeEventListener("pointerdown", cancel, true);
+-      pending = undefined;
++      document.removeEventListener("wheel", cancel, true);
++      document.removeEventListener("keydown", tab, true);
++      cancel();
+     },
+   };
+ }
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🟦️.tsx
+@@ -521,15 +521,15 @@
+     observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-selected", "aria-expanded", "hidden"] });
+     return () => observer.disconnect();
+   }, [treeRootRef]);
+-  const seekWindowRow = reactHostPort.useRef<ReturnType<typeof retainTreeWindowFocus>["seek"] | undefined>(undefined);
++  const windowMoves = reactHostPort.useRef<ReturnType<typeof retainTreeWindowFocus> | undefined>(undefined);
+   reactHostPort.useLayoutEffect(() => {
+     const root = treeRootRef.current;
+     if (!root) return undefined;
+     const releaseFocus = retainTreeFocus(root);
+     const windowFocus = retainTreeWindowFocus(root);
+-    seekWindowRow.current = windowFocus.seek;
++    windowMoves.current = windowFocus;
+     return () => {
+-      seekWindowRow.current = undefined;
++      windowMoves.current = undefined;
+       windowFocus.dispose();
+       releaseFocus();
+     };
+@@ -579,13 +579,13 @@
+             onPointerOver={handleTreePointerOver}
+             onPointerLeave={handleTreePointerLeave}
+             onKeyDown={(event) => {
+-              if (event.key === "F2" && event.target instanceof HTMLElement && event.target.getAttribute("role") === "treeitem" && itemMap[event.target.id]?.rename && !itemMap[event.target.id]?.disabled) {
++              if (event.key === "F2" && windowMoves.current?.pending() === undefined && event.target instanceof HTMLElement && event.target.getAttribute("role") === "treeitem" && itemMap[event.target.id]?.rename && !itemMap[event.target.id]?.disabled) {
+                 event.preventDefault();
+                 event.stopPropagation();
+                 setRenamingId(event.target.id);
+                 return;
+               }
+-              if (treeRootRef.current !== null) handleTreeKeyDownV1(treeRootRef.current, event.nativeEvent, seekWindowRow.current);
++              if (treeRootRef.current !== null) handleTreeKeyDownV1(treeRootRef.current, event.nativeEvent, windowMoves.current);
+             }}
+           >
+             <TreeHoverPathRefreshContext.Provider value={refreshTreeHoverPath}>
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🧪️tests/⌨️roving/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🧪️tests/⌨️roving/🦀️.rs
+@@ -196,38 +196,10 @@
+     assert_eq!(tree_key("ArrowDown", plain, &[], 0, false), None, "no rows");
+ }
+ 
+-/// ⚖️ LAW: the native walk follows the vectors the browser's window rule is measured against, and pages by the rows that show.
++/// ⚖️ LAW: a walk crosses the runs of rows that are not loaded, and a page stops at the first and the last row. Whole trees are measured
++/// against the table shared with the browser in `🌳️tree-keys-unloaded-rows`.
+ #[test]
+ fn a_walk_leads_on_to_rows_that_are_not_loaded() {
+-    let vectors: Value = serde_json::from_str(include_str!("../🧫️fixtures/⌨️roving/window-boundaries.json")).expect("the neutral window vectors parse");
+-    let number = |vector: &Value, name: &str| vector[name].as_u64().map(|value| value as u32);
+-    for vector in vectors.as_array().expect("window vectors") {
+-        let (offset, length, total) = (number(vector, "offset").expect("offset"), number(vector, "length").expect("length"), number(vector, "total").expect("total"));
+-        let current = number(vector, "current").expect("current") - 1 - offset;
+-        let mut stretches = vec![offset];
+-        let mut names = vec![None];
+-        for row in 0..length {
+-            stretches.push(1);
+-            names.push(Some(format!("Row {}", offset + row + 1)));
+-            if row == current && vector["child"] == true {
+-                stretches.push(1);
+-                names.push(Some("Child".to_owned()));
+-            }
+-        }
+-        stretches.push(total - offset - length);
+-        names.push(None);
+-        if vector["alone"] != true {
+-            stretches.push(1);
+-            names.push(Some("After".to_owned()));
+-        }
+-        let key = tree_block_key(vector["key"].as_str().expect("key"), vector["direction"] == "up");
+-        let next = tree_walk(key, &stretches, TreePlace { stretch: current as usize + 1, row: 0 }, 1).unwrap_or_else(|| panic!("{vector}: the key leads on"));
+-        match number(vector, "expected") {
+-            Some(expected) => assert_eq!((names[next.stretch].as_deref(), if next.stretch == 0 { next.row + 1 } else { offset + length + next.row + 1 }), (None, expected), "{vector}"),
+-            None => assert_eq!(names[next.stretch].as_deref(), vector["focus"].as_str(), "{vector}"),
+-        }
+-    }
+-
+     let stretches = [40, 1, 1, 58];
+     let loaded = |stretch| TreePlace { stretch, row: 0 };
+     assert_eq!(tree_walk("PageDown", &stretches, loaded(1), 20), Some(TreePlace { stretch: 3, row: 18 }));
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🧪️tests/⌨️window-boundary.test.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🧪️tests/⌨️window-boundary.test.ts
+@@ -5,98 +5,174 @@
+ 
+ afterEach(() => document.body.replaceChildren());
+ 
+-for (const vector of fixture) test(vector.name, () => {
+-  document.body.innerHTML = '<div role="tree"><div role="treeitem" tabindex="-1">Before</div><div data-tree-window-path="sizes"></div><div role="treeitem" tabindex="-1">After</div></div>';
+-  const root = document.querySelector('[role="tree"]')!;
+-  const window = root.querySelector('[data-tree-window-path]')!;
+-  window.setAttribute("data-tree-window-offset", String(vector.offset));
+-  window.setAttribute("data-tree-window-length", String(vector.length));
+-  window.setAttribute("data-tree-window-total", String(vector.total));
+-  if (vector.alone) {
+-    root.firstElementChild?.remove();
+-    root.lastElementChild?.remove();
++const ROW_PX = 24;
++
++type Row = Readonly<{ id: string; total?: number; offset?: number; rows?: readonly Row[]; closed?: boolean }>;
++type Vector = Readonly<{ name: string; direction?: string; shown?: number; lists: readonly Row[]; from: string; keys: readonly string[]; to: string | Readonly<{ list: string; place: number }> }>;
++
++/** 📏️ Gives `element` the height a browser would lay it out with. */
++function tall(element: HTMLElement, height: number): number {
++  element.getBoundingClientRect = () => new DOMRect(0, 0, 100, height);
++  return height;
++}
++
++/** 🧱️ Builds the markup `🪢️views` renders for one list, reversed for a tree that reads bottom to top, and answers its height. */
++function mountList(parent: HTMLElement, list: Row, level: number, up: boolean): number {
++  const content = document.createElement("div");
++  const loaded = (list.rows ?? []).map((row, index) => mountRow(row, level, up, list.total === undefined ? undefined : [(list.offset ?? 0) + index + 1, list.total]));
++  const parts = loaded.map((part) => part.element);
++  let height = loaded.reduce((sum, part) => sum + part.height, 0);
++  if (list.total !== undefined) {
++    const offset = list.offset ?? 0;
++    content.dataset.treeWindowPath = list.id;
++    content.dataset.treeWindowTotal = String(list.total);
++    const spacer = (edge: string, rows: number): HTMLElement[] => {
++      if (rows <= 0) return [];
++      const element = document.createElement("div");
++      element.dataset.treeWindowSpacer = edge;
++      element.dataset.treeWindowRows = String(rows);
++      element.setAttribute("aria-hidden", "true");
++      element.scrollIntoView = () => undefined;
++      height += tall(element, rows * ROW_PX);
++      return [element];
++    };
++    parts.unshift(...spacer("leading", offset));
++    parts.push(...spacer("trailing", list.total - offset - loaded.length));
+   }
+-  const positions = Array.from({ length: vector.length }, (_, index) => vector.offset + index + 1);
+-  if (vector.direction === "up") {
+-    root.setAttribute("data-tree-direction", "up");
+-    positions.reverse();
++  content.append(...(up ? parts.reverse() : parts));
++  parent.append(content);
++  return height;
++}
++
++function mountRow(row: Row, level: number, up: boolean, place: readonly [number, number] | undefined): { element: HTMLElement; height: number } {
++  const element = document.createElement("div");
++  const item = document.createElement("div");
++  item.setAttribute("role", "treeitem");
++  item.setAttribute("aria-level", String(level));
++  item.tabIndex = -1;
++  item.textContent = row.id;
++  if (place) {
++    item.dataset.treeWindowRow = String(place[0] - 1);
++    item.setAttribute("aria-posinset", String(place[0]));
++    item.setAttribute("aria-setsize", String(place[1]));
+   }
+-  for (const index of positions) {
+-    const row = document.createElement("div");
+-    row.setAttribute("role", "treeitem");
+-    row.setAttribute("aria-level", "1");
+-    row.setAttribute("tabindex", "0");
+-    row.setAttribute("data-tree-window-row", String(index - 1));
+-    row.setAttribute("aria-posinset", String(index));
+-    row.setAttribute("aria-setsize", String(vector.total));
+-    row.textContent = "Row " + index;
+-    window.append(row);
+-    if (vector.child && index === vector.current) {
+-      row.setAttribute("aria-expanded", "true");
+-      const child = document.createElement("div");
+-      child.setAttribute("role", "treeitem");
+-      child.setAttribute("aria-level", "2");
+-      child.setAttribute("tabindex", "-1");
+-      child.textContent = "Child";
+-      window.append(child);
+-    }
++  let height = tall(item, ROW_PX);
++  element.append(item);
++  if (row.rows) item.setAttribute("aria-expanded", String(!row.closed));
++  if (row.rows && !row.closed) height += mountList(element, row, level + 1, up);
++  if (up) element.append(item);
++  return { element, height };
++}
++
++for (const vector of fixture as readonly Vector[]) test(vector.name, () => {
++  const host = document.createElement("div");
++  host.style.overflowY = "auto";
++  Object.defineProperty(host, "clientHeight", { value: (vector.shown ?? 5) * ROW_PX });
++  const root = document.createElement("div");
++  root.setAttribute("role", "tree");
++  root.tabIndex = -1;
++  const up = vector.direction === "up";
++  if (up) root.dataset.treeDirection = "up";
++  let height = 0;
++  for (const list of up ? [...vector.lists].reverse() : vector.lists) height += mountList(root, list, 1, up);
++  tall(root, height);
++  host.append(root);
++  document.body.append(host);
++  const moves = retainTreeWindowFocus(root);
++  try {
++    root.addEventListener("keydown", (event) => handleTreeKeyDownV1(root, event, moves));
++    const from = [...root.querySelectorAll<HTMLElement>('[role="treeitem"]')].find((row) => row.textContent === vector.from)!;
++    from.focus();
++    for (const key of vector.keys) document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
++    const pending = moves.pending();
++    const arrived = pending ? { list: pending.owner.dataset.treeWindowPath, place: pending.position } : document.activeElement?.textContent;
++    expect(arrived).toEqual(vector.to);
++    if (pending) expect(document.activeElement).toBe(from);
++  } finally {
++    moves.dispose();
+   }
+-  const targets: number[] = [];
+-  const current = root.querySelector('[aria-posinset="' + vector.current + '"]') as HTMLElement;
+-  current.focus();
+-  root.addEventListener("keydown", event => handleTreeKeyDownV1(root, event as KeyboardEvent, (owner, position) => {
+-    if (owner !== window) throw Error(vector.name + ": wrong window");
+-    targets.push(position);
+-    return true;
+-  }));
+-  current.dispatchEvent(new KeyboardEvent("keydown", { key: vector.key, bubbles: true }));
+-  if (vector.expected !== undefined && (targets.length !== 1 || targets[0] !== vector.expected || document.activeElement !== current)) throw Error(vector.name + ": did not request the exact pending row");
+-  if (vector.focus !== undefined && (targets.length !== 0 || document.activeElement?.textContent !== vector.focus)) throw Error(vector.name + ": wrong immediate focus");
++});
+ 
++/** 🏚️ An outer list of six rows, one of them loaded with an open nested list, next to a list with the same places. */
++function mountNested(): { root: HTMLElement; list: HTMLElement; nested: HTMLElement; outside: HTMLElement } {
++  const row = (name: string, place: number, total: number) => `<div role="treeitem" tabindex="-1" data-tree-window-row="${place - 1}" aria-posinset="${place}" aria-setsize="${total}">${name}</div>`;
++  const spacer = (edge: string, rows: number) => `<div data-tree-window-spacer="${edge}" data-tree-window-rows="${rows}" aria-hidden="true"></div>`;
++  document.body.innerHTML = `<button id="outside">Outside</button><div role="tree" tabindex="-1"><div data-tree-window-path="other" data-tree-window-total="6">${row("Other 4", 4, 6)}</div><div data-tree-window-path="list" data-tree-window-total="6">${spacer("leading", 2)}<div>${row("Row 3", 3, 6)}<div data-tree-window-path="nested" data-tree-window-total="6">${row("Child 1", 1, 6)}${spacer("trailing", 5)}</div></div>${spacer("trailing", 3)}</div></div>`;
++  for (const element of document.querySelectorAll<HTMLElement>("[data-tree-window-spacer]")) element.scrollIntoView = () => { element.dataset.shown = "true"; };
++  const find = (selector: string) => document.querySelector<HTMLElement>(selector)!;
++  return { root: find('[role="tree"]'), list: find('[data-tree-window-path="list"]'), nested: find('[data-tree-window-path="nested"]'), outside: find("#outside") };
++}
++
++const mutations = () => new Promise((resolve) => queueMicrotask(() => resolve(undefined)));
++
++const ends: Readonly<Record<string, (at: ReturnType<typeof mountNested>) => void>> = {
++  "an outside pointer": ({ outside }) => outside.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true })),
++  "a wheel turn": ({ root }) => root.dispatchEvent(new WheelEvent("wheel", { bubbles: true })),
++  Tab: ({ root }) => root.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true })),
++};
++
++for (const [name, end] of [["nothing", undefined] as const, ...Object.entries(ends)]) test(`the addressed row of the outer list receives focus once it is loaded, ended by ${name}`, async () => {
++  const at = mountNested();
++  const { root, list, nested } = at;
++  const moves = retainTreeWindowFocus(root);
++  try {
++    root.querySelector<HTMLElement>('[aria-posinset="1"]')!.focus();
++    expect(moves.seek(list, 4)).toBe(true);
++    expect([...list.querySelectorAll<HTMLElement>("[data-shown]")].map((spacer) => spacer.parentElement)).toEqual([list]);
++    end?.(at);
++    const child = nested.querySelector<HTMLElement>('[role="treeitem"]')!.cloneNode(true) as HTMLElement;
++    child.setAttribute("aria-posinset", "4");
++    nested.append(child);
++    await mutations();
++    expect(document.activeElement).not.toBe(child);
++    const row = child.cloneNode(true) as HTMLElement;
++    list.append(row);
++    await mutations();
++    expect(document.activeElement === row).toBe(end === undefined);
++    expect(moves.pending()).toBeUndefined();
++  } finally {
++    moves.dispose();
++  }
+ });
+ 
+-for (const cancelled of [false, true]) test(
+-  cancelled ? "an outside pointer cancels the pending focus" : "the addressed remounted sibling receives focus",
+-  async () => {
+-    document.body.innerHTML = '<button id="outside">Outside</button><div role="tree"><div data-tree-window-path="sizes"><div role="treeitem" tabindex="0" data-tree-window-row="2" aria-posinset="3" aria-setsize="6">Row 3</div><div data-tree-window-spacer="trailing"></div></div><div data-tree-window-path="other"><div role="treeitem" tabindex="-1" data-tree-window-row="3" aria-posinset="4" aria-setsize="6">Sibling window row 4</div></div></div>';
+-    const root = document.querySelector<HTMLElement>('[role="tree"]')!;
+-    const window = root.querySelector<HTMLElement>('[data-tree-window-path="sizes"]')!;
+-    const current = window.querySelector<HTMLElement>('[role="treeitem"]')!;
+-    const spacer = window.querySelector<HTMLElement>('[data-tree-window-spacer]')!;
+-    const outside = document.querySelector<HTMLElement>("#outside")!;
+-    let scroll: ScrollIntoViewOptions | undefined;
+-    spacer.scrollIntoView = (options?: boolean | ScrollIntoViewOptions) => { if (typeof options === "object") scroll = options; };
+-    const handler = retainTreeWindowFocus(root);
+-    try {
+-      root.addEventListener("keydown", event => handleTreeKeyDownV1(root, event, handler.seek));
+-      current.focus();
+-      current.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+-      expect(scroll?.block).toBe("start");
+-      expect(document.activeElement).toBe(current);
+-      if (cancelled) {
+-        outside.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+-        outside.focus();
+-      }
+-      const remounted = current.cloneNode(true) as HTMLElement;
+-      remounted.setAttribute("aria-posinset", "4");
+-      remounted.setAttribute("data-tree-window-row", "3");
+-      remounted.textContent = "Row 4";
+-      current.replaceWith(remounted);
+-      await new Promise(resolve => queueMicrotask(() => resolve(undefined)));
+-      expect(document.activeElement).toBe(cancelled ? outside : remounted);
+-    } finally {
+-      handler.dispose();
+-    }
+-  },
+-);
++test("keys go on from the row still loading when the row that had focus is gone", () => {
++  const { root, list } = mountNested();
++  const moves = retainTreeWindowFocus(root);
++  try {
++    root.addEventListener("keydown", (event) => handleTreeKeyDownV1(root, event, moves));
++    expect(moves.seek(list, 4)).toBe(true);
++    root.focus();
++    root.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
++    expect(moves.pending()).toEqual({ owner: list, position: 5 });
++  } finally {
++    moves.dispose();
++  }
++});
+ 
++test("a far row is scrolled to its own place, not to the edge of the unloaded rows", () => {
++  const { root, list } = mountNested();
++  const spacer = list.lastElementChild as HTMLElement;
++  root.style.overflowY = "auto";
++  Object.defineProperty(root, "clientHeight", { value: 48 });
++  root.getBoundingClientRect = () => new DOMRect(0, 0, 100, 48);
++  spacer.dataset.treeWindowRows = "3";
++  spacer.getBoundingClientRect = () => new DOMRect(0, 40 - root.scrollTop, 100, 72);
++  const moves = retainTreeWindowFocus(root);
++  try {
++    expect(moves.seek(list, 6)).toBe(true);
++    expect(root.scrollTop).toBe(64);
++  } finally {
++    moves.dispose();
++  }
++});
++
+ test("an enclosing tree cannot handle a nested tree's keyboard request", () => {
+   document.body.innerHTML = '<div id="outer" role="tree"><div role="treeitem" tabindex="0">Outside row</div><div role="tree"><div data-tree-window-path="sizes"><div role="treeitem" tabindex="0" data-tree-window-row="2" aria-posinset="3" aria-setsize="6">Nested row 3</div></div></div></div>';
+   const outer = document.querySelector<HTMLElement>("#outer")!;
+   const inner = outer.querySelector<HTMLElement>('[aria-posinset="3"]')!;
+-  const seek = () => { throw Error("The enclosing tree received a foreign request"); };
++  const refuse = () => { throw Error("The enclosing tree received a foreign request"); };
+   inner.focus();
+-  outer.addEventListener("keydown", event => handleTreeKeyDownV1(outer, event, seek));
++  outer.addEventListener("keydown", event => handleTreeKeyDownV1(outer, event, { seek: refuse, pending: () => undefined, cancel: refuse }));
+   inner.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+   expect(document.activeElement).toBe(inner);
+-});
++});
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🧪️tests/🧩️component/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🧪️tests/🧩️component/🟦️.tsx
+@@ -786,6 +786,38 @@
+     expect(windowed.map((element) => element.getAttribute("data-tree-window-key"))).toEqual(["left", "shared", "right", "shared"]);
+   });
+ 
++  it.each(["down", "up"] as const)("carries the keyboard out of a nested window to an unloaded row outside, %s", async (direction) => {
++    const row = (parent: string, place: number) => ({ id: `${parent}-${place}`, label: `${parent} ${place}` });
++    const tree = (places: readonly number[]) => (
++      <Tree
++        direction={direction}
++        sections={[
++          windowedSection({
++            windowKey: "list",
++            windowPath: "list",
++            window: { rowExtent: "standard", total: 6, offset: 1 },
++            items: places.map((place) => ({
++              ...row("Row", place),
++              ...(place === 2 ? { defaultOpen: true, windowKey: "Row-2", windowPath: `list${TREE_WINDOW_PATH_SEPARATOR}Row-2`, window: { rowExtent: "standard" as const, total: 3, offset: 1 }, items: [row("Child", 2), row("Child", 3)] } : {}),
++            })),
++          }),
++        ]}
++      />
++    );
++    const { container, rerender } = render(tree([2]));
++    const shown: (string | null)[] = [];
++    const watch = () => spacers(container).forEach((spacer) => { spacer.scrollIntoView = () => { shown.push(`${spacer.closest("[data-tree-window-path]")!.getAttribute("data-tree-window-key")} ${spacer.getAttribute("data-tree-window-spacer")}`); }; });
++    watch();
++    const child = container.querySelector<HTMLElement>("#Child-3")!;
++    child.focus();
++    fireEvent.keyDown(child, { key: direction === "up" ? "ArrowUp" : "ArrowDown" });
++    expect(shown).toEqual(["list trailing"]);
++    expect(document.activeElement).toBe(child);
++    rerender(tree([2, 3]));
++    await waitFor(() => expect(document.activeElement?.id).toBe("Row-3"));
++    expect(document.activeElement?.getAttribute("tabindex")).toBe("0");
++  });
++
+   it("windows a nested group row the same way it windows a section", () => {
+     const { container } = render(
+       <Tree
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🧪️tests/🧫️fixtures/⌨️roving/window-boundaries.json
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🧪️tests/🧫️fixtures/⌨️roving/window-boundaries.json
+@@ -1,13 +1,37 @@
+ [
+-  { "name": "continue to an unmounted next sibling", "key": "ArrowDown", "offset": 1, "length": 2, "total": 6, "current": 3, "expected": 4 },
+-  { "name": "continue to an unmounted previous sibling", "key": "ArrowUp", "offset": 1, "length": 2, "total": 6, "current": 2, "expected": 1 },
+-  { "name": "focus a mounted sibling immediately", "key": "ArrowDown", "offset": 1, "length": 2, "total": 6, "current": 2, "focus": "Row 3" },
+-  { "name": "leave the window at its actual end", "key": "ArrowDown", "offset": 4, "length": 2, "total": 6, "current": 6, "focus": "After" },
+-  { "name": "enter an expanded child before stepping to the next sibling", "key": "ArrowDown", "offset": 1, "length": 2, "total": 6, "current": 3, "child": true, "focus": "Child" },
+-  { "name": "continue downward in reverse reading order", "direction": "up", "key": "ArrowDown", "offset": 1, "length": 2, "total": 6, "current": 2, "expected": 1 },
+-  { "name": "continue upward in reverse reading order", "direction": "up", "key": "ArrowUp", "offset": 1, "length": 2, "total": 6, "current": 3, "expected": 4 },
+-  { "name": "End seeks the last logical row", "key": "End", "offset": 1, "length": 2, "total": 6, "current": 2, "expected": 6, "alone": true },
+-  { "name": "Home seeks the first logical row", "key": "Home", "offset": 2, "length": 2, "total": 6, "current": 4, "expected": 1, "alone": true },
+-  { "name": "End seeks the first logical row in reverse reading order", "direction": "up", "key": "End", "offset": 2, "length": 2, "total": 6, "current": 4, "expected": 1, "alone": true },
+-  { "name": "End preserves a real following row outside the window", "key": "End", "offset": 1, "length": 2, "total": 6, "current": 2, "focus": "After" }
++  {"name": "continue to an unloaded next row", "lists": [{"id": "before", "rows": [{"id": "Before"}]}, {"id": "list", "total": 6, "offset": 1, "rows": [{"id": "Row 2"}, {"id": "Row 3"}]}, {"id": "after", "rows": [{"id": "After"}]}], "from": "Row 3", "keys": ["ArrowDown"], "to": {"list": "list", "place": 4}},
++  {"name": "continue to an unloaded previous row", "lists": [{"id": "before", "rows": [{"id": "Before"}]}, {"id": "list", "total": 6, "offset": 1, "rows": [{"id": "Row 2"}, {"id": "Row 3"}]}, {"id": "after", "rows": [{"id": "After"}]}], "from": "Row 2", "keys": ["ArrowUp"], "to": {"list": "list", "place": 1}},
++  {"name": "focus a loaded row immediately", "lists": [{"id": "before", "rows": [{"id": "Before"}]}, {"id": "list", "total": 6, "offset": 1, "rows": [{"id": "Row 2"}, {"id": "Row 3"}]}, {"id": "after", "rows": [{"id": "After"}]}], "from": "Row 2", "keys": ["ArrowDown"], "to": "Row 3"},
++  {"name": "leave the list at its actual end", "lists": [{"id": "before", "rows": [{"id": "Before"}]}, {"id": "list", "total": 6, "offset": 4, "rows": [{"id": "Row 5"}, {"id": "Row 6"}]}, {"id": "after", "rows": [{"id": "After"}]}], "from": "Row 6", "keys": ["ArrowDown"], "to": "After"},
++  {"name": "stay on the last row of the tree", "lists": [{"id": "list", "total": 6, "offset": 4, "rows": [{"id": "Row 5"}, {"id": "Row 6"}]}], "from": "Row 6", "keys": ["ArrowDown"], "to": "Row 6"},
++  {"name": "enter an open row before its next sibling", "lists": [{"id": "before", "rows": [{"id": "Before"}]}, {"id": "list", "total": 6, "offset": 1, "rows": [{"id": "Row 2"}, {"id": "Row 3", "rows": [{"id": "Child"}]}]}, {"id": "after", "rows": [{"id": "After"}]}], "from": "Row 3", "keys": ["ArrowDown"], "to": "Child"},
++  {"name": "continue downward in reverse reading order", "direction": "up", "lists": [{"id": "before", "rows": [{"id": "Before"}]}, {"id": "list", "total": 6, "offset": 1, "rows": [{"id": "Row 2"}, {"id": "Row 3"}]}, {"id": "after", "rows": [{"id": "After"}]}], "from": "Row 2", "keys": ["ArrowDown"], "to": {"list": "list", "place": 1}},
++  {"name": "continue upward in reverse reading order", "direction": "up", "lists": [{"id": "before", "rows": [{"id": "Before"}]}, {"id": "list", "total": 6, "offset": 1, "rows": [{"id": "Row 2"}, {"id": "Row 3"}]}, {"id": "after", "rows": [{"id": "After"}]}], "from": "Row 3", "keys": ["ArrowUp"], "to": {"list": "list", "place": 4}},
++  {"name": "End seeks the last row", "lists": [{"id": "list", "total": 6, "offset": 1, "rows": [{"id": "Row 2"}, {"id": "Row 3"}]}], "from": "Row 2", "keys": ["End"], "to": {"list": "list", "place": 6}},
++  {"name": "Home seeks the first row", "lists": [{"id": "list", "total": 6, "offset": 2, "rows": [{"id": "Row 3"}, {"id": "Row 4"}]}], "from": "Row 4", "keys": ["Home"], "to": {"list": "list", "place": 1}},
++  {"name": "End seeks the first row in reverse reading order", "direction": "up", "lists": [{"id": "list", "total": 6, "offset": 2, "rows": [{"id": "Row 3"}, {"id": "Row 4"}]}], "from": "Row 4", "keys": ["End"], "to": {"list": "list", "place": 1}},
++  {"name": "Home seeks the last row in reverse reading order", "direction": "up", "lists": [{"id": "list", "total": 6, "offset": 2, "rows": [{"id": "Row 3"}, {"id": "Row 4"}]}], "from": "Row 3", "keys": ["Home"], "to": {"list": "list", "place": 6}},
++  {"name": "End goes to a loaded row after the list", "lists": [{"id": "before", "rows": [{"id": "Before"}]}, {"id": "list", "total": 6, "offset": 1, "rows": [{"id": "Row 2"}, {"id": "Row 3"}]}, {"id": "after", "rows": [{"id": "After"}]}], "from": "Row 2", "keys": ["End"], "to": "After"},
++  {"name": "leave the last nested row for the unloaded next row outside", "lists": [{"id": "before", "rows": [{"id": "Before"}]}, {"id": "list", "total": 6, "offset": 1, "rows": [{"id": "Row 2"}, {"id": "Row 3", "total": 5, "offset": 3, "rows": [{"id": "Child 4"}, {"id": "Child 5"}]}]}, {"id": "after", "rows": [{"id": "After"}]}], "from": "Child 5", "keys": ["ArrowDown"], "to": {"list": "list", "place": 4}},
++  {"name": "enter the unloaded end of a nested list from outside", "lists": [{"id": "before", "rows": [{"id": "Before"}]}, {"id": "list", "total": 6, "offset": 2, "rows": [{"id": "Row 3", "total": 5, "offset": 0, "rows": [{"id": "Child 1"}, {"id": "Child 2"}]}, {"id": "Row 4"}]}, {"id": "after", "rows": [{"id": "After"}]}], "from": "Row 4", "keys": ["ArrowUp"], "to": {"list": "Row 3", "place": 5}},
++  {"name": "enter the unloaded start of a nested list from its row", "lists": [{"id": "before", "rows": [{"id": "Before"}]}, {"id": "list", "total": 6, "offset": 1, "rows": [{"id": "Row 2"}, {"id": "Row 3", "total": 5, "offset": 2, "rows": [{"id": "Child 3"}, {"id": "Child 4"}]}]}, {"id": "after", "rows": [{"id": "After"}]}], "from": "Row 3", "keys": ["ArrowDown"], "to": {"list": "Row 3", "place": 1}},
++  {"name": "step inside a nested list to its unloaded rows", "lists": [{"id": "before", "rows": [{"id": "Before"}]}, {"id": "list", "total": 6, "offset": 1, "rows": [{"id": "Row 2"}, {"id": "Row 3", "total": 5, "offset": 1, "rows": [{"id": "Child 2"}, {"id": "Child 3"}]}]}, {"id": "after", "rows": [{"id": "After"}]}], "from": "Child 3", "keys": ["ArrowDown"], "to": {"list": "Row 3", "place": 4}},
++  {"name": "step back inside a nested list", "lists": [{"id": "before", "rows": [{"id": "Before"}]}, {"id": "list", "total": 6, "offset": 1, "rows": [{"id": "Row 2"}, {"id": "Row 3", "total": 5, "offset": 1, "rows": [{"id": "Child 2"}, {"id": "Child 3"}]}]}, {"id": "after", "rows": [{"id": "After"}]}], "from": "Child 2", "keys": ["ArrowUp"], "to": {"list": "Row 3", "place": 1}},
++  {"name": "enter a nested list that has loaded no row", "lists": [{"id": "before", "rows": [{"id": "Before"}]}, {"id": "list", "total": 6, "offset": 1, "rows": [{"id": "Row 2"}, {"id": "Row 3", "total": 5, "offset": 0, "rows": []}]}, {"id": "after", "rows": [{"id": "After"}]}], "from": "Row 3", "keys": ["ArrowDown"], "to": {"list": "Row 3", "place": 1}},
++  {"name": "pass a closed row whose rows are not loaded", "lists": [{"id": "before", "rows": [{"id": "Before"}]}, {"id": "list", "total": 6, "offset": 1, "rows": [{"id": "Row 2"}, {"id": "Row 3", "total": 5, "offset": 0, "rows": [], "closed": true}]}, {"id": "after", "rows": [{"id": "After"}]}], "from": "Row 3", "keys": ["ArrowDown"], "to": {"list": "list", "place": 4}},
++  {"name": "step to the next row of the outer list", "lists": [{"id": "before", "rows": [{"id": "Before"}]}, {"id": "list", "total": 6, "offset": 2, "rows": [{"id": "Row 3", "total": 5, "offset": 4, "rows": [{"id": "Child 5"}]}, {"id": "Row 4"}]}, {"id": "after", "rows": [{"id": "After"}]}], "from": "Child 5", "keys": ["ArrowDown"], "to": "Row 4"},
++  {"name": "reverse: from a nested row to its unloaded neighbour above", "direction": "up", "lists": [{"id": "before", "rows": [{"id": "Before"}]}, {"id": "list", "total": 6, "offset": 1, "rows": [{"id": "Row 2"}, {"id": "Row 3", "total": 5, "offset": 1, "rows": [{"id": "Child 2"}, {"id": "Child 3"}]}]}, {"id": "after", "rows": [{"id": "After"}]}], "from": "Child 3", "keys": ["ArrowUp"], "to": {"list": "Row 3", "place": 4}},
++  {"name": "reverse: from an open row up into its unloaded first row", "direction": "up", "lists": [{"id": "before", "rows": [{"id": "Before"}]}, {"id": "list", "total": 6, "offset": 1, "rows": [{"id": "Row 2"}, {"id": "Row 3", "total": 5, "offset": 1, "rows": [{"id": "Child 2"}, {"id": "Child 3"}]}]}, {"id": "after", "rows": [{"id": "After"}]}], "from": "Row 3", "keys": ["ArrowUp"], "to": {"list": "Row 3", "place": 1}},
++  {"name": "reverse: from the last nested row up to the unloaded next row outside", "direction": "up", "lists": [{"id": "before", "rows": [{"id": "Before"}]}, {"id": "list", "total": 6, "offset": 1, "rows": [{"id": "Row 2"}, {"id": "Row 3", "total": 5, "offset": 3, "rows": [{"id": "Child 4"}, {"id": "Child 5"}]}]}, {"id": "after", "rows": [{"id": "After"}]}], "from": "Child 5", "keys": ["ArrowUp"], "to": {"list": "list", "place": 4}},
++  {"name": "reverse: down from an outer row into the unloaded end of a nested list", "direction": "up", "lists": [{"id": "before", "rows": [{"id": "Before"}]}, {"id": "list", "total": 6, "offset": 2, "rows": [{"id": "Row 3", "total": 5, "offset": 0, "rows": [{"id": "Child 1"}, {"id": "Child 2"}]}, {"id": "Row 4"}]}, {"id": "after", "rows": [{"id": "After"}]}], "from": "Row 4", "keys": ["ArrowDown"], "to": {"list": "Row 3", "place": 5}},
++  {"name": "keys count on while rows load", "lists": [{"id": "before", "rows": [{"id": "Before"}]}, {"id": "list", "total": 20, "offset": 1, "rows": [{"id": "Row 2"}, {"id": "Row 3"}]}, {"id": "after", "rows": [{"id": "After"}]}], "from": "Row 3", "keys": ["ArrowDown", "ArrowDown", "ArrowDown"], "to": {"list": "list", "place": 6}},
++  {"name": "keys turn back while rows load", "lists": [{"id": "before", "rows": [{"id": "Before"}]}, {"id": "list", "total": 20, "offset": 1, "rows": [{"id": "Row 2"}, {"id": "Row 3"}]}, {"id": "after", "rows": [{"id": "After"}]}], "from": "Row 3", "keys": ["ArrowDown", "ArrowDown", "ArrowUp", "ArrowUp"], "to": "Row 3"},
++  {"name": "keys count on out of a nested list", "lists": [{"id": "before", "rows": [{"id": "Before"}]}, {"id": "list", "total": 6, "offset": 1, "rows": [{"id": "Row 2"}, {"id": "Row 3", "total": 5, "offset": 0, "rows": [{"id": "Child 1"}, {"id": "Child 2"}, {"id": "Child 3"}]}]}, {"id": "after", "rows": [{"id": "After"}]}], "from": "Child 3", "keys": ["ArrowDown", "ArrowDown", "ArrowDown"], "to": {"list": "list", "place": 4}},
++  {"name": "keys that act on a row wait", "lists": [{"id": "before", "rows": [{"id": "Before"}]}, {"id": "list", "total": 20, "offset": 1, "rows": [{"id": "Row 2"}, {"id": "Row 3"}]}, {"id": "after", "rows": [{"id": "After"}]}], "from": "Row 3", "keys": ["ArrowDown", "Enter", "ArrowLeft", "ArrowRight"], "to": {"list": "list", "place": 4}},
++  {"name": "the end of an unloaded list holds", "lists": [{"id": "list", "total": 20, "offset": 0, "rows": [{"id": "Row 1"}, {"id": "Row 2"}]}], "from": "Row 2", "keys": ["End", "ArrowDown"], "to": {"list": "list", "place": 20}},
++  {"name": "a page crosses into unloaded rows", "shown": 5, "lists": [{"id": "list", "total": 40, "offset": 0, "rows": [{"id": "Row 1"}, {"id": "Row 2"}, {"id": "Row 3"}, {"id": "Row 4"}, {"id": "Row 5"}, {"id": "Row 6"}, {"id": "Row 7"}, {"id": "Row 8"}]}], "from": "Row 6", "keys": ["PageDown"], "to": {"list": "list", "place": 10}},
++  {"name": "a page lands on a loaded row", "shown": 5, "lists": [{"id": "list", "total": 40, "offset": 0, "rows": [{"id": "Row 1"}, {"id": "Row 2"}, {"id": "Row 3"}, {"id": "Row 4"}, {"id": "Row 5"}, {"id": "Row 6"}, {"id": "Row 7"}, {"id": "Row 8"}]}], "from": "Row 2", "keys": ["PageDown"], "to": "Row 6"},
++  {"name": "a page stops at the last row", "shown": 5, "lists": [{"id": "list", "total": 40, "offset": 0, "rows": [{"id": "Row 1"}, {"id": "Row 2"}, {"id": "Row 3"}, {"id": "Row 4"}, {"id": "Row 5"}, {"id": "Row 6"}, {"id": "Row 7"}, {"id": "Row 8"}]}], "from": "Row 8", "keys": ["End", "PageUp", "PageDown", "PageDown"], "to": {"list": "list", "place": 40}},
++  {"name": "a page crosses a nested list", "shown": 5, "lists": [{"id": "list", "total": 40, "offset": 0, "rows": [{"id": "Row 1", "total": 10, "offset": 0, "rows": [{"id": "Child 1"}, {"id": "Child 2"}]}, {"id": "Row 2"}]}], "from": "Child 2", "keys": ["PageDown", "PageDown", "PageDown"], "to": {"list": "list", "place": 5}},
++  {"name": "reverse: a page crosses into unloaded rows", "direction": "up", "shown": 5, "lists": [{"id": "list", "total": 40, "offset": 0, "rows": [{"id": "Row 1"}, {"id": "Row 2"}, {"id": "Row 3"}, {"id": "Row 4"}, {"id": "Row 5"}, {"id": "Row 6"}, {"id": "Row 7"}, {"id": "Row 8"}]}], "from": "Row 6", "keys": ["PageUp"], "to": {"list": "list", "place": 10}}
+ ]

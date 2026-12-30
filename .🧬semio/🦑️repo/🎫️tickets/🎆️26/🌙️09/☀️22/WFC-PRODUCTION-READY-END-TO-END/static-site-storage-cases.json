@@ -1,0 +1,46 @@
+[
+  {
+    "name": "🏗️fem",
+    "staticLocalStorage": true
+  },
+  {
+    "name": "🧩️puzzle",
+    "staticLocalStorage": true
+  },
+  {
+    "name": "🗒️note",
+    "staticLocalStorage": true
+  },
+  {
+    "name": "🪵️sourcing",
+    "staticLocalStorage": true
+  },
+  {
+    "name": "🌍️gis",
+    "staticLocalStorage": true
+  },
+  {
+    "name": "🌀️procedural",
+    "staticLocalStorage": true
+  },
+  {
+    "name": "📘️stdio-pdf",
+    "staticLocalStorage": true
+  },
+  {
+    "name": "🪺️nest",
+    "staticLocalStorage": true
+  },
+  {
+    "name": "📐️cad",
+    "staticLocalStorage": true
+  },
+  {
+    "name": "🏭️process",
+    "staticLocalStorage": true
+  },
+  {
+    "name": "📸️remodel",
+    "staticLocalStorage": true
+  }
+]

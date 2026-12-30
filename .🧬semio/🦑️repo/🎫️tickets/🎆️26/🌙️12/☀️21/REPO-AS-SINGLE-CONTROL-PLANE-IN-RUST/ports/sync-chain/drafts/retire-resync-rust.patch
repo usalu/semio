@@ -1,0 +1,198 @@
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs	2026-12-23 09:37:08
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs	2026-12-23 09:37:30
+@@ -115,6 +115,8 @@
+     /// 🔓️ The last `HELD_LINE_DEPTH` contents of each (origin, path) that the publish gate saw, held or not: a put whose base and head both lie in the line continues the own line of the origin (`held_stays_held` `chain`); bounded by `HELD_LINES` paths.
+     pub held_lines: HashMap<(String, String), Vec<String>>,
+     pub retirements: HashMap<String, (u64, Option<(String, bool, Option<u64>)>)>,
++    #[doc(hidden)]
++    pub retirement_reads: std::cell::Cell<u64>,
+     #[doc(hidden)] pub lag_checked: (u64, bool),
+     pub(crate) ground: (u64, u64, u64, u64),
+     pub unsealed: bool,
+@@ -221,7 +223,7 @@
+         let text = fs::read_to_string(settings.worktree.join(".gitignore")).unwrap_or_default();
+         let (now, started_ms) = (settings.now.clone(), (settings.now)());
+         let saved = read_repair(&settings.worktree, &settings.origin).unwrap_or_default();
+-        let mut replica = Self { drift_stop: saved.stopped, stop_news: None, repair_work: None, repair_copy: None, repair_reads: std::sync::Arc::new(DiskReads), sweep_scan: None, unexplained: saved.unexplained, accepted_lines: saved.accepted, before: None, drift_refold: false, content_hash: None, files: BTreeMap::new(), manifest: HashMap::new(), cursors: BTreeMap::new(), clock: Clock { ms: 0, counter: 0 }, memos: BTreeMap::new(), lineage: lineage::Lineage::default(), shas_cache: Default::default(), stale_refused: 0, local_skipped: 0, replay_budget: None, history_wait: None, history: Default::default(), history_blobs: HashMap::new(), waiting: Default::default(), undiscovered: false, pending_shown: String::new(), probation_breaches: Vec::new(), breach_events: HashMap::new(), follow_cursor: None, follow_plan: std::collections::VecDeque::new(), marker: None, ignore: Ignore::compile(&text, false), churn: ChurnGate::new(move || now()), home: false, dropped: HashMap::new(), queue: BTreeSet::new(), bases: HashMap::new(), gate: gate::Gate::default(), generation: 0, paused: false, unpublished: Default::default(), capped: Vec::new(), latency: semio_framework_replica_tiers::Latency::new(), sampling: true, started_ms, durability: durable::Durability::new(settings.worktree.join(".cache").join("f")), torn: durable::TornLedger::default(), faults: faults::Faults::default(), reader: None, echoes: HashMap::new(), echo_held: HashMap::new(), sets: Default::default(), group_sets: false, sets_read: std::cell::Cell::new(None), echo_restores: HashSet::new(), kept_edits: HashMap::new(), kept_marks: HashMap::new(), held_edits: HashSet::new(), publish_gates: HashMap::new(), held_lines: HashMap::new(), retirements: HashMap::new(), lag_checked: (0, false), ground: (0, 0, 0, 0), unsealed: false, lag_marked: false, head_compared: false, module_hold: module_hold::Hold::default(), module_cursor: None, module_stamps: HashMap::new(), rings: ring::Rings::default(), jump_ms: None, jump_tried_ms: None, staged_here: HashSet::new(), checkpoint_good: Default::default(), refresh_previous: false, stats: RefreshStats::default(), pending: Vec::new(), stuck: HashMap::new(), apply_state: Default::default(), prestaged: HashMap::new(), compare: None, receive_only: false, draining: false, refolding: false, refold_delay_ms: 0, refold_due: None, proving: None, proof_withhold: false, manifest_finding: None, trusted_only: false, journaled: false, seed: None, seeded: false, watching_ms: started_ms, jump_wanted: false, twin_index: None, seed_retry_ms: None, seed_next_ms: 0, manifest_explained: BTreeMap::new(), judged: Default::default(), stale_held: None, strand: Default::default(), held: Default::default(), proof: Default::default(), verdicts: Default::default(), settings };
++        let mut replica = Self { drift_stop: saved.stopped, stop_news: None, repair_work: None, repair_copy: None, repair_reads: std::sync::Arc::new(DiskReads), sweep_scan: None, unexplained: saved.unexplained, accepted_lines: saved.accepted, before: None, drift_refold: false, content_hash: None, files: BTreeMap::new(), manifest: HashMap::new(), cursors: BTreeMap::new(), clock: Clock { ms: 0, counter: 0 }, memos: BTreeMap::new(), lineage: lineage::Lineage::default(), shas_cache: Default::default(), stale_refused: 0, local_skipped: 0, replay_budget: None, history_wait: None, history: Default::default(), history_blobs: HashMap::new(), waiting: Default::default(), undiscovered: false, pending_shown: String::new(), probation_breaches: Vec::new(), breach_events: HashMap::new(), follow_cursor: None, follow_plan: std::collections::VecDeque::new(), marker: None, ignore: Ignore::compile(&text, false), churn: ChurnGate::new(move || now()), home: false, dropped: HashMap::new(), queue: BTreeSet::new(), bases: HashMap::new(), gate: gate::Gate::default(), generation: 0, paused: false, unpublished: Default::default(), capped: Vec::new(), latency: semio_framework_replica_tiers::Latency::new(), sampling: true, started_ms, durability: durable::Durability::new(settings.worktree.join(".cache").join("f")), torn: durable::TornLedger::default(), faults: faults::Faults::default(), reader: None, echoes: HashMap::new(), echo_held: HashMap::new(), sets: Default::default(), group_sets: false, sets_read: std::cell::Cell::new(None), echo_restores: HashSet::new(), kept_edits: HashMap::new(), kept_marks: HashMap::new(), held_edits: HashSet::new(), publish_gates: HashMap::new(), held_lines: HashMap::new(), retirements: HashMap::new(), retirement_reads: Default::default(), lag_checked: (0, false), ground: (0, 0, 0, 0), unsealed: false, lag_marked: false, head_compared: false, module_hold: module_hold::Hold::default(), module_cursor: None, module_stamps: HashMap::new(), rings: ring::Rings::default(), jump_ms: None, jump_tried_ms: None, staged_here: HashSet::new(), checkpoint_good: Default::default(), refresh_previous: false, stats: RefreshStats::default(), pending: Vec::new(), stuck: HashMap::new(), apply_state: Default::default(), prestaged: HashMap::new(), compare: None, receive_only: false, draining: false, refolding: false, refold_delay_ms: 0, refold_due: None, proving: None, proof_withhold: false, manifest_finding: None, trusted_only: false, journaled: false, seed: None, seeded: false, watching_ms: started_ms, jump_wanted: false, twin_index: None, seed_retry_ms: None, seed_next_ms: 0, manifest_explained: BTreeMap::new(), judged: Default::default(), stale_held: None, strand: Default::default(), held: Default::default(), proof: Default::default(), verdicts: Default::default(), settings };
+         let restored = semio_framework_replica_engine_persist::load_state(&replica.settings.worktree).map_err(|text| Error::Io(io::Error::other(text)))?;
+         let loaded = restored.is_some();
+         let recovered = restored.as_ref().is_some_and(|state| state.recovered.is_some());
+@@ -401,6 +403,7 @@
+     /// 🚷️ The retirement record of `origin` as read from the store: `None` for none, the record read before (`retirements`) when the file is unreadable or invalid.
+     #[doc(hidden)]
+     pub fn read_retirement(&self, origin: &str) -> Option<(String, bool, Option<u64>)> {
++        self.retirement_reads.set(self.retirement_reads.get() + 1);
+         let known = self.retirements.get(origin).and_then(|(_, record)| record.clone());
+         match fs::read_to_string(self.settings.store.join("v1").join("origins").join(origin).join("retired.json")) {
+             Err(error) if error.kind() == io::ErrorKind::NotFound => None,
+@@ -472,6 +475,10 @@
+         self.retirements.insert(own, (wall(&self.settings), found));
+         retired
+     }
++
++    /// 🧽️ Ages what this replica remembers of its own retirement record, so the next publish round reads the store before it judges; the remembered record stays the answer if that read fails.
++    #[doc(hidden)]
++    pub fn recheck_own_retirement(&mut self) { if let Some(held) = self.retirements.get_mut(&self.settings.origin) { held.0 = 0; } }
+ 
+ 
+     #[doc(hidden)]
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs	2026-12-23 09:37:08
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs	2026-12-23 09:37:54
+@@ -6909,3 +6909,51 @@
+     assert!((0..7).any(|_| running.step(&DiskReads, 4).is_err()));
+     assert_eq!(fs::read_to_string(&copy).unwrap(), "0123456789", "the earlier copy stays");
+ }
++
++/// 🚷️ The own retirement record of `who` as another machine writes it.
++fn retirement_record(store: &Path, who: &str, at: u64, retired: bool) {
++    let folder = store.join("v1").join("origins").join(who);
++    fs::create_dir_all(&folder).unwrap();
++    fs::write(folder.join("retired.json"), serde_json::json!({"version": 1, "originId": who, "by": "b", "hlc": format!("{at:013}-000000-b"), "wallMs": at, "reason": "moved away", "retired": retired}).to_string()).unwrap();
++}
++
++/// 🚷️ A replica that read "no record", was retired and set free again within the freshness of that reading: once the daemon lets it forget the reading, a file changed meanwhile waits for the resync instead of leaving, with and without a parked round over new files in between.
++#[test]
++fn a_retirement_undone_at_once_is_resynced_after_the_recheck() {
++    for new_files in [false, true] {
++        let (store, time) = faulty_world();
++        let sa = timed("a", &store, &time);
++        let mut a = Replica::open(sa.clone()).unwrap();
++        put(&sa.worktree, "before.txt", "b\n", time.get() / 1_000);
++        assert_eq!(a.publish_paths(&["before.txt".to_owned()]).unwrap().published, 1);
++        retirement_record(&store, "a", time.get() + 100, true);
++        put(&sa.worktree, "before.txt", "written while retired\n", time.get() / 1_000);
++        if new_files {
++            put(&sa.worktree, "new.txt", "n\n", time.get() / 1_000);
++            time.set(time.get() + 300);
++            assert_eq!(a.publish_new_paths(&["before.txt".to_owned(), "new.txt".to_owned()]).unwrap().published, 1);
++        }
++        time.set(time.get() + 300);
++        retirement_record(&store, "a", time.get(), false);
++        time.set(time.get() + 300);
++        a.recheck_own_retirement();
++        assert_eq!(a.publish_paths(&["before.txt".to_owned()]).unwrap().published, 0, "new files meanwhile: {new_files}");
++        assert!(a.rebaseline_active(), "new files meanwhile: {new_files}");
++    }
++}
++
++/// 🔢️ A replica that is never retired reads its record once within the freshness, however many rounds publish.
++#[test]
++fn the_rounds_of_a_replica_that_is_never_retired_read_its_record_once_while_it_is_fresh() {
++    let (store, time) = faulty_world();
++    let sa = timed("a", &store, &time);
++    let mut a = Replica::open(sa.clone()).unwrap();
++    let before = a.retirement_reads.get();
++    for round in 0..10 {
++        time.set(time.get() + 100);
++        let name = format!("steady-{round}.txt");
++        put(&sa.worktree, &name, "s\n", time.get() / 1_000);
++        assert_eq!(a.publish_paths(&[name]).unwrap().published, 1);
++    }
++    assert_eq!(a.retirement_reads.get() - before, 1);
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs	2026-12-23 09:37:08
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs	2026-12-23 09:37:30
+@@ -91,6 +91,10 @@
+ /// @see ./🧬️schema/🔣️.json `RetirementGate`
+ fn retirement_allows_work(store_ok: bool, synced: bool, retired: Option<bool>, retirement_latched: bool) -> bool { store_ok && synced && retired == Some(false) && !retirement_latched }
+ 
++/// 🧽️ Whether the engine must forget what it remembers of its own retirement record before this turn publishes: the view of the daemon changed since the turn before, or the daemon works again after it did not, so a retirement may have come and gone meanwhile.
++/// @see ./🧬️schema/🔣️.json `RetirementRecheck`
++fn rechecks_retirement(seen: Option<bool>, retired: Option<bool>, was_working: bool, working: bool) -> bool { seen != retired || (working && !was_working) }
++
+ /// 👁️ The retirement view of the daemon after one read: the read counts only while the store answers; an unreachable store keeps the last view, so a store blip never reports `unretired` and `retired` again.
+ fn retired_view(store_ok: bool, read: impl FnOnce() -> bool, last: Option<bool>) -> Option<bool> { if store_ok { Some(read()) } else { last } }
+ 
+@@ -419,6 +423,7 @@
+     let mut clock = Clock { drift: 0, git: 0, follow: 0, health: 0, status: 0, attest: 0, persist: wall_ms(), hot: 0, walk: 0, flush: 0, probe: 0, sync: 0, retired: 0, modes: 0, duties: 0 };
+     let (mut store_ok, mut store_since, mut synced, mut dirty) = (true, wall_ms(), true, false);
+     let mut retired: Option<bool> = None;
++    let mut judged: Option<bool> = None;
+     let mut gatherer = summary::Gatherer::default();
+     let mut retirement_latched = false;
+     let (mut was_working, mut last_turn) = (true, wall_ms());
+@@ -460,6 +465,8 @@
+         let working = retirement_allows_work(store_ok, synced, retired, retirement_latched);
+         let resumed = resumes(was_working, working, now.saturating_sub(last_turn), pace("resumeGapMilliseconds"));
+         if !working || resumed { if let Some(run) = walk.as_mut() { run.uninterrupted = false; } }
++        if rechecks_retirement(judged, retired, was_working, working) { replica.recheck_own_retirement(); }
++        judged = retired;
+         if resumed {
+             replica.mark_resumed();
+             (replica.undiscovered, walk, clock.walk) = (true, None, 0);
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs	2026-12-23 09:37:08
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs	2026-12-23 09:37:30
+@@ -241,6 +241,19 @@
+ }
+ 
+ #[test]
++fn the_retirement_recheck_vectors_hold_for_the_daemon() {
++    let cases: serde_json::Value = serde_json::from_str(include_str!("🧽️retirement-recheck.json")).unwrap();
++    for case in cases.as_array().unwrap() {
++        let (mut seen, mut was_working) = (None, true);
++        for (at, turn) in case["turns"].as_array().unwrap().iter().enumerate() {
++            let (retired, working) = (turn["retired"].as_bool(), turn["working"].as_bool().unwrap());
++            assert_eq!(super::rechecks_retirement(seen, retired, was_working, working), turn["recheck"].as_bool().unwrap(), "{} at {at}", case["name"]);
++            (seen, was_working) = (retired, working);
++        }
++    }
++}
++
++#[test]
+ fn the_resume_vectors_hold_for_the_daemon() {
+     let vectors: serde_json::Value = serde_json::from_str(include_str!("resume.json")).unwrap();
+     for row in vectors.as_array().unwrap() { assert_eq!(super::resumes(row["wasWorking"].as_bool().unwrap(), row["working"].as_bool().unwrap(), row["gapMs"].as_u64().unwrap(), row["gapLimitMs"].as_u64().unwrap()), row["resumed"].as_bool().unwrap(), "{row}"); }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🧽️retirement-recheck.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🧽️retirement-recheck.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🧽️retirement-recheck.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🧽️retirement-recheck.json	2026-12-23 09:51:15
+@@ -0,0 +1,32 @@
++[
++  {"name": "never retired: only the first view is new", "turns": [
++    {"retired": false, "working": true, "recheck": true},
++    {"retired": false, "working": true, "recheck": false},
++    {"retired": false, "working": true, "recheck": false},
++    {"retired": false, "working": true, "recheck": false}
++  ]},
++  {"name": "retired and undone", "turns": [
++    {"retired": false, "working": true, "recheck": true},
++    {"retired": true, "working": false, "recheck": true},
++    {"retired": true, "working": false, "recheck": false},
++    {"retired": false, "working": true, "recheck": true},
++    {"retired": false, "working": true, "recheck": false}
++  ]},
++  {"name": "the gate closes and opens while the view stays", "turns": [
++    {"retired": false, "working": true, "recheck": true},
++    {"retired": false, "working": false, "recheck": false},
++    {"retired": false, "working": false, "recheck": false},
++    {"retired": false, "working": true, "recheck": true},
++    {"retired": false, "working": true, "recheck": false}
++  ]},
++  {"name": "started while retired", "turns": [
++    {"retired": null, "working": false, "recheck": false},
++    {"retired": true, "working": false, "recheck": true},
++    {"retired": true, "working": false, "recheck": false},
++    {"retired": false, "working": true, "recheck": true}
++  ]},
++  {"name": "limit: retired and undone between two readings of the daemon is not seen, so a publish can go out before the next follow turn or the expiry of 2 s reads the record", "turns": [
++    {"retired": false, "working": true, "recheck": true},
++    {"retired": false, "working": true, "recheck": false}
++  ]}
++]
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧬️schema/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧬️schema/🔣️.json	2026-12-23 09:37:08
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧬️schema/🔣️.json	2026-12-23 09:51:15
+@@ -112,7 +112,8 @@
+       "working": {"type": "boolean"}
+     }
+   },
+-  "ResumeGate": {
++  "RetirementRecheck": {"description": "EN: Turns of one daemon in order: `retired` is its view of the own retirement (null while unread), `working` whether the gate is open; `recheck` whether the engine forgets its remembered record before this turn publishes. Before the first turn the view is unread and the daemon counts as working. A turn without a change forgets nothing, so a daemon that is never retired adds no read of the store. Limit: a retirement recorded and undone between two readings of the daemon changes no view and is not rechecked. DE: Die Runden eines Daemons der Reihe nach: `recheck` sagt, ob der Motor seinen gemerkten Stillegungseintrag vor dem Veröffentlichen vergisst. Eine Runde ohne Änderung vergisst nichts, ein nie stillgelegter Daemon liest den Store nicht zusätzlich. Grenze: eine zwischen zwei Lesungen des Daemons eingetragene und zurückgenommene Stilllegung ändert keine Sicht und wird nicht erneut geprüft.", "type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "turns"], "properties": {"name": {"type": "string"}, "turns": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["retired", "working", "recheck"], "properties": {"retired": {"type": ["boolean", "null"]}, "working": {"type": "boolean"}, "recheck": {"type": "boolean"}}}}}}},
++    "ResumeGate": {
+     "description": "EN: Whether the replica engine must be told that the process resumed (`mark_resumed`): the loop was not working before this turn and works now (store back, sync on again, retirement lifted), or the previous turn started `gapMs` or more before this one (a stall or a sleep and wake of the host). `gapLimitMs` 0 turns the gap rule off. DE: Ob dem Replikationsmotor mitgeteilt werden muss, dass der Prozess fortgesetzt wurde.",
+     "type": "object",
+     "additionalProperties": false,

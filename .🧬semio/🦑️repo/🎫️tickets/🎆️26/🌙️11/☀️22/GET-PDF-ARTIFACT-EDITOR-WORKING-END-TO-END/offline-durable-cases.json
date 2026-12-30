@@ -1,0 +1,409 @@
+{
+  "releases": {
+    "one": {
+      "/index.html": "html-one",
+      "/code.js": "code-one"
+    },
+    "two": {
+      "/index.html": "html-two",
+      "/code.js": "code-two"
+    }
+  },
+  "cases": [
+    {
+      "name": "interrupted candidate and old pin",
+      "steps": [
+        {
+          "op": "begin",
+          "args": [
+            "one"
+          ],
+          "expect": true
+        },
+        {
+          "op": "stage",
+          "args": [
+            "one",
+            "/index.html"
+          ],
+          "expect": true
+        },
+        {
+          "op": "stage",
+          "args": [
+            "one",
+            "/code.js"
+          ],
+          "expect": true
+        },
+        {
+          "op": "commit",
+          "args": [
+            "one"
+          ],
+          "expect": true
+        },
+        {
+          "op": "pin",
+          "args": [
+            "old",
+            "",
+            false,
+            false
+          ],
+          "expect": "one"
+        },
+        {
+          "op": "begin",
+          "args": [
+            "two"
+          ],
+          "expect": true
+        },
+        {
+          "op": "stage",
+          "args": [
+            "two",
+            "/index.html"
+          ],
+          "expect": true
+        },
+        {
+          "op": "commit",
+          "args": [
+            "two"
+          ],
+          "expect": false
+        },
+        {
+          "op": "restart",
+          "args": [],
+          "expect": 1
+        },
+        {
+          "op": "read",
+          "args": [
+            "old",
+            "/code.js"
+          ],
+          "expect": "code-one"
+        },
+        {
+          "op": "begin",
+          "args": [
+            "two"
+          ],
+          "expect": true
+        },
+        {
+          "op": "stage",
+          "args": [
+            "two",
+            "/index.html"
+          ],
+          "expect": true
+        },
+        {
+          "op": "stage",
+          "args": [
+            "two",
+            "/code.js"
+          ],
+          "expect": true
+        },
+        {
+          "op": "commit",
+          "args": [
+            "two"
+          ],
+          "expect": true
+        },
+        {
+          "op": "read",
+          "args": [
+            "old",
+            "/code.js"
+          ],
+          "expect": "code-one"
+        },
+        {
+          "op": "pin",
+          "args": [
+            "unsafe",
+            "old",
+            true,
+            false
+          ],
+          "expect": null
+        },
+        {
+          "op": "pin",
+          "args": [
+            "new",
+            "old",
+            true,
+            true
+          ],
+          "expect": "two"
+        },
+        {
+          "op": "read",
+          "args": [
+            "new",
+            "/code.js"
+          ],
+          "expect": "code-two"
+        },
+        {
+          "op": "evict",
+          "args": [
+            "one"
+          ],
+          "expect": false
+        },
+        {
+          "op": "close",
+          "args": [
+            "old"
+          ],
+          "expect": true
+        },
+        {
+          "op": "evict",
+          "args": [
+            "one"
+          ],
+          "expect": true
+        },
+        {
+          "op": "read",
+          "args": [
+            "new",
+            "/code.js"
+          ],
+          "expect": "code-two"
+        }
+      ]
+    },
+    {
+      "name": "crash publication boundaries",
+      "steps": [
+        {
+          "op": "begin",
+          "args": [
+            "one"
+          ],
+          "expect": true
+        },
+        {
+          "op": "stage",
+          "args": [
+            "one",
+            "/index.html"
+          ],
+          "expect": true
+        },
+        {
+          "op": "stage",
+          "args": [
+            "one",
+            "/code.js"
+          ],
+          "expect": true
+        },
+        {
+          "op": "crash",
+          "args": [
+            "one",
+            "before-publish"
+          ],
+          "expect": false
+        },
+        {
+          "op": "pin",
+          "args": [
+            "absent",
+            "",
+            false,
+            false
+          ],
+          "expect": null
+        },
+        {
+          "op": "restart",
+          "args": [],
+          "expect": 1
+        },
+        {
+          "op": "begin",
+          "args": [
+            "one"
+          ],
+          "expect": true
+        },
+        {
+          "op": "stage",
+          "args": [
+            "one",
+            "/index.html"
+          ],
+          "expect": true
+        },
+        {
+          "op": "stage",
+          "args": [
+            "one",
+            "/code.js"
+          ],
+          "expect": true
+        },
+        {
+          "op": "crash",
+          "args": [
+            "one",
+            "after-publish"
+          ],
+          "expect": false
+        },
+        {
+          "op": "restart",
+          "args": [],
+          "expect": 0
+        },
+        {
+          "op": "pin",
+          "args": [
+            "client",
+            "",
+            false,
+            false
+          ],
+          "expect": "one"
+        },
+        {
+          "op": "read",
+          "args": [
+            "client",
+            "/code.js"
+          ],
+          "expect": "code-one"
+        }
+      ]
+    },
+    {
+      "name": "missing bytes and cancelled lease",
+      "steps": [
+        {
+          "op": "begin",
+          "args": [
+            "one"
+          ],
+          "expect": true
+        },
+        {
+          "op": "stage",
+          "args": [
+            "one",
+            "/index.html"
+          ],
+          "expect": true
+        },
+        {
+          "op": "stage",
+          "args": [
+            "one",
+            "/code.js"
+          ],
+          "expect": true
+        },
+        {
+          "op": "commit",
+          "args": [
+            "one"
+          ],
+          "expect": true
+        },
+        {
+          "op": "pin",
+          "args": [
+            "old",
+            "",
+            false,
+            false
+          ],
+          "expect": "one"
+        },
+        {
+          "op": "begin",
+          "args": [
+            "two"
+          ],
+          "expect": true
+        },
+        {
+          "op": "stage",
+          "args": [
+            "two",
+            "/index.html"
+          ],
+          "expect": true
+        },
+        {
+          "op": "cancel",
+          "args": [
+            "two"
+          ],
+          "expect": true
+        },
+        {
+          "op": "restart",
+          "args": [],
+          "expect": 0
+        },
+        {
+          "op": "lose",
+          "args": [
+            "one",
+            "/index.html"
+          ],
+          "expect": true
+        },
+        {
+          "op": "read",
+          "args": [
+            "old",
+            "/code.js"
+          ],
+          "expect": null
+        },
+        {
+          "op": "pin",
+          "args": [
+            "new",
+            "old",
+            false,
+            false
+          ],
+          "expect": null
+        },
+        {
+          "op": "pin",
+          "args": [
+            "fresh",
+            "",
+            false,
+            false
+          ],
+          "expect": null
+        },
+        {
+          "op": "evict",
+          "args": [
+            "one"
+          ],
+          "expect": false
+        }
+      ]
+    }
+  ]
+}

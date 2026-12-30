@@ -1,0 +1,7 @@
+# Pre-admitted worker fault wire
+
+The worker fallback is a pre-admitted single-page canonical Fault JSON rather than the previous bare code string. Its one authored byte source is 🧰️framework/🔨️modules/🧵️job/📬️outcome/👷️worker/🧬️schema/🧯️terminal-fault.json. It carries framework origin, job-session.terminal-fault, error severity, a fixed bounded message, empty scope, zero retained progress, and retryable false. The native job crate exports those exact bytes; the runtime cleanup vocabulary compares only those bytes and still withholds altered or arbitrary details. A compile-time assertion requires the payload to fit one job page.
+
+The focused renderer Vitest passed: it validates the actual bytes with third-party Ajv against the existing Fault schema and calls the actual typedOperationFaultError implementation, checking the original code and rejection of the old plain string. An isolated rustc source-hunk harness compiled the actual cleanup classifier against its shared byte source and checked the neutral cleanup fixtures, including old and altered bytes. The existing worker preparation fixture was updated and a native test was added to compare the bytes with the actual FaultWireCursor and Fault::from_value. Those native crate tests were not compiled or run in this pass.
+
+No runtime fault encoding or new payload page was introduced. The builder, cancellation, retained custody and cleanup state machine remain unchanged. This does not identify or fix the OBJ export fault.

@@ -1,5 +1,6 @@
 /** 🔋️ Energy-model mutation payloads of the `model` group: the TypeScript twin of the Rust leaves below `./`, one interface per leaf, wire-tagged by the camelCase variant name. */
 import type { ArtifactLink } from "@semio-tech/framework/schema/artifact-reference";
+import type { PortableWeather } from "../../📸️snapshot/🟦️.ts";
 
 /** 🏷️ `rename-model` payload. */
 export interface RenameModel {
@@ -43,6 +44,13 @@ export interface RemoveOutputVariable {
 export interface BindWeatherFile {
   readonly mutation: "bindWeatherFile";
   readonly link: ArtifactLink;
+}
+
+/** 🌧️ Atomically replaces the weather link and its portable capture. */
+export interface SetPortableWeather {
+  readonly mutation: "setPortableWeather";
+  readonly weatherLink: ArtifactLink | null;
+  readonly portableWeather: PortableWeather | null;
 }
 
 /** 🌤️ `unbind-weather-file` payload. */

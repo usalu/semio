@@ -20,7 +20,7 @@ nested_patch! {
         leaf spacing_m: f64,
         leaf support: semio_s_artifact_norm_en1994_model::SupportCondition,
         leaf construction: semio_s_artifact_norm_en1994_model::ConstructionMethod,
-        leaf steel: semio_s_artifact_norm_en1994_model::SteelSection,
+        nested steel_designation: String = (steel.designation),
         nested steel_height_m: f64 = (steel.height_m),
         nested steel_width_m: f64 = (steel.width_m),
         nested steel_tw_m: f64 = (steel.tw_m),

@@ -1,0 +1,5 @@
+# Browser surface research
+
+The repository browser bundle carries a WASM actor and native semantic component tree; its action-handoff tests exercise neutral packed app-command and UI-intent requests. See `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧪️tests/🧪️browser-actor-action-handoff-validates-the-neutral-schema-and-exact-owne/🟦️.ts`. The actor handoff returns operation and revision identifiers and validates exact owner. This is not evidence that arbitrary embedded HTML or JavaScript is supported by a native editor. A bounded search of source under s plugins found no iframe or webview example.
+
+The current Acoustic Studio is an independent static browser application. Its native editor is a semantic UI and does not embed Studio. No established native-to-Studio revision/action bridge was located. A correct integration needs a first-party supported surface and explicit authenticated revision/action handoff; avoid inventing a raw iframe bridge. Keep Pages Studio independent until this surface is established. Web Audio playback requires a user gesture and the embedding host must preserve browser audio access.

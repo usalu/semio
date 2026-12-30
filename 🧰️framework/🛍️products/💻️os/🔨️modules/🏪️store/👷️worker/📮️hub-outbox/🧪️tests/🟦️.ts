@@ -7,6 +7,7 @@ import { IndexedDbDouble } from "../../🧱️blob-cache/🧪️tests/🗄️ind
 import { durableOutbox, OUTBOX_DATABASE_NAME as DATABASE, OUTBOX_STORE, replayOrder } from "../🗄️durable/🟦️.ts";
 import schema from "../🗄️durable/🧬️schema/🔣️.json";
 import { authorityBody, hubSubmit, openTab, signIn, type HubOperation, type Tab } from "./🧰️harness/🟦️.ts";
+import discard from "./🧫️fixtures/scoped-discard.json";
 import fixture from "./🧫️fixtures/🔣️.json";
 import { newArtifactState } from "../../♻️artifact-lifecycle/🟦️.ts";
 import { relayMutationsToHub } from "../../🛰️hub-relay/🟦️.ts";
@@ -224,4 +225,22 @@ test("blobs are pinned before the entry is written and released after it is remo
 test("replay order keeps write order except across dependencies", () => {
   const entry = (id: string, ...dependencies: string[]) => ({ id, dependencies });
   expect(replayOrder([entry("c", "b"), entry("x"), entry("b", "a"), entry("a"), entry("y", "gone")]).map((row) => row.id)).toEqual(["a", "b", "c", "x", "y"]);
+});
+
+test("discarding unreplayed edits only removes the claimed rows of one document and user", async () => {
+  const local = new IndexedDbDouble();
+  const box = durableOutbox({ factory: local.factory });
+  const writers = [discard.scope, discard.scope, ...discard.otherScopes].map(scope => box.writer(scope));
+  for (const [index, id] of ["lost", ...discard.retained].entries()) {
+    writers[index]!.append([{ id, dependencies: [], payload: id }]);
+    await writers[index]!.settled();
+  }
+  const through = Number(local.rows(DATABASE, OUTBOX_STORE)[0]!.sequence);
+  writers[0]!.append([{ id: "later", dependencies: [], payload: "later" }]);
+  await writers[0]!.settled();
+  await box.discard({ ...discard.scope, writer: writers[0]!.writer, through });
+  expect(local.rows(DATABASE, OUTBOX_STORE).map(row => row.id)).toEqual([...discard.retained, "later"]);
+  await box.discard(discard.scope);
+  expect(local.rows(DATABASE, OUTBOX_STORE).map(row => row.id)).toEqual(discard.retained.slice(1));
+  for (const writer of writers) await writer.close();
 });

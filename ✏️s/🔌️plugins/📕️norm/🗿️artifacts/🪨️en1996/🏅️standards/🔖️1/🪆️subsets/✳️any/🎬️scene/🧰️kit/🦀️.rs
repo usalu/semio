@@ -12,7 +12,8 @@ use scene::*;
 use scene::projection::{Fragment, Part};
 use scene::projection_kit::design_case::forms;
 use scene::projection_kit::{self, base_id, loc, utilisation_words, binding_where as binding_by};
-use schema::checks::masonry::En1996Cases;
+use schema::checks::masonry::{BoundedRow, En1996Cases};
+use std::borrow::Cow;
 use std::collections::BTreeSet;
 
 pub const LAYER_MASONRY: &str = "masonry";
@@ -97,6 +98,17 @@ pub const DIAPHRAGM_TAG: &str = "diaphragm-";
 /// 🧱️ Number of walls, in document order, that carry the analytical overlays (arch thrust line, reduction ribbon, yield lines, wind pressure with its yield regions, lateral strip, cracked zone, stress field, fire demand field and Annex E panel); further walls of a large document keep the wall, its bond, its openings and their loads.
 pub const OVERLAY_BUDGET: usize = 50;
 
+/// 🚫️ The document without the walls and chases that hold a number outside its schema bound: the report names them, the scene and the diagrams draw nothing for them.
+pub fn drawable(document: &model::En1996Snapshot) -> Cow<'_, model::En1996Snapshot> {
+    if document.walls.iter().all(|wall| wall.is_sound()) && document.chases.iter().all(|chase| chase.is_sound()) {
+        return Cow::Borrowed(document);
+    }
+    let mut kept = document.clone();
+    kept.walls.retain(|wall| wall.is_sound());
+    kept.chases.retain(|chase| chase.is_sound());
+    Cow::Owned(kept)
+}
+
 /// 🧱️ The ids of the walls that carry the analytical overlays: the first [`OVERLAY_BUDGET`] walls of the document.
 pub fn overlaid(document: &model::En1996Snapshot) -> BTreeSet<&str> {
     document.walls.iter().take(OVERLAY_BUDGET).map(|wall| wall.id.as_str()).collect()
@@ -153,6 +165,31 @@ pub fn entity_dependencies(document: &model::En1996Snapshot, id: &str) -> Vec<St
     out.into_iter().collect()
 }
 
+/// 🏋️ The load case of `wall` a selection names, with its index: by its own id, by the id of one of its concentrated loads or by a scene entity of such a load.
+pub fn selected_load_case<'a>(wall: &'a model::MasonryWall, selected: &[String]) -> Option<(usize, &'a model::WallLoadCase)> {
+    let names = |lc: &model::WallLoadCase, id: &str| match id.split_once(':') {
+        Some((owner, tag)) => owner == wall.id && [CONCENTRATED_TAG, WEDGE_TAG, BEARING_TAG].iter().filter_map(|prefix| tag.strip_prefix(prefix)).any(|key| lc.concentrated.iter().any(|load| key == format!("{}-{}", lc.id, load.id))),
+        None => lc.id == id || lc.concentrated.iter().any(|load| load.id == id),
+    };
+    wall.load_cases.iter().enumerate().find(|(_, lc)| selected.iter().any(|id| names(lc, id)))
+}
+
+/// 🏋️ The load case the windows show of `wall`: the selected one, else the first.
+pub fn pick_load_case<'a>(wall: &'a model::MasonryWall, selected: &[String]) -> Option<(usize, &'a model::WallLoadCase)> {
+    selected_load_case(wall, selected).or_else(|| wall.load_cases.iter().enumerate().next())
+}
+
+/// 🏋️ The load case the scene draws of `wall`: the one with the shown id, else the first.
+pub fn shown_load_case<'a>(wall: &'a model::MasonryWall, shown: Option<&str>) -> Option<(usize, &'a model::WallLoadCase)> {
+    wall.load_cases.iter().enumerate().find(|(_, lc)| shown == Some(lc.id.as_str())).or_else(|| wall.load_cases.iter().enumerate().next())
+}
+
+/// 🔢️ Which load case of how many is shown, so that no further one is left out silently.
+pub fn load_case_text(wall: &model::MasonryWall, picked: Option<(usize, &model::WallLoadCase)>) -> LocalizedCopy {
+    let count = wall.load_cases.len();
+    picked.map_or_else(|| loc("No load case", "Kein Lastfall"), |(index, lc)| loc(&format!("Load case {} of {count}: {}", index + 1, lc.id), &format!("Lastfall {} von {count}: {}", index + 1, lc.id)))
+}
+
 pub fn case_ref(case: &str) -> EntityRef {
     EntityRef::new(EntityKind::Solid, case, format!("cases[id={case}]"))
 }
@@ -170,10 +207,9 @@ pub fn binding_of(report: &norm::CheckReport, check_id: &str) -> Option<Utilisat
     binding_by(report, |c| c.id == check_id)
 }
 
-/// 📶️ A binding for a ratio computed in the scene: status from the ratio, check id from the report.
-pub fn computed_binding(check_id: String, ratio: f64) -> UtilisationBinding {
-    let status = scene::utilisation_status(ratio, 0.9);
-    UtilisationBinding { check_id, ratio: ratio.max(0.0), status, per_station: None, stale: false }
+/// 📶️ The binding of a part with its own `ratio` under the check `check_id`: a pass only when the check is one, and no binding without the check.
+pub fn part_binding(report: &norm::CheckReport, check_id: &str, ratio: f64) -> Option<UtilisationBinding> {
+    binding_of(report, check_id).map(|base| projection_kit::binding_at_ratio(&base, ratio))
 }
 
 pub fn ring(points: &[Vec3]) -> Polygon3 {
@@ -451,10 +487,10 @@ pub fn finish(scene: &mut StructuralScene, description: LocalizedCopy) {
     let roles = role_legend(&scene.entities);
     let fields = std::mem::take(&mut scene.legends);
     scene.layers = projection_kit::legends::layers(&LAYERS, &used, &[LAYER_BOND]);
-    scene.legends = vec![
-        projection_kit::legends::utilisation_legend(loc("Utilisation", "Ausnutzung")),
-        Legend { id: "roles".into(), title: loc("Materials", "Werkstoffe"), scale: LegendScale::Roles { entries: roles } },
-    ];
+    scene.legends = vec![projection_kit::legends::utilisation_legend(loc("Utilisation", "Ausnutzung"))];
+    if !roles.is_empty() {
+        scene.legends.push(Legend { id: "roles".into(), title: loc("Materials", "Werkstoffe"), scale: LegendScale::Roles { entries: roles } });
+    }
     scene.legends.extend(fields);
     scene.description = description;
 }

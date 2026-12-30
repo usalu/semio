@@ -1,0 +1,28 @@
+--- a/✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/📇️mutation-leaf-taxonomy-v2/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/📇️mutation-leaf-taxonomy-v2/🔣️.json
+@@ -26971,7 +26971,24 @@
+     {
+       "aggregateVariant": "ChangeProductRecords",
+       "artifact": "🏭️vdi3805",
+-      "edits": [],
++      "edits": [
++        {
++          "rule": "set-field",
++          "path": "catalog.products[].records[].fields",
++          "selectors": [
++            {
++              "kind": "id",
++              "key": "id"
++            },
++            {
++              "kind": "index",
++              "key": "recordIndex"
++            }
++          ],
++          "source": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs",
++          "value": "newFields"
++        }
++      ],
+       "entity": "product-records",
+       "kind": "change-product-records",
+       "module": "🧾️change-product-records",

@@ -20,7 +20,7 @@ use semio_s_artifact_norm_din4108_model::{CaseRow, ThermalBridge};
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
-#[artifact_schema(id = "s.norm.din4108")]
+#[artifact_schema(id = "s.norm-energy.din4108")]
 pub struct Din4108Artifact {
     #[state(artifact)]
     pub climate_zone: ClimateZoneDe,
@@ -87,10 +87,10 @@ impl Din4108Artifact {
 //#endregion 🔖️Conversions
 
 //#region 🔖️Descriptor
-/// 🧬️ Descriptor for `s.norm.din4108` — twenty handcrafted schema leaves.
+/// 🧬️ Descriptor for `s.norm-energy.din4108` — twenty handcrafted schema leaves.
 pub fn din4108_artifact_schema_descriptor() -> semio_framework_schema_registry::ArtifactSchemaDescriptor {
     semio_framework_schema_registry::ArtifactSchemaDescriptor {
-        id: "s.norm.din4108",
+        id: "s.norm-energy.din4108",
         artifact: semio_framework_schema_registry::FacetLeaves { rust: include_str!("🦀️.rs"), typescript: include_str!("🟦️.ts"), graphql: include_str!("🔗️.graphql"), json_schema: include_str!("🔣️.json"), proto: include_str!("🛰️.proto") },
         snapshot: semio_s_artifact_norm_din4108_model::SNAPSHOT_LEAVES,
         diff: semio_s_artifact_norm_din4108_diff::DIFF_LEAVES,

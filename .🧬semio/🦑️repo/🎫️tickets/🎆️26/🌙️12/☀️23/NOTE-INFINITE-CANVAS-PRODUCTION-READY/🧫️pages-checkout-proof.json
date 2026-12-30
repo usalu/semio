@@ -1,0 +1,18 @@
+{
+  "artifact": "2230afae4f2c02ed77b13e09494320a39218cf45a1d9cf0c499c9de70a6eebdd",
+  "entries": [
+    "CNAME",
+    "offline-worker.js",
+    "bundles"
+  ],
+  "managed": {
+    "CNAME": "6e6f74652e6578616d706c650a",
+    "offline-worker.js": "000102ff",
+    "bundles/𐀀.js": "aa",
+    "bundles/.js": "bb"
+  },
+  "unmanaged": {
+    "README.md": "7879",
+    ".git/HEAD": "74657374"
+  }
+}

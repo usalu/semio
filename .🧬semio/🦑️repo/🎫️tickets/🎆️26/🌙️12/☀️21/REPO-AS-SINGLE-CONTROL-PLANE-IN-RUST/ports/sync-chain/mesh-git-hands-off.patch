@@ -1,0 +1,174 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
+@@ -98,7 +98,7 @@
+   const chunks:Buffer[]=[];let child:ReturnType<typeof spawn>|undefined;
+   const finish=(text:string):void=>{clearTimeout(timer);signal.removeEventListener("abort",stop);settle(text);},stop=():void=>{child?.kill();finish("");},timer=setTimeout(stop,CACHE_GC_LIMITS_V1.strayScanMilliseconds);
+   signal.addEventListener("abort",stop,{once:true});
+-  try{child=spawn("git",["--git-dir=.git","--work-tree=.","-c","core.quotepath=off","ls-files","-z","--others","--ignored","--exclude-standard","--directory"],{cwd:workspace,stdio:["ignore","pipe","ignore"],windowsHide:true});}catch{finish("");return;}
++  try{child=spawn("git",["-c","core.fsmonitor=false","--git-dir=.git","--work-tree=.","-c","core.quotepath=off","ls-files","-z","--others","--ignored","--exclude-standard","--directory"],{cwd:workspace,stdio:["ignore","pipe","ignore"],windowsHide:true,env:{...process.env,GIT_OPTIONAL_LOCKS:"0"}});}catch{finish("");return;}
+   child.stdout!.on("data",(chunk:Buffer)=>{chunks.push(chunk);});
+   child.on("error",()=>finish(""));child.on("close",code=>finish(code===0?Buffer.concat(chunks).toString("utf8"):""));
+  });
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🛡️ticket-output-guard/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🛡️ticket-output-guard/🟦️.ts
+@@ -49,7 +49,7 @@
+  for(const[name,value]of Object.entries(process.env))if(!name.toUpperCase().startsWith("GIT_"))environment[name]=value;
+  environment.GIT_OPTIONAL_LOCKS="0";environment.GIT_CEILING_DIRECTORIES=dirname(root);
+  const relativeFolder=relative(root,folder).split("\\").join("/");
+- execFile("git",["--git-dir=.git","--work-tree=.","--literal-pathspecs","-c","core.quotepath=off","ls-files","-z","--cached","--",relativeFolder],{cwd:root,env:environment,encoding:"utf8",timeout:TICKET_OUTPUT_GUARD_POLICY_V1.gitTimeoutMilliseconds,maxBuffer:TICKET_OUTPUT_GUARD_POLICY_V1.maximumTrackedListBytes,signal,windowsHide:true},(error,stdout)=>resolve(error===null?stdout.split("\0").filter(entry=>entry!==""):null));
++ execFile("git",["-c","core.fsmonitor=false","--git-dir=.git","--work-tree=.","--literal-pathspecs","-c","core.quotepath=off","ls-files","-z","--cached","--",relativeFolder],{cwd:root,env:{...environment,GIT_OPTIONAL_LOCKS:"0"},encoding:"utf8",timeout:TICKET_OUTPUT_GUARD_POLICY_V1.gitTimeoutMilliseconds,maxBuffer:TICKET_OUTPUT_GUARD_POLICY_V1.maximumTrackedListBytes,signal,windowsHide:true},(error,stdout)=>resolve(error===null?stdout.split("\0").filter(entry=>entry!==""):null));
+ });
+ 
+ const key=(root:string,ticketFolder:string):string=>createHash("sha256").update(relative(root,ticketFolder).split("\\").join("/").normalize("NFC")).digest("hex").slice(0,24);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs
+@@ -211,7 +211,7 @@
+  try{writeFileSync(temporary,text,mode===undefined?undefined:{mode});renameSync(temporary,file);}catch(error){rmSync(temporary,{force:true});throw error;}
+ };
+ /** 🔢️ The version of the gate program (the `mesh.mjs` copy of the mesh directory): the provisioning of an older program never replaces a newer installed one, and the boot program restores the gate it was installed with. */
+-export const meshGateVersionV1=46;
++export const meshGateVersionV1=47;
+ 
+ /** 🔢️ The `meshGateVersionV1` of an installed gate text; 0 for a gate without one (older than this rule). */
+ export const meshGateVersionOfV1=text=>{const match=/export const meshGateVersionV1=(\d+);/u.exec(typeof text==="string"?text:"");return match===null?0:Number(match[1]);};
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🌿️git-hands-off.test.ts
+@@ -0,0 +1,29 @@
++/** 🌿️ Law: no background part writes below `.git`; each of its git calls runs without the file system monitor and without optional locks. The table is shared with `./🐍️git-hands-off.py`.
++ * @see ./🧫️fixtures/🌿️git-hands-off.json */
++import{expect,test}from"bun:test";
++import{spawnSync}from"node:child_process";
++import{readFileSync}from"node:fs";
++import{join}from"node:path";
++import table from"./🧫️fixtures/🌿️git-hands-off.json"with{type:"json"};
++const root=join(import.meta.dir,"..","..","..","..","..","..","..","..","..");
++
++test("every git call of the background parts runs with the file system monitor off and takes no optional lock",()=>{
++ for(const [path,calls] of Object.entries(table.calls)){
++  const lines=readFileSync(join(root,path),"utf8").split("\n").filter(line=>new RegExp(table.call,"u").test(line));
++  expect(lines.length,path).toBe(calls);
++  for(const line of lines)for(const part of table.required)expect(line,path).toContain(part);
++ }
++});
++
++test("a class that may change something below .git is explicit and never part of a routine or pressure run",()=>{
++ for(const exception of table.exceptions){
++  const policy=JSON.parse(readFileSync(join(root,exception.policy),"utf8")).definitions.Policy.const;
++  expect(policy.explicitClasses,exception.class).toContain(exception.class);
++  for(const routine of [policy.classes,policy.pressure.classes])expect(routine,exception.class).not.toContain(exception.class);
++ }
++});
++
++test("an independent reader of the same table finds the same",()=>{
++ const oracle=spawnSync(Bun.which("python3")??Bun.which("python")!,["-I",join(import.meta.dir,"🐍️git-hands-off.py"),root],{encoding:"utf8"});
++ expect([oracle.status,oracle.stdout.trim()]).toEqual([0,`${Object.keys(table.calls).length} files, 0 failures`]);
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🐍️git-hands-off.py
+@@ -0,0 +1,14 @@
++"""🌿️ Independent reader of the law table of the git calls of the background parts.
++@see ./🧫️fixtures/🌿️git-hands-off.json"""
++import json,os,re,sys
++table=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"🧫️fixtures","🌿️git-hands-off.json"),encoding="utf-8"))
++bad=[]
++for path,calls in table["calls"].items():
++    lines=[line for line in open(os.path.join(sys.argv[1],path),encoding="utf-8").read().split("\n") if re.search(table["call"],line)]
++    if len(lines)!=calls or any(part not in line for line in lines for part in table["required"]): bad.append(path)
++for exception in table["exceptions"]:
++    policy=json.load(open(os.path.join(sys.argv[1],exception["policy"]),encoding="utf-8"))["definitions"]["Policy"]["const"]
++    if exception["class"] not in policy["explicitClasses"] or exception["class"] in policy["classes"]+policy["pressure"]["classes"] or not exception["en"] or not exception["de"]: bad.append(exception["class"])
++print("%d files, %d failures"%(len(table["calls"]),len(bad)))
++for path in bad: print(" ",path)
++sys.exit(1 if bad else 0)
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🧫️fixtures/🌿️git-hands-off.json
+@@ -0,0 +1,24 @@
++{
++ "description": "EN: No background part writes below .git. Every git call of these files turns the file system monitor off and takes no optional lock. An exception names a class that may change something there, and why. DE: Kein Hintergrundteil schreibt unter .git. Jeder git-Aufruf dieser Dateien schaltet den Dateisystemwächter aus und nimmt keine optionale Sperre. Eine Ausnahme nennt eine Klasse, die dort etwas ändern darf, und warum.",
++ "call": "\\(\"git\",\\[",
++ "required": [
++  "\"core.fsmonitor=false\"",
++  "GIT_OPTIONAL_LOCKS:\"0\""
++ ],
++ "calls": {
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🧹️disk-sweep/🟨️.mjs": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🩹️held-release/🟨️.mjs": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧹️build-outputs/🟨️.mjs": 2,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🟨️.mjs": 2,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🛡️ticket-output-guard/🟦️.ts": 1
++ },
++ "exceptions": [
++  {
++   "class": "fsmonitor-daemons",
++   "policy": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🧬️schema/🔣️.json",
++   "en": "repo fleet collect ends orphaned and superseded git file system monitor daemons: the class is explicit, never routine and ordered by a person, it stops them in git's own way and only a socket goes; without it such daemons pile up.",
++   "de": "repo fleet collect beendet verwaiste und überholte git-Dateisystemwächter: Die Klasse ist ausdrücklich, nie Routine und von einem Menschen angeordnet, sie beendet sie auf gits eigenem Weg und nur ein Socket verschwindet; ohne sie häufen sich solche Prozesse."
++  }
++ ]
++}
+\ No newline at end of file
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json
+@@ -49,7 +49,7 @@
+   "Policy": {
+    "description": "EN: The mesh policy. `signals` the rule of every signal the gate sends: no pid below `minimumPid` (0, 1 and negative numbers: `kill(-1)` is every process of the user), never the gate itself or its parent except to continue them, a whole group only for a pid that leads it and never the gate's own group; `port` of the user-level sshd; keys rotate after `rotateDays`, a rotated user key stays accepted and a rotated host key stays known for `overlapDays`; a next host key becomes active `hostActivationMilliseconds` after it was published; roster entries not refreshed for `rosterStaleDays` are ignored; `provisionMilliseconds` is the round of the sidecar; `log` bounds the read-only verb `log` (the last `tailLines` whole lines, at most `tailBytes` bytes and `lineCharacters` characters a line, of the service log of the platform, the files of the entry directory and the small state files of `.cache/f` of the worktree, a closed list of names); `verbs` is the closed set of the gate with the kind of arguments each takes (`none`, `pids`, `cancel-word`, `digest`) and whether it is allowed (`enabled: false` is the kill switch that turns one verb off, refused as `verb-refused`, without a new gate); a word outside the set is an unknown verb and there is no shell verb; `input: json` marks the verbs whose request is one JSON object on stdin (`listing`, `sweep-lost`, `read`, `lost`): the client of `repo fleet mesh call --input` and the launch script stream it to the gate; `serviceReport` names everything the read-only verb `service` reads, which takes no argument and no request; `agentNames` are the process names (basename, exact) the gate may resume; `resumeAfterSeconds` is how long a process must be stopped before it counts as paused; `reapParentNames` are the names of the parents the gate may end after SIGCHLD left their zombies; candidate binaries per platform (`binaries`, the system ones first) and the pinned user-level OpenSSH of the repo tool system as the last candidate (`managed`: the `tool` id, the `executables` below its directory per kind and platform, the repo commands that list and set it up, the `repoCandidates` where the repo command lives, how often (`retryMilliseconds`) the setup is started again while no sshd exists and the `stamp` file that records it); the per-account directory and the service name. DE: Die Netzrichtlinie: Port, Rotation, Überlappung, Verbmenge des Tors (keine Shell), `serviceReport` alles, was das lesende Verb `service` liest (ohne Argument und ohne Anfrage), wiederaufnehmbare Prozessnamen, Binärkandidaten, Verzeichnis und Dienstname. EN: `reach` holds the rules of the reach matrix (`entryStaleMilliseconds`: a roster entry its own sidecar did not refresh for that long is `stale-entry` unless the peer answered a probe within it; `entryRefreshMilliseconds`: how often a live sidecar rewrites its entry, well below the stale limit so replication lag never makes a live peer stale; `fix` maps every cause to the fix the product orders), the addresses tried per peer (`addressLimit`), the back-off of a failed probe (`backoffBaseMilliseconds`, doubling up to the probe period) and the connect timeout that doubles per round (`rounds`, up to `connectTimeoutMaxSeconds`); `selfCheck` the loopback handshake of the own listener (every `intervalMilliseconds`, `failuresToRestart` bad ones restart the sshd child, `restartsToEscalate` restarts within `windowMilliseconds` restart the service) and the interval of the closure check of the serve loop; `priority` the scheduling class of the service and the nice value of builds; a roster entry without a valid signature of its origin key is always ignored. DE: `reach` die Regeln der Erreichbarkeitsmatrix, `selfCheck` der Selbsttest des eigenen Listeners, `priority` die Planungsklasse des Dienstes, Einträge ohne gültige Signatur ihrer Herkunft werden immer ignoriert.",
+    "const": {
+-    "gateVersion": 46,
++    "gateVersion": 47,
+     "signals": {"minimumPid": 2},
+     "adoptLease": {
+      "prefix": ".lease-",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧹️build-outputs/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧹️build-outputs/🟨️.mjs
+@@ -44,7 +44,7 @@
+ /** 🙈️ The paths among `rels` (worktree-relative, `/` separators) that the root `.gitignore` of the worktree ignores and no other source (a nested `.gitignore`, `.git/info/exclude`, the global excludes) decides: `git check-ignore -v` names the pattern that decides, and only a pattern of the root `.gitignore` that is no negation counts, because the replica reads the root file alone and a path a nested file ignores is still shared. `null` when git does not answer. */
+ export function buildOutputsGitIgnoredV1(worktree,rels,spawn=run){
+  if(rels.length===0)return new Set();
+- const done=spawn("git",["-C",worktree,"-c","core.quotepath=false","check-ignore","--no-index","-v","-z","--stdin"],{input:rels.join("\0"),timeout:60_000,env:{...process.env,GIT_OPTIONAL_LOCKS:"0"}});
++ const done=spawn("git",["-c","core.fsmonitor=false","-C",worktree,"-c","core.quotepath=false","check-ignore","--no-index","-v","-z","--stdin"],{input:rels.join("\0"),timeout:60_000,env:{...process.env,GIT_OPTIONAL_LOCKS:"0"}});
+  if(done.error!==undefined||(done.status!==0&&done.status!==1))return null;
+  const parts=String(done.stdout??"").split("\0"),found=new Set();
+  for(let at=0;at+3<parts.length;at+=4)if(parts[at]===".gitignore"&&!parts[at+2].startsWith("!"))found.add(parts[at+3].replace(/\/$/u,""));
+@@ -54,7 +54,7 @@
+ /** 🏷️ The paths among `rels` below which git tracks at least one file (a tracked file is shared and never removed here); `null` when git does not answer. */
+ export function buildOutputsGitTrackedV1(worktree,rels,spawn=run){
+  if(rels.length===0)return new Set();
+- const done=spawn("git",["-C",worktree,"-c","core.quotepath=false","ls-files","--cached","-z","--",...rels.map(rel=>`:(literal)${rel}`)],{timeout:60_000,env:{...process.env,GIT_OPTIONAL_LOCKS:"0"}});
++ const done=spawn("git",["-c","core.fsmonitor=false","-C",worktree,"-c","core.quotepath=false","ls-files","--cached","-z","--",...rels.map(rel=>`:(literal)${rel}`)],{timeout:60_000,env:{...process.env,GIT_OPTIONAL_LOCKS:"0"}});
+  if(done.error!==undefined||done.status!==0)return null;
+  const files=String(done.stdout??"").split("\0").filter(file=>file!==""),held=new Set();
+  for(const rel of rels)if(files.some(file=>file===rel||file.startsWith(`${rel}/`)))held.add(rel);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🟨️.mjs
+@@ -23,7 +23,7 @@
+  }catch{return null;}finally{if(home!==undefined)rmSync(home,{recursive:true,force:true});}
+ };
+ 
+-const portsV1={lstat:path=>lstatSync(path),readdir:path=>readdirSync(path,{withFileTypes:true}),exists:path=>existsSync(path),mkdirs:path=>{mkdirSync(path,{recursive:true});},rename:(from,to)=>{renameSync(from,to);},copy:(from,to,link)=>{if(link)symlinkSync(readlinkSync(from),to);else copyFileSync(from,to);},remove:path=>{rmSync(path,{force:true});},write:(path,text)=>{writeFileSync(path,text);},digest:path=>{const hash=createHash("sha256"),buffer=Buffer.alloc(1<<20),fd=openSync(path,"r");try{for(let n=readSync(fd,buffer,0,buffer.length,null);n>0;n=readSync(fd,buffer,0,buffer.length,null))hash.update(buffer.subarray(0,n));}finally{closeSync(fd);}return hash.digest("hex");},read:path=>readFileSync(path),real:path=>realpathSync(path),open:path=>{const fd=openSync(path,fsConstants.O_RDONLY|(fsConstants.O_NOFOLLOW??0)|(fsConstants.O_NONBLOCK??0));return {stat:()=>fstatSync(fd),read:bytes=>{const buffer=Buffer.alloc(bytes);let done=0;for(let count=1;done<bytes&&count>0;done+=count)count=readSync(fd,buffer,done,bytes-done,done);return buffer.subarray(0,done);},close:()=>{closeSync(fd);}};},ignored:(worktree,paths)=>ignoredByRootV1(worktree,paths),tracked:worktree=>{const list=args=>{const out=meshCommandV1("git",["-C",worktree,...args],{maxBuffer:1<<30});return out.status===0?out.stdout.toString("utf8").split("\u0000").filter(Boolean).map(path=>path.normalize("NFC")):null;},index=list(["ls-files","-z","--cached"]);return index===null?null:new Set([...index,...(list(["ls-tree","-r","-z","--name-only","--full-tree","HEAD"])??[])]);}};
++const portsV1={lstat:path=>lstatSync(path),readdir:path=>readdirSync(path,{withFileTypes:true}),exists:path=>existsSync(path),mkdirs:path=>{mkdirSync(path,{recursive:true});},rename:(from,to)=>{renameSync(from,to);},copy:(from,to,link)=>{if(link)symlinkSync(readlinkSync(from),to);else copyFileSync(from,to);},remove:path=>{rmSync(path,{force:true});},write:(path,text)=>{writeFileSync(path,text);},digest:path=>{const hash=createHash("sha256"),buffer=Buffer.alloc(1<<20),fd=openSync(path,"r");try{for(let n=readSync(fd,buffer,0,buffer.length,null);n>0;n=readSync(fd,buffer,0,buffer.length,null))hash.update(buffer.subarray(0,n));}finally{closeSync(fd);}return hash.digest("hex");},read:path=>readFileSync(path),real:path=>realpathSync(path),open:path=>{const fd=openSync(path,fsConstants.O_RDONLY|(fsConstants.O_NOFOLLOW??0)|(fsConstants.O_NONBLOCK??0));return {stat:()=>fstatSync(fd),read:bytes=>{const buffer=Buffer.alloc(bytes);let done=0;for(let count=1;done<bytes&&count>0;done+=count)count=readSync(fd,buffer,done,bytes-done,done);return buffer.subarray(0,done);},close:()=>{closeSync(fd);}};},ignored:(worktree,paths)=>ignoredByRootV1(worktree,paths),tracked:worktree=>{const list=args=>{const out=meshCommandV1("git",["-c","core.fsmonitor=false","-C",worktree,...args],{maxBuffer:1<<30,env:{...process.env,GIT_OPTIONAL_LOCKS:"0"}});return out.status===0?out.stdout.toString("utf8").split("\u0000").filter(Boolean).map(path=>path.normalize("NFC")):null;},index=list(["ls-files","-z","--cached"]);return index===null?null:new Set([...index,...(list(["ls-tree","-r","-z","--name-only","--full-tree","HEAD"])??[])]);}};
+ const kindOf=info=>info.isSymbolicLink()?"l":info.isDirectory()?"d":info.isFile()?"f":"o";
+ 
+ /** 🧭️ Why a worktree-relative path is refused (`empty`, `too-long`, `absolute`, `separator` for a backslash or NUL, `traversal` for a `.` or `..` part or an empty part, `protected` below a root of `policy.protected`, compared without case and in NFC), `null` when it is acceptable. The empty path is the worktree itself and is acceptable only for a directory (`root`). */
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🧹️disk-sweep/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🧹️disk-sweep/🟨️.mjs
+@@ -73,7 +73,7 @@
+ export function diskSweepListV1(worktree,policy=diskSweepPolicyV1){
+  const specs=policy.names.map(name=>`:(glob)**/${name}`),out=[];
+  for(const extra of [[],["-o","--exclude-standard"]]){
+-  const run=spawnSync("git",["-C",worktree,"ls-files","-z",...extra,"--",...specs],{maxBuffer:256*1024*1024,timeout:policy.listTimeoutMilliseconds});
++  const run=spawnSync("git",["-c","core.fsmonitor=false","-C",worktree,"ls-files","-z",...extra,"--",...specs],{maxBuffer:256*1024*1024,timeout:policy.listTimeoutMilliseconds,env:{...process.env,GIT_OPTIONAL_LOCKS:"0"}});
+   if(run.error!==undefined||run.status!==0)throw Error(`git ls-files failed: ${run.error?.message??run.status}`);
+   out.push(...run.stdout.toString("utf8").split("\0").filter(name=>name!==""));
+  }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🩹️held-release/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🩹️held-release/🟨️.mjs
+@@ -108,7 +108,7 @@
+ export function heldReleaseIgnoredV1(worktree,paths,policy=heldReleasePolicyV1){
+  const out=new Set();
+  for(let at=0;at<paths.length;at+=policy.ignoreChunk){
+-  const chunk=paths.slice(at,at+policy.ignoreChunk),run=spawnSync("git",["-C",worktree,"check-ignore","--no-index","--stdin","-z"],{input:`${chunk.join("\0")}\0`,maxBuffer:64*1024*1024,timeout:60_000});
++  const chunk=paths.slice(at,at+policy.ignoreChunk),run=spawnSync("git",["-c","core.fsmonitor=false","-C",worktree,"check-ignore","--no-index","--stdin","-z"],{input:`${chunk.join("\0")}\0`,maxBuffer:64*1024*1024,timeout:60_000,env:{...process.env,GIT_OPTIONAL_LOCKS:"0"}});
+   if(run.error!==undefined||(run.status!==0&&run.status!==1))throw Error(`git check-ignore failed: ${run.error?.message??run.status}`);
+   for(const name of run.stdout.toString("utf8").split("\0"))if(name!=="")out.add(name);
+  }

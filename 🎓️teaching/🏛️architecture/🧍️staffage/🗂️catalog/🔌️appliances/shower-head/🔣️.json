@@ -5436,28 +5436,28 @@
             "de": "Das Modell 1:500, auf Papier 1,6 mm hoch: die Stange als ein Balken, der Wandbogen als Keil, der Halter, die Handbrause als verjüngter Stab mit Scheibe und der Schlauch als zwei 0,12-mm-Linien, der steigende Strang und der fallende Strang mit seiner Schlaufe. Vorderansicht: die Stange als Balken, der Bogen als Kreis daneben und der Kopf als Scheibe. Draufsicht: Stange, Halter, Griff und der Kopf hochkant."
           },
           "retained": {
-            "en": "Rail of 0.73 m and its reach of 75 mm from the wall in the top view, the elbow 0.1 m beside the rail, the sliding holder, the handle on its tilting bone, the head of 110 mm and the hose loop that hangs 0.33 m below the elbow.",
-            "de": "Stange von 0,73 m und ihre Ausladung von 75 mm von der Wand in der Draufsicht, der Bogen 0,1 m neben der Stange, der Gleithalter, der Griff an seinem Kippknochen, der Kopf von 110 mm und die Schlauchschlaufe, die 0,33 m unter dem Bogen hängt."
+            "en": "The 730 mm rail reaches 71 mm from the wall in plan. The sliding holder carries the handle and 110 mm head. The hose hangs 330 mm below the elbow.",
+            "de": "Die 730 mm lange Stange ragt im Grundriss 71 mm aus der Wand. Der Schieber trägt Griff und 110-mm-Kopf. Der Schlauch hängt 330 mm unter dem Winkel."
           },
           "merged": {
-            "en": "The tube with its two bends is one bar of 0.73 m; the elbow with its valve is one wedge; the holder is a four-point block; the rising hose is one line of two curves on its own bone, the falling hose with its loop one line of one curve between two straights.",
-            "de": "Das Rohr mit seinen zwei Bögen ist ein Balken von 0,73 m; der Bogen mit seinem Ventil ist ein Keil; der Halter ist ein Block aus vier Punkten; der steigende Schlauch ist eine Linie aus zwei Kurven an seinem eigenen Knochen, der fallende Schlauch mit seiner Schlaufe eine Linie aus einer Kurve zwischen zwei Geraden."
+            "en": "Both bends of the rail form a single profile. The elbow and valve share a wedge. Each hose leg follows its own joint.",
+            "de": "Beide Bögen der Stange bilden ein Profil. Winkel und Ventil teilen einen Keil. Jeder Schlauchabschnitt folgt seinem eigenen Gelenk."
           },
           "omitted": {
             "en": "The two wall brackets in the side view (0.09 mm on paper), valve lever, the step of the elbow, the neck of the head and the nozzles.",
             "de": "Die zwei Wandhalter in der Seitenansicht (0,09 mm auf Papier), Ventilhebel, der Absatz des Bogens, der Hals des Kopfes und die Düsen."
           },
           "thinElements": {
-            "en": "The 22 mm rail is drawn 28 mm thick (0.056 mm on paper) and carried by the 0.18 mm body pen to 0.24 mm; the 13 mm hose is drawn as lines of 0.12 mm instead of filled shapes; the head is 30 mm thick, 0.06 mm on paper, and reaches 0.24 mm with the pen.",
-            "de": "Die 22-mm-Stange ist 28 mm dick gezeichnet (0,056 mm auf Papier) und wird vom 0,18-mm-Körperstift auf 0,24 mm getragen; der 13-mm-Schlauch ist als Linien von 0,12 mm statt gefüllter Formen gezeichnet; der Kopf ist 30 mm dick, auf Papier 0,06 mm, und erreicht mit dem Stift 0,24 mm."
+            "en": "The rail measures 22 mm in plan and reads as a 28 mm bar in elevation. Two filled strips show the hose in plan.",
+            "de": "Die Stange misst im Grundriss 22 mm und erscheint in der Ansicht als 28 mm breiter Stab. Zwei gefüllte Streifen zeigen den Schlauch im Grundriss."
           },
           "hatching": {
             "en": "None.",
             "de": "Keine."
           },
           "styles": {
-            "en": "Rail 0.8, elbow and holder 0.7, handle 0.82, head 0.9, hose line 0.55; body pen 0.18 mm, hose 0.12 mm.",
-            "de": "Stange 0,8, Bogen und Halter 0,7, Griff 0,82, Kopf 0,9, Schlauchlinie 0,55; Körperstift 0,18 mm, Schlauch 0,12 mm."
+            "en": "The body pen is 0.18 mm. The hose uses 0.12 mm strokes in the elevations and 0.2 mm contours in plan.",
+            "de": "Der Körperstift misst 0,18 mm. Der Schlauch erhält in den Ansichten 0,12-mm-Linien und im Grundriss 0,2-mm-Konturen."
           },
           "overlays": {
             "en": "Rail and holder carry the rail region, the elbow the valve, and handle, head and hose their own regions.",

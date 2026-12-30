@@ -1,0 +1,5 @@
+# Session admission duplicate
+
+Flow/Note cut `1cea37109888` failed E0592 because the retained-operation root defined `session_admission_wait` returning `Result<Option<...>, ValueError>` while its producer module also defined an Option-returning method of the same name. The live peer landing has removed the producer duplicate: frozen producer SHA-256 `a2544c344c39598b2674471755365df953bdfd249eeda142730414e53d2dccef`, live `8f1d8d09887f3f559d89f313f4bf7b5d9028849d3baa5f4fd738e7aed8369e37`. The root method remains unchanged, guards worker stage/cancellation/terminal state, and propagates admission-demand errors; the sole repository caller uses `?` (read-only grep run 20261227T134256155Z-34330-u9u8l3). No duplicate implementation or production edit was made here.
+
+The actual crate-entry Rust source reader measured live host and WASIP2 closures at 251,743 bytes, 8 files and 2,018 active lines, below the declared 262,144 bytes, 32 files and 4,000 lines (20261227T134351115Z-36448-isps9u). Generated-owner accounting and actual compilation remain unverified. A fresh capture is needed to include the peer landing.

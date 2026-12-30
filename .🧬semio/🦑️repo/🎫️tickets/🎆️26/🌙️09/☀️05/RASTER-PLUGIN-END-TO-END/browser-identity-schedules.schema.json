@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Proposed browser identity lifecycle schedules",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "steps",
+          "active",
+          "holders",
+          "pending"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "steps": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "op",
+                "owner",
+                "expect"
+              ],
+              "properties": {
+                "op": {
+                  "enum": [
+                    "reserve",
+                    "hold",
+                    "publish",
+                    "purge",
+                    "finish",
+                    "recover",
+                    "abort"
+                  ]
+                },
+                "owner": {
+                  "enum": [
+                    "a",
+                    "b"
+                  ]
+                },
+                "live": {
+                  "type": "boolean"
+                },
+                "expect": {
+                  "enum": [
+                    "ok",
+                    "conflict",
+                    "fenced",
+                    "live",
+                    "stale"
+                  ]
+                }
+              }
+            }
+          },
+          "active": {
+            "enum": [
+              "a",
+              "b",
+              null
+            ]
+          },
+          "holders": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "a",
+                "b"
+              ]
+            }
+          },
+          "pending": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "a",
+                "b"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

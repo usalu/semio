@@ -1,0 +1,58 @@
+[
+  {
+    "source": "left",
+    "target": null,
+    "kind": null,
+    "captured": "left",
+    "error": null
+  },
+  {
+    "source": "left",
+    "target": "right",
+    "kind": "canvas",
+    "captured": "right",
+    "error": null
+  },
+  {
+    "source": "side",
+    "target": "right",
+    "kind": "canvas",
+    "captured": "right",
+    "error": null
+  },
+  {
+    "source": "side",
+    "target": "left",
+    "kind": "canvas",
+    "captured": "left",
+    "error": null
+  },
+  {
+    "source": "side",
+    "target": "outside",
+    "kind": "canvas",
+    "captured": null,
+    "error": "window-transient.render-target"
+  },
+  {
+    "source": "side",
+    "target": "right",
+    "kind": "foreign",
+    "captured": null,
+    "error": "window-transient.render-kind"
+  },
+  {
+    "source": "side",
+    "target": null,
+    "kind": null,
+    "captured": null,
+    "error": null
+  },
+  {
+    "source": "side",
+    "target": "other",
+    "kind": "unknown",
+    "captured": null,
+    "error": "window-transient.render-owner"
+  }
+]

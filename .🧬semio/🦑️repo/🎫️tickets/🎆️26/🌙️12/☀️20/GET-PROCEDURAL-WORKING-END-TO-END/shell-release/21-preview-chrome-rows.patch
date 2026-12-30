@@ -1,0 +1,37 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx
+@@ -41,6 +41,7 @@
+ import { isTransparentWorldBackground, WORLD3D_FRAME_BOUNDS_MARGIN, world3dCameraDomJson, world3dSunDomJson } from "./🔭️scene-schema/🟦️.ts";
+ import { WorldAcceptedFrameDiagnostics, WorldAutoFit, WorldProjectionContentFrame } from "./🎨️mesh-render/🟦️.tsx";
+ import { useSurfaceNameV1 } from "../🗣️Interpreter/🏷️surface-name/🟦️.ts";
++import { world3dChromeInset } from "./🔍️view-fit/🪟️clear-chrome/🟦️.ts";
+ import { WorldViewFit, type WorldViewFitRequestV1 } from "./🔍️view-fit/🎥️flight.tsx";
+ import { ViewFitControlV1 } from "../📐️Canvas2dHost/🔘️view-fit-control/🟦️.tsx";
+ import { BrushMeshRegistrar, SourceLayerReporter } from "./🧩️glb-surface/🟦️.tsx";
+@@ -331,11 +332,11 @@
+               data-safe-area-block={overlayRailSafeArea.blockPx || undefined}
+               data-safe-area-inline={overlayRailSafeArea.inlinePx || undefined}
+               className="pointer-events-none absolute z-40 flex flex-col items-end gap-single"
+-              style={{ ...chromePanelSafeAreaStyle("top-right", overlayRailSafeArea, { block: windowChromeClearedTopOffset }), paddingTop: overlayRailSafeArea.blockPx > 0 ? "var(--chip-row-height)" : undefined }}
++              style={{ ...chromePanelSafeAreaStyle("top-right", overlayRailSafeArea, { block: windowChromeClearedTopOffset }), paddingTop: "calc(2 * var(--chip-row-height) + var(--spacing-single) + clamp(0px, (768px - 100vw) * 1000, 1.5rem))" }}
+             >
+               <WorldSurfaceStatusPane visuals={meshVisuals} locale={shellScope?.i18n.language} glassClass={glassClass} />
+               <WorldComputeStatusPane status={computeStatus} glassClass={glassClass} locale={shellScope?.i18n.language} onCancel={() => dispatch(computeStatus.cancelAction, computeStatus.cancelArgs)} />
+-              {scene.fitJson && instances.length > 0 ? <ViewFitControlV1 locale={shellScope?.i18n.language ?? suggestionsLocale} hasSelection={(selection.ids?.length ?? 0) > 0 || instances.some((instance) => instance.selected)} onFit={(scope) => void viewFitRef.current?.(scope)} /> : null}
++              {scene.fitJson && instances.length > 0 ? <ViewFitControlV1 locale={shellScope?.i18n.language ?? suggestionsLocale} hasSelection={(selection.ids?.length ?? 0) > 0 || instances.some((instance) => instance.selected)} onFit={(scope) => void viewFitRef.current?.(scope)} style={{ flexWrap: "wrap", justifyContent: "flex-end" }} /> : null}
+             </div>
+             {world3dEngagedEverywhere(selection) ? (
+               <div className="pointer-events-none absolute left-single z-40" style={{ bottom: "calc(var(--window-frame-bottom-clearance, 0px) + 4 * var(--chip-row-height))" }}>
+@@ -439,10 +440,11 @@
+                 bounds={autoFitBounds}
+                 userMoved={autoFitUserMoved}
+                 onFitted={handleAutoFitCameraChange}
++                topInset={() => world3dChromeInset(overlayRailRef.current)}
+               />
+             ) : null}
+             <CameraRefBridge cameraRef={cameraRef} />
+-            <WorldViewFit requestRef={viewFitRef} hostRef={hostRef} groupRef={instancesGroupRef} instances={instances} meshes={meshes} selectedIds={selection.ids ?? []} camera={cameraState} onFitted={handleCameraChange} />
++            <WorldViewFit topInset={() => world3dChromeInset(overlayRailRef.current)} requestRef={viewFitRef} hostRef={hostRef} groupRef={instancesGroupRef} instances={instances} meshes={meshes} selectedIds={selection.ids ?? []} camera={cameraState} onFitted={handleCameraChange} />
+             <RaycasterPickTuning />
+             <WorldVortexHitStamp vortices={previewVortices} hostRef={hostRef} />
+             <WorldGumballHitStamp target={selection.gumballTarget} active={Boolean(selection.gumballActive) && isWorldTransformGumballMode(selection.transformMode)} hostRef={hostRef} />

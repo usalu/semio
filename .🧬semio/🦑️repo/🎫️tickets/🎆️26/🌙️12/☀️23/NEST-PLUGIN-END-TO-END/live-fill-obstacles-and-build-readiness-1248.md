@@ -1,0 +1,21 @@
+# Live fill, obstacle editing, and build readiness
+
+The Nest2D and Nest3D editors now start dedicated cancellable Fill Remaining runs when idle. They show provisional placements while they work, pause for open gestures, and stage guarded additions for a single acceptance edit. Running regular Nest sessions still use the existing synchronous Fill Remaining command seeded from the regular solver’s candidate. The new spatial job retains resumable solver preparation, watches linked mesh revisions, and refreshes work when the document head changes.
+
+The Nest3D document tree supports selecting any obstacle within a bounded visible window. The inspector provides six labeled position and dimension fields and a delete action for the selected obstacle, and the container inspector can add an obstacle by ID. One guarded event edits one obstacle. The sparse diff preserves other obstacles, target metadata and quantity, and its inverse restores deletion order. The inspector also provides a section plane on each axis.
+
+## Verification so far
+
+The standalone engine checks passed for planar, linear and spatial warm fill. The sheet publication harness passed operation guard, byte-limit, preview-reassembly and stale-source tests. The spatial obstacle codec-independent Rust harness agreed with a separate SQLite oracle on add, edit, delete, ordering and inverse. The existing independent Python oracle passed 37 mutation vectors and 33 aggregate cases. The JSON, TypeScript, grammar, GraphQL and protobuf obstacle surfaces passed independent checks recorded in [obstacle-schema-audit.md](obstacle-schema-audit.md).
+
+The Nest2D artifact, its v1 layer, and the Nest3D artifact were separated along existing editor, renderer, runtime, codec and test boundaries. The main 2D and 3D units measure 259,323 and 239,518 source bytes against 262,144. The spatial engine's test host was reduced from 5,089 to 3,765 active lines against 4,000. The final full Nest limits scan covered 472 source files and 38 compile units and reported zero over-limit units. The workspace locks and new package boundaries passed the repository structural checks. Both main units are still reported as near the byte limit.
+
+A path and fixture audit checked all current changed Nest paths. It corrected six stale fixture references, including the sheet publication regression, and then passed. The maximum absolute length among the checked paths was 205 characters. The latest spatial fill harness passed source extraction after the retained worker moved, and its managed compiler attempt was cancelled while waiting for capacity. The earlier real-engine spatial fill result predates that move.
+
+## Release status
+
+The first native tests stopped at the 8 GiB compiler disk floor. After disk headroom recovered, later native runs waited for memory reservations and did not compile. The focused guarded-obstacle native run was cancelled after 1,839 seconds in the memory queue. Both initial graph-backed browser release attempts reached planning without returning a target plan. The second probe was cancelled after 596 seconds in graph planning. The standalone driver required a repo-issued parent invocation. The alternate Semio build backend now uses the supported workspace:components target.
+
+The alternate route discovered a missing snapshot producer-grant module. A reachable replica held both the module and its schema, and its caller file had the same SHA-256 as the local caller. The two missing files were restored byte-for-byte in the shared checkout. The module digest is 17d159759ea2d97f9b97f1f5cf2af5bc04b1ace9e2f6bbe39d3d406ea3378c8e. The alternate release command fell back to the live tree after its initial snapshot attempt and remains queued at repository capacity admission (session 72881). It has produced no component receipt. A later capacity sample showed 7,896,391,680 bytes free, below the native 8 GiB floor. The repository cleaner first reported transient teaching-workspace drift during dependency cleanup. After membership matched the manifest again, the second run completed and reclaimed zero bytes.
+
+The fleet scheduler returned HTTP 401. The peer mesh provided source recovery and has no compiler submission verb. The Pages worktree at /Users/ueli/Documents/nest.semio-tech.com is clean and no fresh build is staged.

@@ -1,0 +1,81 @@
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〽️paths/🧭️carriers/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〽️paths/🧭️carriers/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〽️paths/🧭️carriers/🦀️.rs	2026-12-23 03:21:32
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〽️paths/🧭️carriers/🦀️.rs	2026-12-23 03:25:44
+@@ -85,7 +85,8 @@
+     fits.then(|| Piece { from: turned[0], to: turned[turned.len() - 1], curve })
+ }
+ 
+-/// 🧬️ The helix a spline piece follows, run on by `amount` of length, when it follows one.
++/// 🧬️ The helix a spline piece follows, run on by `amount` of length, when it follows one. It starts exactly where the
++/// piece did, so that a wire stays joined there although the fit is approximate.
+ pub fn helical(piece: &Piece, amount: f64) -> Option<Piece> {
+     let Curve3::Nurbs { knots, .. } = &piece.curve else { return None };
+     let (low, high) = piece.range();
+@@ -129,6 +130,7 @@
+     if !(fits && total > 0.0) {
+         return None;
+     }
+-    let spline = helix_nurbs(&frame, radius, rise * TAU, total / TAU)?;
++    let mut spline = helix_nurbs(&frame, radius, rise * TAU, total / TAU)?;
++    *spline.controls.first_mut()? = start;
+     Some(Piece { curve: Curve3::Nurbs { knots: spline.knots, controls: spline.controls, weights: spline.weights }, from: 0.0, to: total })
+ }
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/✂️original-curve-edits.test.ts b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/✂️original-curve-edits.test.ts
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/✂️original-curve-edits.test.ts	2026-12-23 03:21:32
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/✂️original-curve-edits.test.ts	2026-12-23 03:25:44
+@@ -85,3 +85,17 @@
+   helix.arcLengthDivisions = 40000;
+   close(helix.getLength(), wanted("extend a helix along itself", "result"));
+ });
++
++test("three.js reproduces the length of a wire whose helix end was extended", () => {
++  class Helix extends Curve<Vector3> {
++    override getPoint(share: number, target = new Vector3()) {
++      return target.set(Math.cos(2 * turn * share), Math.sin(2 * turn * share), 2 * share);
++    }
++  }
++  const wire = new CurvePath<Vector3>();
++  wire.add(line([0, 0, 0], [1, 0, 0]));
++  const helix = new Helix();
++  helix.arcLengthDivisions = 40000;
++  wire.add(helix);
++  close(wire.getLength(), wanted("extend the helix end of a wire", "result"));
++});
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧭️modelling.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧭️modelling.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧭️modelling.rs	2026-12-23 03:21:32
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧭️modelling.rs	2026-12-23 03:25:44
+@@ -167,6 +167,10 @@
+                 let off = points.iter().map(|point| (((point[0] * x + point[1] * y) / a).powi(2) + ((point[1] * x - point[0] * y) / b).powi(2) - 1.0).abs()).fold(0.0, f64::max);
+                 (points.len() > 32 && off <= tolerance, off.to_string())
+             }
++            "joints" => {
++                let count = scalar(&world.measured("brep.topology.vertices", "count", &value)?);
++                (count == wanted.as_f64(), format!("{count:?}"))
++            }
+             "centroid" => {
+                 let center = world.measured("brep.measure.centerOfMass", "center", &value)?;
+                 (matches(triple(&center)), format!("{:?}", triple(&center)))
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🧫️fixtures/🧭️modelling/🔣️.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🧫️fixtures/🧭️modelling/🔣️.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🧫️fixtures/🧭️modelling/🔣️.json	2026-12-23 03:21:32
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🧫️fixtures/🧭️modelling/🔣️.json	2026-12-23 03:25:44
+@@ -21,6 +21,11 @@
+     "ellipse": {"operator": "brep.curve.ellipse", "input": {}},
+     "ellipseArc": {"operator": "brep.curve.trim", "input": {"curve": {"ref": "ellipse.curve"}, "end": 0.25}},
+     "helix": {"operator": "brep.curve.helix", "input": {}},
++    "helixEnds": {"operator": "brep.curve.divide", "input": {"curve": {"ref": "helix.curve"}, "count": 1}},
++    "lead": {"operator": "brep.curve.line", "input": {"end": {"ref": "helixEnds.points.0"}}},
++    "trail": {"operator": "brep.curve.line", "input": {"start": {"ref": "helixEnds.points.1"}, "end": [0, 0, 1]}},
++    "ledHelix": {"operator": "brep.curve.join", "input": {"curves": {"list": [{"ref": "lead.curve"}, {"ref": "helix.curve"}]}}},
++    "trailedHelix": {"operator": "brep.curve.join", "input": {"curves": {"list": [{"ref": "helix.curve"}, {"ref": "trail.curve"}]}}},
+     "farLine": {"operator": "brep.curve.line", "input": {"start": [5, 5, 5], "end": [6, 5, 5]}},
+     "plumbLine": {"operator": "brep.curve.line", "input": {"end": [0, 0, 2]}},
+     "floor": {"operator": "brep.surf.plane", "input": {}},
+@@ -120,6 +125,8 @@
+     {"name": "extend an elliptic arc along its ellipse", "operator": "brep.curve.extend", "input": {"curve": {"ref": "ellipseArc.result"}, "end": 2.4221120551369193}, "expect": [{"channel": "result", "length": 4.844224110273839, "onEllipse": [2, 1]}], "notices": []},
+     {"name": "extend an elliptic arc stops at the full ellipse", "operator": "brep.curve.extend", "input": {"curve": {"ref": "ellipseArc.result"}, "end": 100}, "expect": [{"channel": "result", "length": 9.688448220547676, "onEllipse": [2, 1]}], "notices": ["curve.extend.fullCircle"]},
+     {"name": "extend a helix along itself", "operator": "brep.curve.extend", "input": {"curve": {"ref": "helix.curve"}, "end": 6.362265131567328}, "expect": [{"channel": "result", "length": 12.724530263134656}], "notices": []},
++    {"name": "extend the helix end of a wire", "operator": "brep.curve.extend", "input": {"curve": {"ref": "ledHelix.wire"}, "end": 6.362265131567328}, "expect": [{"channel": "result", "length": 13.724530263134656, "joints": 3}], "notices": []},
++    {"name": "extend the helix start of a wire", "operator": "brep.curve.extend", "input": {"curve": {"ref": "trailedHelix.wire"}, "start": 6.362265131567328}, "expect": [{"channel": "result", "length": 13.724530263134656, "joints": 3}], "notices": []},
+     {"name": "extend a spline keeping its curvature", "operator": "brep.curve.extend", "input": {"curve": {"ref": "bend.curve"}, "end": 0.5, "smooth": true}, "notices": ["curve.extend.curvature"]},
+     {"name": "join two legs given head to head", "operator": "brep.curve.join", "input": {"curves": {"list": [{"ref": "legOne.curve"}, {"ref": "legTwo.curve"}]}}, "expect": [{"channel": "wire", "length": 2}]},
+     {"name": "join orders curves given out of order", "operator": "brep.curve.join", "input": {"curves": {"list": [{"ref": "legOne.curve"}, {"ref": "legThree.curve"}, {"ref": "legTwo.curve"}]}}, "expect": [{"channel": "wire", "length": 3}], "notices": ["curve.join.reordered"]},

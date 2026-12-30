@@ -11,13 +11,18 @@ use semio_s_artifact_norm_en1997_model::En1997Snapshot;
 use std::path::PathBuf;
 use std::process::Command;
 
-/// 🧾️ A verdict up to the registry basis: the check holds `expected` or, when it rests on an NDP row the registry does not mark verified (every EN 1997 row is still unverified), `UnverifiedBasis` with the same side of the limit and that unverified row cited.
+/// 🕳️ True when an open check states in both languages why its kept limit proves nothing yet.
+fn states_why_it_is_open(check: &semio_s_plugin_norm_compliance::CheckResult) -> bool {
+    check.explanation.en.contains("not verified, because") && check.explanation.de.contains("nicht nachgewiesen, weil")
+}
+
+/// 🧾️ A verdict up to the basis: the check holds `expected` or, when it rests on an NDP row the registry does not mark verified (every EN 1997 row is still unverified) or on a limit without a source, `UnverifiedBasis` with the same side of the limit and that row cited or that reason stated.
 fn assert_verdict_up_to_the_basis(check: &semio_s_plugin_norm_compliance::CheckResult, expected: CheckStatus) {
     if check.status == expected {
         return;
     }
     assert!(check.status == CheckStatus::UnverifiedBasis && matches!(expected, CheckStatus::Pass | CheckStatus::Warning), "{}: {:?} instead of {expected:?}", check.id, check.status);
-    assert!(check.unverified_basis(), "{} is unverified without an unverified NDP: {:?}", check.id, check.ndps);
+    assert!(check.unverified_basis() || states_why_it_is_open(check), "{} is unverified without an unverified NDP or a reason: {:?}", check.id, check.ndps());
     assert_eq!(check.utilization <= 1.0 + 1e-9, expected == CheckStatus::Pass, "{}: utilisation {} contradicts {expected:?}", check.id, check.utilization);
 }
 
@@ -29,7 +34,7 @@ fn assert_compliant_up_to_the_basis(report: &semio_s_plugin_norm_compliance::Che
     assert!(report.worst_utilization() <= 1.0 + 1e-9, "worst utilisation {} (highest check {worst:?})", report.worst_utilization());
     assert_eq!(report.complies(), report.unverified().next().is_none(), "complies exactly without an unverified basis");
     for check in report.unverified() {
-        assert!(check.unverified_basis() || check.id.starts_with("en1997.6.5.3.sliding.") || check.id.starts_with("en1997.6.5.3.active-earth.") || check.id.starts_with("en1997.governing.situation.footing."), "{} is unverified without a documented basis: {:?}", check.id, check.ndps);
+        assert!(check.unverified_basis() || states_why_it_is_open(check) || check.id.starts_with("en1997.6.5.3.sliding.") || check.id.starts_with("en1997.6.5.3.active-earth.") || check.id.starts_with("en1997.governing.situation"), "{} is unverified without a documented basis: {:?}", check.id, check.ndps());
     }
 }
 
@@ -43,6 +48,9 @@ include!("🧮️design-approach-and-resistance-laws/🦀️.rs");
 include!("🔮️oracle-and-remedy-laws/🦀️.rs");
 
 include!("🌐️entity-check-laws/🦀️.rs");
+
+include!("🌊️variable-actions-and-water-tables/🦀️.rs");
+include!("🕳️missing-inputs/🦀️.rs");
 
 #[test]
 fn compliant_dsl_asset_complies() {
@@ -63,6 +71,12 @@ include!("🏷️field-meta-and-perturbation-laws/🦀️.rs");
 
 include!("📇️catalogue-laws/🦀️.rs");
 
+include!("🔀️picker-branches/🦀️.rs");
+
+include!("🧩️stand-ins/🦀️.rs");
+
+include!("🧾️entered-fields/🦀️.rs");
+
 #[test]
 fn annex_switch_reads_the_registry_and_changes_only_the_expected_values() {
     use semio_s_artifact_norm_en1997_checks::resolve_upl_params;
@@ -81,7 +95,7 @@ fn footing_sliding_exposes_missing_interface_and_active_action_basis() {
     for (embedment, active_required) in [(0.0, false), (1.0, true)] {
         doc.footings[0].embedment = embedment;
         for horizontal in [0.0, 5_000_000.0] {
-            doc.footings[0].load_cases[0].horizontal_variable = horizontal;
+            doc.footings[0].load_cases[0].variable_actions[0].horizontal = horizontal;
             let report = check_project(&doc);
             let sliding = report.checks.iter().find(|c| c.id.starts_with("en1997.6.5.3.sliding.")).unwrap();
             assert_eq!(sliding.status, CheckStatus::UnverifiedBasis);

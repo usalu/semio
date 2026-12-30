@@ -11,6 +11,8 @@ use super::scene::*;
 pub const KWH: &str = "kWh";
 pub const U_UNIT: &str = "W/(m²·K)";
 const BAR: f64 = 0.4;
+/// 📏️ Most components one U-value diagram draws; a longer list shows the component itself and those with the highest U-values, and the title above the picture says so.
+pub const ELEMENT_POINTS_MAX: usize = 64;
 const ENERGY_CHECK: &str = "din18599.2.heating-demand";
 const PRIMARY_CHECK: &str = "din18599.geg.qp";
 const RENEWABLE_CHECK: &str = "din18599.geg.renewable-electricity";
@@ -26,7 +28,7 @@ fn line(id: &str, en: &str, de: &str, points: &[Xy], tone: Tone, dash: Dash) -> 
 }
 
 fn tone_of(report: &CheckReport, id: &str) -> Tone {
-    check_with(report, id).map_or(Tone::Neutral, |c| utilisation_tone(c.utilization))
+    check_with(report, id).map_or(Tone::Neutral, |c| verdict_tone(c.status, c.utilization))
 }
 
 fn marker(id: &str, at: Vec2, report: &CheckReport, check: &str, label: LocalizedCopy) -> Marker {
@@ -184,6 +186,18 @@ fn renewable_electricity(balance: &BalanceDerived, report: &CheckReport) -> Diag
     }
 }
 
+/// ✂️ The components of `same` that the diagram of `element` draws, in document order: all of them, or `element` and the highest U-values up to [`ELEMENT_POINTS_MAX`].
+fn drawn_elements<'a>(same: &[&'a EnvelopeElement], element: &EnvelopeElement) -> Vec<&'a EnvelopeElement> {
+    if same.len() <= ELEMENT_POINTS_MAX {
+        return same.to_vec();
+    }
+    let mut order: Vec<usize> = (0..same.len()).collect();
+    order.select_nth_unstable_by(ELEMENT_POINTS_MAX, |&a, &b| (same[b].id == element.id).cmp(&(same[a].id == element.id)).then(same[b].u_value_w_m2k.total_cmp(&same[a].u_value_w_m2k)).then(a.cmp(&b)));
+    order.truncate(ELEMENT_POINTS_MAX);
+    order.sort_unstable();
+    order.into_iter().map(|index| same[index]).collect()
+}
+
 fn element_u(document: &Din18599Snapshot, report: &CheckReport, element: &EnvelopeElement, groups: &[Annex3EnvelopeGroup<'_>]) -> Diagram2d {
     let (same, reference, check, description, limit_label) = match document.building_category {
         BuildingCategory::Residential => {
@@ -193,7 +207,7 @@ fn element_u(document: &Din18599Snapshot, report: &CheckReport, element: &Envelo
                 .collect();
             let description = loc(
                 &format!("U-values of envelope elements sharing the Annex 1 reference of {reference:.2} W/(m²·K)."),
-                &format!("U-Werte von Hüllbauteilen mit demselben Referenzwert von {reference:.2} W/(m²·K) nach Anlage 1."),
+                &format!("U-Werte von Hüllbauteilen mit demselben Referenzwert von {} W/(m²·K) nach Anlage 1.", semio_s_plugin_norm_compliance::german_number(format_args!("{reference:.2}"))),
             );
             (same, Some(reference), HT_CHECK.to_string(), description, loc("GEG reference U", "GEG-Referenz-U"))
         }
@@ -212,14 +226,17 @@ fn element_u(document: &Din18599Snapshot, report: &CheckReport, element: &Envelo
     };
     let max_area = same.iter().map(|e| e.area_m2).fold(1.0, f64::max) * 1.15;
     let max_u = same.iter().map(|e| e.u_value_w_m2k).fold(reference.unwrap_or(1.0), f64::max) * 1.25;
-    let points = same.iter().map(|e| ScatterPoint {
+    let drawn = drawn_elements(&same, element);
+    let (shown, total) = (drawn.len(), same.len());
+    let (title_en, title_de) = if shown < total { (format!(" ({shown} of {total} components shown)"), format!(" ({shown} von {total} Bauteilen gezeigt)")) } else { Default::default() };
+    let points = drawn.iter().map(|e| ScatterPoint {
         at: p(e.area_m2, e.u_value_w_m2k),
         tone: if e.id == element.id { Tone::Warning } else { Tone::Neutral },
         label: Some(loc(&e.label_en, &e.label_de)),
     }).collect();
     let mut mark = marker("element-u", p(element.area_m2, element.u_value_w_m2k), report, &check, loc(
         &format!("Entered U = {:.2} W/(m²·K)", element.u_value_w_m2k),
-        &format!("Erfasster U-Wert = {:.2} W/(m²·K)", element.u_value_w_m2k),
+        &format!("Erfasster U-Wert = {} W/(m²·K)", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", element.u_value_w_m2k))),
     ));
     mark.binding = Some(FieldBinding { path: format!("elements[id={}].uValueWM2k", element.id), map: Affine::IDENTITY, unit: U_UNIT.into(), quantise: None });
     let mut series = vec![Series::Scatter { id: "elements".into(), label: loc("Envelope elements", "Hüllbauteile"), points }];
@@ -228,7 +245,7 @@ fn element_u(document: &Din18599Snapshot, report: &CheckReport, element: &Envelo
     }
     Diagram2d {
         id: format!("element-u:{}", element.id),
-        title: loc(&format!("U-value – {}", element.label_en), &format!("U-Wert – {}", element.label_de)),
+        title: loc(&format!("U-value – {}{title_en}", element.label_en), &format!("U-Wert – {}{title_de}", element.label_de)),
         description,
         axes: vec![axis("Area", "Fläche", QuantityKind::Area, "m²", AxisScale::Linear, Some((0.0, max_area))), axis("U-value", "U-Wert", QuantityKind::HeatTransferCoefficient, U_UNIT, AxisScale::Linear, Some((0.0, max_u)))],
         series,
@@ -236,7 +253,7 @@ fn element_u(document: &Din18599Snapshot, report: &CheckReport, element: &Envelo
         annotations: Vec::new(),
         focus: Some(entity_ref(EntityKind::Solid, &element.id, "elements")),
         legend: true,
-        table_twin: DataTable { columns: vec![column("Area", "Fläche", "m²", same.iter().map(|e| e.area_m2).collect()), column("U-value", "U-Wert", U_UNIT, same.iter().map(|e| e.u_value_w_m2k).collect())] },
+        table_twin: DataTable { columns: vec![column("Area", "Fläche", "m²", drawn.iter().map(|e| e.area_m2).collect()), column("U-value", "U-Wert", U_UNIT, drawn.iter().map(|e| e.u_value_w_m2k).collect())] },
     }
 }
 
@@ -252,5 +269,13 @@ pub fn diagrams(document: &Din18599Snapshot, report: &CheckReport, focus: Option
     }
     let groups = if document.building_category == BuildingCategory::NonResidential { annex3_envelope_groups(document).0 } else { Vec::new() };
     out.extend(document.elements.iter().filter(|e| e.adjacency != Adjacency::Heated && wanted(&e.id)).map(|e| element_u(document, report, e, &groups)));
-    out
+    out.retain(is_drawable);
+    super::scene::projection_kit::with_rated_markers(out, report)
+}
+
+/// 🔢️ Whether every number of the diagram is finite: a refused document can overflow the balance, and its failing input rows name the field.
+fn is_drawable(diagram: &Diagram2d) -> bool {
+    diagram.axes.iter().filter_map(|axis| axis.domain.as_ref()).all(|domain| domain.min.is_finite() && domain.max.is_finite())
+        && diagram.markers.iter().all(|marker| marker.at.x.is_finite() && marker.at.y.is_finite())
+        && diagram.table_twin.columns.iter().flat_map(|column| &column.values).all(|value| value.is_finite())
 }

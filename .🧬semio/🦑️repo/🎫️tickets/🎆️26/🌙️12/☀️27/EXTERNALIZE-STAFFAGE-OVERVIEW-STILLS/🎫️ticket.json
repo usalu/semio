@@ -1,0 +1,51 @@
+{
+  "title": "Externalize Staffage overview stills",
+  "emoji": "🖼️",
+  "status": "closed",
+  "description": "Optimize the Staffage overview by emitting same-origin external SVG still symbols and lightweight frieze metadata, with rendering and staging verification.",
+  "summary": "Externalized full and compact phone overview SVG sheets, retained lightweight inline span metadata and emitted recovery facade tags. Independent Chromium/WebKit rendering and XML structure checks passed; site typecheck is blocked by unrelated shared framework errors (g1-m03-470).",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 03:28:31",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Optimize the Staffage overview by emitting same-origin external SVG still symbols and lightweight frieze metadata, with rendering and staging verification."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 03:44:03",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Externalized full and compact phone overview SVG sheets, retained lightweight inline span metadata and emitted recovery facade tags. Independent Chromium/WebKit rendering and XML structure checks passed; site typecheck is blocked by unrelated shared framework errors (g1-m03-470).",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🌐️site/🏗️builder/🌐️vite/🖼️stills/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🌐️site/🏗️builder/🌐️vite/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🌐️site/🧪️tests/🖼️overview-stills/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🌐️site/🧪️tests/🖼️overview-stills/🥒️.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/EXTERNALIZE-STAFFAGE-OVERVIEW-STILLS/🔎️verify-stills.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/EXTERNALIZE-STAFFAGE-OVERVIEW-STILLS/🧪️vitest.config.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/EXTERNALIZE-STAFFAGE-OVERVIEW-STILLS/📋️findings.md"
+        }
+      ]
+    }
+  ]
+}

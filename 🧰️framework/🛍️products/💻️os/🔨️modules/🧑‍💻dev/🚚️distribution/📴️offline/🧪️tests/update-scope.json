@@ -1,0 +1,14 @@
+{
+  "base": "https://example.test/draw/",
+  "clients": [
+    { "url": "https://example.test/draw/", "ready": true },
+    { "url": "https://example.test/draw/editor?zoom=2", "ready": true },
+    { "url": "https://example.test/draw-examples/", "ready": false },
+    { "url": "https://example.test/", "ready": false }
+  ],
+  "requests": 2,
+  "prepare": [
+    "https://example.test/draw/",
+    "https://example.test/draw/editor?zoom=2"
+  ]
+}

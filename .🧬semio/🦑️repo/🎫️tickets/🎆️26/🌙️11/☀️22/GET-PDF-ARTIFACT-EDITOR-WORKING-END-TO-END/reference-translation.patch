@@ -1,0 +1,1529 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧷️increment.rs	2026-12-23 21:40:50
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧷️increment.rs	2026-12-23 21:41:56
+@@ -4,7 +4,7 @@
+ use semio_framework_value::{ByteReadSource, RetireOwned};
+ use crate::standards::v1_7::subsets::base::{
+     io::{export::{referenced, CatalogLane, Moved, Reading, graft::Graft, INHERITED_PAGE_KEYS}, import::original_custody::{self, GraphDigest, RetainedOriginal}},
+-    modules::{content::content_references, fonts::embedding::{embedded_characters, is_staged_subset}, lexer::dict_get, lift::{Category, ResourceClaims}, lower::{lower_info, lower_resources_standalone, LowerOptions}},
++    modules::{content::content_references, fonts::embedding::{embedded_characters, is_staged_subset}, lexer::dict_get, lift::{Category, ResourceClaims}, lower::{lower_info, lower_resources_standalone, settled, unminted, LowerOptions}},
+     schema::{graph_source::ObjectSource, snapshot::{ObjRef, PdfAnnotationKind, PdfDictEntry, PdfFormField, PdfIndirectObject, PdfObject, PdfSnapshot}},
+ };
+ use semio_s_artifact_stdio_pdf_native_save_graph::{classic_graph_quote::GraphLoan, graph::object_capacity};
+@@ -423,8 +423,9 @@
+                 let target = reading.ids.iter().find(|((category, _), id)| *category == Category::Font && **id == font.id).map(|((_, target), _)| *target).ok_or(Compact::Resources)?;
+                 let id = font.id.clone();
+                 let restated = PdfSnapshot { objects: staged.clone(), fonts: vec![font], ..Default::default() };
+-                let (mut objects, refs) = lower_resources_standalone(&restated, std::iter::empty(), self.next, LowerOptions::default()).map_err(|_| Compact::Resources)?;
+-                let lowered = *refs.get(&(Category::Font, id.clone())).ok_or(Compact::Resources)?;
++                let (objects, refs) = lower_resources_standalone(&restated, std::iter::empty(), self.next, LowerOptions::default()).map_err(|_| Compact::Resources)?;
++                let lowered = unminted(*refs.get(&(Category::Font, id.clone())).ok_or(Compact::Resources)?);
++                let mut objects: Vec<PdfIndirectObject> = objects.into_iter().map(settled).collect();
+                 self.next = objects.iter().map(|object| object.id.num).max().unwrap_or(self.next).checked_add(1).ok_or(Compact::Extent)?;
+                 let at = objects.iter().position(|object| object.id == lowered).ok_or(Compact::Resources)?;
+                 let mut dictionary = objects.remove(at);
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/✍️authoring/🦀️.rs	2026-12-23 21:40:50
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/✍️authoring/🦀️.rs	2026-12-23 21:43:07
+@@ -3,10 +3,10 @@
+ use semio_framework_io_base64::{base64_standard_decode_controlled, base64_standard_encode_controlled, Base64Control};
+ use semio_plugin::Fault;
+ use semio_s_artifact_stdio_pdf_editor_document::{cancelled, fault, free_entry_key, none_if_empty, page_of, refuse, resolve_page, PdfFault};
+-use semio_s_artifact_stdio_pdf_io_export::standards::v1_7::subsets::base::io::{export::{encode_pdf, encode_pdf_with, EncodeOptions}, import::{decode_natural_pdf, decode_pdf}, mutation_bridge::apply_pdf_mutation};
+-use semio_s_artifact_stdio_pdf_mut_family_8::standards::v1_7::subsets::base::schema::mutations::{InsertAnnotation, InsertPage, PdfMutation, MovePage, RemovePage, SetPageRotation, RemoveCatalogEntry, RemoveTrailerEntry, SetCatalogEntry, SetInfo, SetTrailerEntry, SetViewerPreferences, RemoveNamedDestination, ReplacePage, SetNamedDestination, SetOpenAction, SetOutlines, SetPageLabels, SetAcroForm, SetAnnotation, SetColorSpace, SetExtGState, SetFont, SetForm, SetImage, SetPattern, SetProperties, SetShading, SetEmbeddedFile, SetOptionalContent};
++use semio_s_artifact_stdio_pdf_io_export::standards::v1_7::subsets::base::io::{export::{encode_pdf, encode_pdf_forgetting, missing_numbers, Carry, EncodeOptions, Translation}, import::{decode_natural_pdf, decode_pdf}, mutation_bridge::apply_pdf_mutation};
++use semio_s_artifact_stdio_pdf_mut_family_8::standards::v1_7::subsets::base::schema::mutations::{InsertAnnotation, InsertObject, InsertPage, PdfMutation, MovePage, RemovePage, SetPageRotation, RemoveCatalogEntry, RemoveTrailerEntry, SetCatalogEntry, SetInfo, SetTrailerEntry, SetViewerPreferences, RemoveNamedDestination, ReplacePage, SetNamedDestination, SetOpenAction, SetOutlines, SetPageLabels, SetAcroForm, SetAnnotation, SetColorSpace, SetExtGState, SetFont, SetForm, SetImage, SetPattern, SetProperties, SetShading, SetEmbeddedFile, SetOptionalContent};
+ use semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schema::snapshot::{
+-    PdfAcroForm, PdfAction, PdfActionKind, PdfAnnotation, PdfAnnotationKind, PdfAppearance, PdfAppearanceEntry, PdfAppearanceState, PdfBorderStyle, PdfDestination, PdfDestinationFit, PdfExtGState, PdfFont, PdfFontKind, PdfFormField, PdfFormFieldKind, PdfDictEntry, PdfFormXObject, PdfMarkupAnnotation, PdfNamedDestination, PdfObject, PdfOp, PdfViewerPreferences, PdfOpenAction, PdfOutlineItem, PdfPage, PdfPageLabelRange, PdfPattern, PdfPatternKind, PdfPropertyList, PdfRect, PdfSnapshot, PdfSoftMask, PdfTextString, PdfEmbeddedFile, PdfFileSpecification, PdfOptionalContentGroup, PdfPageLabelStyle,
++    PdfAcroForm, PdfAction, PdfActionKind, PdfAnnotation, PdfAnnotationKind, PdfAppearance, PdfAppearanceEntry, PdfAppearanceState, PdfBorderStyle, PdfDestination, PdfDestinationFit, PdfExtGState, PdfColorSpace, PdfFont, PdfFontKind, PdfInfo, PdfFormField, PdfFormFieldKind, PdfDictEntry, PdfFormXObject, PdfMarkupAnnotation, PdfNamedDestination, PdfObject, PdfOp, PdfViewerPreferences, PdfOpenAction, PdfOutlineItem, PdfPage, PdfPageLabelRange, PdfPattern, PdfPatternKind, PdfPropertyList, PdfRect, PdfSnapshot, PdfSoftMask, PdfTextString, PdfEmbeddedFile, PdfFileSpecification, PdfOptionalContentGroup, PdfPageLabelStyle,
+ };
+ use serde_json::json;
+ use std::collections::HashSet;
+@@ -15,7 +15,7 @@
+ //#region ✍️Authoring
+ #[path = "🧳️carry/🦀️.rs"]
+ mod carry;
+-use self::carry::{carried, carried_entry, carried_group, Placement};
++use self::carry::{carried, carried_entry, carried_group, field_references, page_references, resource_references, Placement};
+ 
+ pub const MAX_SOURCE_BYTES: u32 = 16 * 1024 * 1024;
+ pub const OPERATION_DEADLINE: Duration = Duration::from_secs(20);
+@@ -93,7 +93,7 @@
+     staged.trailer.clear();
+     staged.admitted_stream_roles.clear();
+     staged.encryption = None;
+-    let bytes = encode_pdf_with(&staged, &EncodeOptions::export()).map_err(|error| refused(error.to_string()))?;
++    let bytes = encode_pdf_forgetting(&staged, &EncodeOptions::export()).map_err(|error| refused(error.to_string()))?;
+     let mut rewritten = decode_pdf(&bytes).map_err(|error| refused(error.to_string()))?;
+     rewritten.encryption = cleaned.encryption.clone();
+     Ok(rewritten)
+@@ -1400,12 +1400,32 @@
+     }
+ 
+     /// 🏁 Adds the pages, renumbered links and merged form fields and returns every planned mutation.
+-    pub fn finish(mut self, snapshot: &PdfSnapshot) -> Vec<PdfMutation> {
+-        let incoming = merged_form(snapshot, &self.source, &self.positions, self.start, self.picks.len(), self.replacing, &mut self.pages);
++    pub fn finish(self, snapshot: &PdfSnapshot) -> Vec<PdfMutation> {
++        self.assemble(snapshot, None)
++    }
++
++    /// 🔗️ [`Self::finish`], also bringing over the verbatim entries of `info`. Every reference the imported values hold addresses the source's retained graph, so the objects they name are inserted into the target's graph under free numbers; an import within one graph keeps its addresses.
++    fn assemble(mut self, snapshot: &PdfSnapshot, info: Option<&mut PdfInfo>) -> Vec<PdfMutation> {
++        let one_graph = !self.source.objects.is_empty() && self.source.objects == snapshot.objects;
++        let mut translation = (!one_graph).then(|| {
++            let free = snapshot.objects.iter().map(|object| object.id.num).max().unwrap_or(0) + 1;
++            let mut translation = Translation::new(&self.source, Carry::Renumbered(free));
++            translation.avoid(missing_numbers(snapshot.objects.iter(), &snapshot.trailer, free));
++            translation
++        });
++        let incoming = merged_form(snapshot, &self.source, &self.positions, self.start, self.picks.len(), self.replacing, &mut self.pages, translation.as_mut());
+         let (start, replacing, count) = (self.start, self.replacing, self.picks.len());
+         let placement = Placement { picks: &self.picks, positions: &self.positions, start, replacing, prefix: &self.prefix };
+-        let documents = carried(snapshot, &self.source, &placement, &mut self.pages);
++        let documents = carried(snapshot, &self.source, &placement, &mut self.pages, translation.as_mut());
+         let mut mutations = self.mutations;
++        if let Some(translation) = translation.as_mut() {
++            mutations.iter_mut().for_each(|mutation| resource_references(translation, mutation));
++            self.pages.iter_mut().for_each(|page| page_references(translation, page));
++            if let Some(info) = info {
++                translation.rewrite(&mut info.extra);
++            }
++            mutations.extend(translation.carried().into_iter().map(|object| PdfMutation::InsertObject(InsertObject { id: object.id, value: object.value, index: None, admitted_stream_roles: None })));
++        }
+         for (offset, page) in self.pages.into_iter().enumerate() {
+             mutations.push(if replacing { PdfMutation::ReplacePage(ReplacePage { index: start, page }) } else { PdfMutation::InsertPage(InsertPage { index: start + offset, page }) });
+         }
+@@ -1545,17 +1565,22 @@
+             plan.advance(units);
+             return Ok(None);
+         }
+-        self.pending = self.plan.take().map(|plan| plan.finish(&self.out)).unwrap_or_default().into();
++        let mut info = std::mem::take(&mut self.out.info);
++        self.pending = self.plan.take().map(|plan| plan.assemble(&self.out, Some(&mut info))).unwrap_or_default().into();
++        self.out.info = info;
+         self.assembling = true;
+         Ok(None)
+     }
+ }
+ 
+-fn merged_form(snapshot: &PdfSnapshot, source: &PdfSnapshot, positions: &[Option<u32>], start: usize, added: usize, replacing: bool, pages: &mut [PdfPage]) -> Option<PdfAcroForm> {
++fn merged_form(snapshot: &PdfSnapshot, source: &PdfSnapshot, positions: &[Option<u32>], start: usize, added: usize, replacing: bool, pages: &mut [PdfPage], translation: Option<&mut Translation<'_>>) -> Option<PdfAcroForm> {
+     let mut incoming: Vec<PdfFormField> = source.acro_form.as_ref().map(|form| form.fields.clone()).unwrap_or_default();
+     let map = |page: u32| positions.get(page as usize).copied().flatten();
+     incoming.retain_mut(|field| field_widgets(field, &map));
+     retarget_field_actions(&mut incoming, &imported_local(&map, &source.named_destinations));
++    if let Some(translation) = translation {
++        field_references(translation, &mut incoming);
++    }
+     if incoming.is_empty() && snapshot.acro_form.is_none() {
+         return None;
+     }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/✍️authoring/🧳️carry/🦀️.rs	2026-12-23 21:40:50
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/✍️authoring/🧳️carry/🦀️.rs	2026-12-23 21:42:54
+@@ -3,6 +3,10 @@
+ 
+ use super::*;
+ 
++#[path = "🔗️references/🦀️.rs"]
++mod references;
++pub(super) use references::*;
++
+ //#region 🧳️Carry
+ /// 👁️ The imported name of the source's optional content group `group`; anything else keeps its name.
+ pub(super) fn carried_group(source: &PdfSnapshot, prefix: &str, group: &str) -> String {
+@@ -107,7 +111,7 @@
+ }
+ 
+ /// 🗂️ The source groups added to the target's optional content, each keeping its initial visibility.
+-fn optional_content(snapshot: &PdfSnapshot, source: &PdfSnapshot, placement: &Placement<'_>, pages: &mut [PdfPage]) -> Option<PdfMutation> {
++fn optional_content(snapshot: &PdfSnapshot, source: &PdfSnapshot, placement: &Placement<'_>, pages: &mut [PdfPage], translation: Option<&mut Translation<'_>>) -> Option<PdfMutation> {
+     let incoming = source.optional_content.as_ref().filter(|content| !content.groups.is_empty())?;
+     let used = pages.iter().any(|page| page.content.iter().any(|op| matches!(op, PdfOp::BeginMarkedContentWithProperties { tag, .. } if tag == "OC")) || page.annotations.iter().any(|annotation| annotation.optional_content.is_some()) || page.content.iter().any(|op| matches!(op, PdfOp::PaintXObject { .. })));
+     if !used {
+@@ -118,7 +122,11 @@
+         annotation.optional_content = annotation.optional_content.as_deref().map(renamed);
+     }
+     let mut content = snapshot.optional_content.clone().unwrap_or_default();
+-    content.groups.extend(incoming.groups.iter().map(|group| PdfOptionalContentGroup { id: renamed(&group.id), ..group.clone() }));
++    let mut groups: Vec<PdfOptionalContentGroup> = incoming.groups.iter().map(|group| PdfOptionalContentGroup { id: renamed(&group.id), ..group.clone() }).collect();
++    if let Some(translation) = translation {
++        groups.iter_mut().for_each(|group| translation.rewrite(&mut group.usage));
++    }
++    content.groups.extend(groups);
+     content.on.extend(incoming.on.iter().map(|id| renamed(id)));
+     content.off.extend(incoming.groups.iter().filter(|group| incoming.off.contains(&group.id) || incoming.base_state_off && !incoming.on.contains(&group.id)).map(|group| renamed(&group.id)));
+     content.order.extend(incoming.order.iter().cloned().map(|mut item| {
+@@ -129,9 +137,9 @@
+ }
+ 
+ /// 🧳️ Every document-level change an import of pages needs; `pages` are the imported pages, renamed where an attachment or group moved.
+-pub(super) fn carried(snapshot: &PdfSnapshot, source: &PdfSnapshot, placement: &Placement<'_>, pages: &mut [PdfPage]) -> Vec<PdfMutation> {
++pub(super) fn carried(snapshot: &PdfSnapshot, source: &PdfSnapshot, placement: &Placement<'_>, pages: &mut [PdfPage], mut translation: Option<&mut Translation<'_>>) -> Vec<PdfMutation> {
+     let mut mutations = attachments(snapshot, source, placement, pages);
+-    mutations.extend(optional_content(snapshot, source, placement, pages));
++    mutations.extend(optional_content(snapshot, source, placement, pages, translation.as_deref_mut()));
+     let mut taken: HashSet<String> = snapshot.named_destinations.iter().map(|named| named.name.clone()).collect();
+     for named in &source.named_destinations {
+         let Some(destination) = placement.placed(source, &named.destination) else { continue };
+@@ -139,7 +147,10 @@
+         taken.insert(name.clone());
+         mutations.push(PdfMutation::SetNamedDestination(SetNamedDestination { destination: PdfNamedDestination { name, destination }, index: None }));
+     }
+-    let incoming = placement.outlines(source, &source.outlines);
++    let mut incoming = placement.outlines(source, &source.outlines);
++    if let Some(translation) = translation {
++        outline_references(translation, &mut incoming);
++    }
+     if !incoming.is_empty() {
+         let mut outlines = snapshot.outlines.clone();
+         if !placement.replacing {
+--- /dev/null	2026-12-23 22:05:52
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/✍️authoring/🧳️carry/🔗️references/🦀️.rs	2026-12-23 21:42:54
+@@ -0,0 +1,110 @@
++//! 🔗️ Where imported typed values keep references into their source's retained graph.
++
++use super::*;
++
++//#region 🔗️References
++fn color_references(translation: &mut Translation<'_>, color: &mut PdfColorSpace) {
++    match color {
++        PdfColorSpace::IccBased { alternate: child, .. } | PdfColorSpace::Pattern { base: child } => {
++            if let Some(child) = child {
++                color_references(translation, child);
++            }
++        }
++        PdfColorSpace::Indexed { base: child, .. } | PdfColorSpace::Separation { alternate: child, .. } => color_references(translation, child),
++        PdfColorSpace::DeviceN { alternate, attributes, .. } => {
++            color_references(translation, alternate);
++            if let Some(attributes) = attributes {
++                translation.rewrite(attributes);
++            }
++        }
++        _ => {}
++    }
++}
++
++fn action_references(translation: &mut Translation<'_>, action: &mut PdfAction) {
++    match &mut action.kind {
++        PdfActionKind::SetOptionalContentState { states: entries, .. } | PdfActionKind::Rendition { entries } | PdfActionKind::Transition { entries } | PdfActionKind::GoTo3dView { entries } | PdfActionKind::Unknown { entries, .. } => translation.rewrite(entries),
++        _ => {}
++    }
++    action.next.iter_mut().for_each(|next| action_references(translation, next));
++}
++
++fn annotation_references(translation: &mut Translation<'_>, annotation: &mut PdfAnnotation) {
++    translation.rewrite(&mut annotation.extra);
++    match &mut annotation.kind {
++        PdfAnnotationKind::Link { action, .. } => action.iter_mut().for_each(|action| action_references(translation, action)),
++        PdfAnnotationKind::Widget { characteristics, action, additional_actions, .. } | PdfAnnotationKind::Screen { characteristics, action, additional_actions, .. } => {
++            translation.rewrite(characteristics);
++            translation.rewrite(additional_actions);
++            action.iter_mut().for_each(|action| action_references(translation, action));
++        }
++        PdfAnnotationKind::Sound { sound: entries, .. } | PdfAnnotationKind::PrinterMark { colorants: entries, .. } | PdfAnnotationKind::TrapNet { entries } | PdfAnnotationKind::ThreeD { entries } | PdfAnnotationKind::Unknown { entries, .. } => translation.rewrite(entries),
++        PdfAnnotationKind::Movie { movie, activation, .. } => {
++            translation.rewrite(movie);
++            activation.iter_mut().for_each(|entries| translation.rewrite(entries));
++        }
++        PdfAnnotationKind::Watermark { fixed_print } => fixed_print.iter_mut().for_each(|entries| translation.rewrite(entries)),
++        _ => {}
++    }
++}
++
++pub(crate) fn page_references(translation: &mut Translation<'_>, page: &mut PdfPage) {
++    translation.rewrite(&mut page.extra);
++    translation.rewrite(&mut page.additional_actions);
++    page.transition.iter_mut().for_each(|entries| translation.rewrite(entries));
++    page.group.iter_mut().flat_map(|group| group.color_space.iter_mut()).for_each(|color| color_references(translation, color));
++    page.annotations.iter_mut().for_each(|annotation| annotation_references(translation, annotation));
++}
++
++pub(crate) fn outline_references(translation: &mut Translation<'_>, items: &mut [PdfOutlineItem]) {
++    for item in items {
++        translation.rewrite(&mut item.extra);
++        item.action.iter_mut().for_each(|action| action_references(translation, action));
++        outline_references(translation, &mut item.children);
++    }
++}
++
++pub(crate) fn field_references(translation: &mut Translation<'_>, fields: &mut [PdfFormField]) {
++    for field in fields {
++        translation.rewrite(&mut field.extra);
++        translation.rewrite(&mut field.additional_actions);
++        if let PdfFormFieldKind::Signature { value: Some(value) } = &mut field.kind {
++            translation.rewrite(value);
++        }
++        field_references(translation, &mut field.children);
++    }
++}
++
++/// 🧩️ The resource a planned mutation brings.
++pub(crate) fn resource_references(translation: &mut Translation<'_>, mutation: &mut PdfMutation) {
++    match mutation {
++        PdfMutation::SetFont(SetFont { font, .. }) => {
++            translation.rewrite(&mut font.extra);
++            match &mut font.kind {
++                PdfFontKind::Type1 { descriptor, .. } | PdfFontKind::TrueType { descriptor, .. } | PdfFontKind::Type3 { descriptor, .. } => descriptor.iter_mut().for_each(|descriptor| translation.rewrite(&mut descriptor.extra)),
++                PdfFontKind::Type0 { descendant, .. } => {
++                    translation.rewrite(&mut descendant.extra);
++                    translation.rewrite(&mut descendant.descriptor.extra);
++                }
++            }
++        }
++        PdfMutation::SetImage(SetImage { image, .. }) => {
++            translation.rewrite(&mut image.extra);
++            image.color_space.iter_mut().for_each(|color| color_references(translation, color));
++        }
++        PdfMutation::SetForm(SetForm { form, .. }) => {
++            translation.rewrite(&mut form.extra);
++            form.group.iter_mut().flat_map(|group| group.color_space.iter_mut()).for_each(|color| color_references(translation, color));
++        }
++        PdfMutation::SetExtGState(SetExtGState { state, .. }) => translation.rewrite(&mut state.extra),
++        PdfMutation::SetShading(SetShading { shading, .. }) => {
++            translation.rewrite(&mut shading.extra);
++            color_references(translation, &mut shading.color_space);
++        }
++        PdfMutation::SetPattern(SetPattern { pattern, .. }) => translation.rewrite(&mut pattern.extra),
++        PdfMutation::SetColorSpace(SetColorSpace { color_space, .. }) => color_references(translation, &mut color_space.color_space),
++        PdfMutation::SetProperties(SetProperties { properties, .. }) => translation.rewrite(&mut properties.entries),
++        _ => {}
++    }
++}
++//#endregion 🔗️References
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/✍️authoring/🦀️.rs	2026-12-23 21:40:50
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/✍️authoring/🦀️.rs	2026-12-23 21:46:47
+@@ -637,4 +637,45 @@
+         assert!(!required(action, arg), "{action}.{arg}");
+     }
+     assert!(required("set-graphics-state", "x") && required("set-graphics-state", "y") && required("set-annotation", "width"));
++}
++
++/// 🔗️ The probes of the writer's reference fixture that travel with an imported page, on the page at `index` under the font name `font`.
++fn imported_references(bytes: &[u8], index: usize, font: &str) {
++    let paths: Vec<String> = ["PieceInfo/App/Private", "VendorShared", "VendorGone", "VendorLate", "Annots/0/VendorNote", "Annots/0/VendorGone"].iter().map(|path| format!("Root/Pages/Kids/{index}/{path}")).chain(["VendorFont", "FontDescriptor/VendorDescriptor"].iter().map(|path| format!("Root/Pages/Kids/{index}/Resources/Font/{font}/{path}"))).collect();
++    let marks = ["(piece)", "(shared)", "null", "null", "(note)", "null", "(font)", "(descriptor)"];
++    for ((path, mark), (_, spelled)) in paths.iter().zip(marks).zip(oracle::reference_targets(bytes, &paths).unwrap()) {
++        assert!(spelled.contains(mark), "{path} is {spelled}");
++    }
+ }
++
++#[test]
++fn imported_pages_bring_the_objects_their_verbatim_entries_name() {
++    let fixture: Value = serde_json::from_str(include_str!("../../../../../🚪️io/📤️export/🧪️tests/🔗️references/🔣️.json")).unwrap();
++    let source = referenced_document(&fixture);
++    let decoded = decode_pdf(&source).unwrap();
++    imported_references(&extract_pdf(&decoded, &[0]).unwrap(), 0, "F1");
++    let mut snapshot = destination_document();
++    run(&mut snapshot, "merge-document", vec![("page", number(2.0)), ("payload", text(&format!("data:application/pdf;base64,{}", base64_standard_encode(source.clone())))), ("extra", text("1"))]).unwrap();
++    imported_references(&encode_pdf(&snapshot).unwrap(), 1, "m1_F1");
++    let mut retained = decode_pdf(&encode_pdf(&destination_document()).unwrap()).unwrap();
++    run(&mut retained, "merge-document", vec![("page", number(2.0)), ("payload", text(&format!("data:application/pdf;base64,{}", base64_standard_encode(source.clone())))), ("extra", text("1"))]).unwrap();
++    imported_references(&encode_pdf(&retained).unwrap(), 1, "m1_F1");
++}
++
++fn referenced_document(fixture: &Value) -> Vec<u8> {
++    let size = fixture["size"].as_u64().unwrap() as usize;
++    let mut bytes = b"%PDF-1.7\n".to_vec();
++    let mut rows = vec!["0000000000 00001 f \n".to_string(); size];
++    rows[0] = "0000000000 65535 f \n".into();
++    for object in fixture["objects"].as_array().unwrap() {
++        let (number, generation, body) = (object["number"].as_u64().unwrap(), object["generation"].as_u64().unwrap(), object["body"].as_str().unwrap());
++        rows[number as usize] = format!("{:010} {generation:05} n \n", bytes.len());
++        match object["stream"].as_str() {
++            Some(data) => bytes.extend(format!("{number} {generation} obj\n{} /Length {} >>\nstream\n{data}\nendstream\nendobj\n", body.trim_end_matches(">>"), data.len()).into_bytes()),
++            None => bytes.extend(format!("{number} {generation} obj\n{body}\nendobj\n").into_bytes()),
++        }
++    }
++    let xref = bytes.len();
++    bytes.extend(format!("xref\n0 {size}\n{}trailer\n<< /Size {size} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n", rows.concat()).into_bytes());
++    bytes
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/⬆️lower/🦀️.rs	2026-12-23 21:40:50
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/⬆️lower/🦀️.rs	2026-12-23 21:41:56
+@@ -2,7 +2,9 @@
+ //! document collection becomes indirect objects; every page and form regenerates its
+ //! `/Resources` from the names its operators use; the catalog, info dictionary and trailer
+ //! entries are assembled last. Object numbers are allocated densely from `first_number`, so a
+-//! reconciling write can keep a retained graph's own numbers untouched.
++//! reconciling write can keep a retained graph's own numbers untouched. Every reference a pass
++//! creates is minted ([`MINTED`]); verbatim content keeps its retained addresses until a
++//! [`Translation`] joins both.
+ 
+ use crate::standards::v1_7::subsets::base::modules::colour::{entry, lower_colour_space, lower_ext_g_state, lower_function, lower_shading, push_opt, raw_stream, stream};
+ use crate::standards::v1_7::subsets::base::modules::content::{content_references, print_content, FontTable};
+@@ -15,6 +17,10 @@
+ use std::collections::{BTreeMap, BTreeSet, HashMap};
+ use crate::standards::v1_7::subsets::base::io::foreign_artifacts::{NativePdfArtifactResources,PdfArtifactResourcePort};
+ 
++#[path = "🧷️references/🦀️.rs"]
++mod references;
++pub use references::*;
++
+ #[path = "🎛️options-and-lowering/🦀️.rs"]
+ mod options_and_lowering;
+ pub use options_and_lowering::*;
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/⬆️lower/🎛️options-and-lowering/🦀️.rs	2026-12-23 21:40:50
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/⬆️lower/🎛️options-and-lowering/🦀️.rs	2026-12-23 21:41:56
+@@ -83,7 +83,7 @@
+     }
+ 
+     pub(crate) fn reserve(&mut self) -> ObjRef {
+-        let reference = ObjRef { num: self.next, gen: 0 };
++        let reference = ObjRef { num: self.next, gen: MINTED };
+         self.next += 1;
+         reference
+     }
+--- /dev/null	2026-12-23 22:05:52
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/⬆️lower/🧷️references/🦀️.rs	2026-12-23 21:51:17
+@@ -0,0 +1,215 @@
++//! 🔗️ The two address spaces a written document mixes, and the one step that joins them.
++//!
++//! A reference in verbatim typed content (`extra`, raw action entries, …) is an address in the
++//! retained graph `PdfSnapshot::objects`. A reference a lowering pass creates carries the
++//! generation [`MINTED`], which content never holds ([`PdfObject::admitted`] reads it as `null`
++//! wherever content enters), so the two are never mistaken for each other whatever their numbers are. [`Translation`] turns a lowered graph into
++//! a written one: every retained address becomes the object's written number, brings the object
++//! along, or becomes `null` — the meaning of a reference to a missing object.
++//! [ISO 32000-1 §7.3.10](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf)
++
++use crate::standards::v1_7::subsets::base::io::foreign_artifacts::png_source::referenced_source_object;
++use crate::standards::v1_7::subsets::base::modules::fonts::truetype::STAGED_SUBSET_KEY;
++use crate::standards::v1_7::subsets::base::modules::xref::WRITER_TRAILER_KEYS;
++use crate::standards::v1_7::subsets::base::schema::snapshot::*;
++use std::collections::{HashMap, HashSet, VecDeque};
++
++/// 🪙️ The generation of a reference a lowering pass created.
++pub const MINTED: u16 = ObjRef::UNUSABLE_GENERATION;
++
++/// 🧳️ What becomes of a retained object that written content names and no typed lane writes.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Carry {
++    /// 🔢️ Copied under the next free number, counting up from this one.
++    Renumbered(u32),
++    /// 📌️ Kept under its own number: every new object is numbered above the retained graph.
++    InPlace,
++    /// 🚫️ Left behind: the written file holds nothing the typed lanes do not state.
++    Never,
++}
++
++/// 🏁️ The written address of a reference: a minted one sheds its mark.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free) — see R9
++pub fn unminted(reference: ObjRef) -> ObjRef {
++    if reference.gen == MINTED { ObjRef { num: reference.num, gen: 0 } } else { reference }
++}
++
++/// 🔁️ `value` with every reference replaced by what `map` says, `null` where it says nothing.
++fn mapped(value: &PdfObject, map: &mut dyn FnMut(ObjRef) -> Option<ObjRef>) -> PdfObject {
++    match value {
++        PdfObject::Ref(reference) => map(*reference).map_or(PdfObject::Null, PdfObject::Ref),
++        PdfObject::Array(items) => PdfObject::Array(items.iter().map(|item| mapped(item, map)).collect()),
++        PdfObject::Dict(entries) => PdfObject::Dict(mapped_entries(entries, map)),
++        PdfObject::Stream { dict, data, filters } => PdfObject::Stream { dict: mapped_entries(dict, map), data: data.clone(), filters: filters.clone() },
++        other => other.clone(),
++    }
++}
++fn mapped_entries(entries: &[PdfDictEntry], map: &mut dyn FnMut(ObjRef) -> Option<ObjRef>) -> Vec<PdfDictEntry> {
++    entries.iter().map(|entry| PdfDictEntry { key: entry.key.clone(), value: mapped(&entry.value, map) }).collect()
++}
++
++/// 🚶️ Calls `visit` for every reference `value` holds.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free) — see R9
++pub fn each_reference(value: &PdfObject, visit: &mut dyn FnMut(ObjRef)) {
++    match value {
++        PdfObject::Ref(reference) => visit(*reference),
++        PdfObject::Array(items) => items.iter().for_each(|item| each_reference(item, visit)),
++        PdfObject::Dict(entries) | PdfObject::Stream { dict: entries, .. } => entries.iter().for_each(|entry| each_reference(&entry.value, visit)),
++        _ => {}
++    }
++}
++
++/// 🏁️ A lowered object whose retained addresses stay what they are, for a writer that keeps the retained graph's numbering.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free) — see R9
++pub fn settled(object: PdfIndirectObject) -> PdfIndirectObject {
++    PdfIndirectObject { id: unminted(object.id), value: mapped(&object.value, &mut |reference| Some(unminted(reference))) }
++}
++
++/// 🕳️ The numbers from `floor` up that `objects` and `trailer` name without holding an object: allocating one would bind those references to it.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free) — see R9
++pub fn missing_numbers<'a>(objects: impl Iterator<Item = &'a PdfIndirectObject> + Clone, trailer: &[PdfDictEntry], floor: u32) -> HashSet<u32> {
++    let mut missing = HashSet::new();
++    let mut visit = |reference: ObjRef| {
++        if reference.gen != MINTED && reference.num >= floor {
++            missing.insert(reference.num);
++        }
++    };
++    objects.clone().for_each(|object| each_reference(&object.value, &mut visit));
++    trailer.iter().for_each(|entry| each_reference(&entry.value, &mut visit));
++    objects.for_each(|object| {
++        missing.remove(&object.id.num);
++    });
++    missing
++}
++
++/// 🧾️ The trailer entries a written document states beyond the writer's own bookkeeping.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free) — see R9
++pub fn stated_trailer(trailer: &[PdfDictEntry]) -> Vec<PdfDictEntry> {
++    trailer.iter().filter(|entry| !matches!(entry.key.as_str(), "Root" | "Info" | "ID") && !WRITER_TRAILER_KEYS.contains(&entry.key.as_str())).cloned().collect()
++}
++
++/// 🔗️ One translation of lowered or imported content from the address space of `source` to the
++/// address space of the written document. Shared objects are written once and cycles close,
++/// because an address is bound before the object behind it is visited.
++pub struct Translation<'a> {
++    source: &'a PdfSnapshot,
++    index: Option<HashMap<ObjRef, usize>>,
++    moved: HashMap<ObjRef, Option<ObjRef>>,
++    pending: VecDeque<(usize, ObjRef)>,
++    taken: HashSet<u32>,
++    carry: Carry,
++}
++
++impl<'a> Translation<'a> {
++    pub fn new(source: &'a PdfSnapshot, carry: Carry) -> Self {
++        Self { source, index: None, moved: HashMap::new(), pending: VecDeque::new(), taken: HashSet::new(), carry }
++    }
++
++    /// ⏯️ Continues the bindings an earlier batch of the same document made.
++    pub fn resume(source: &'a PdfSnapshot, carry: Carry, moved: HashMap<ObjRef, Option<ObjRef>>) -> Self {
++        Self { moved, ..Self::new(source, carry) }
++    }
++
++    /// 🚧️ Numbers a renumbered copy must not take.
++    pub fn avoid(&mut self, taken: HashSet<u32>) {
++        self.taken = taken;
++    }
++
++    /// 📍️ Binds the retained object `old` to the address the typed lanes write it under, `None` when the document no longer has it.
++    pub fn know(&mut self, old: ObjRef, new: Option<ObjRef>) {
++        self.moved.insert(old, new.map(unminted));
++    }
++
++    /// 🔢️ The next free number of a renumbering translation.
++    pub fn next(&self) -> Option<u32> {
++        match self.carry {
++            Carry::Renumbered(next) => Some(next),
++            _ => None,
++        }
++    }
++
++    pub fn into_bindings(self) -> HashMap<ObjRef, Option<ObjRef>> {
++        self.moved
++    }
++
++    fn position(&mut self, reference: ObjRef) -> Option<usize> {
++        let source = self.source;
++        self.index.get_or_insert_with(|| source.objects.iter().enumerate().map(|(position, object)| (object.id, position)).collect()).get(&reference).copied()
++    }
++
++    /// 🔎️ Whether `value` names an object the retained graph holds.
++    pub fn names_retained(&mut self, value: &PdfObject) -> bool {
++        let mut retained = false;
++        each_reference(value, &mut |reference| retained |= reference.gen != MINTED && self.position(reference).is_some());
++        retained
++    }
++
++    /// 🧱️ Whether an object belongs to the structure or the staging of the retained document and never travels on its own.
++    fn stays(&self, value: &PdfObject) -> bool {
++        let structural = matches!(value.dict_get("Type").and_then(PdfObject::as_name), Some("Page" | "Pages" | "Catalog"));
++        let staged = matches!(value, PdfObject::Stream { dict, .. } if dict.iter().any(|entry| entry.key == STAGED_SUBSET_KEY));
++        structural || staged || referenced_source_object(value, &self.source.images)
++    }
++
++    /// 🎯️ The written address of one reference.
++    fn address(&mut self, reference: ObjRef) -> Option<ObjRef> {
++        if reference.gen == MINTED {
++            return Some(unminted(reference));
++        }
++        if let Some(known) = self.moved.get(&reference) {
++            return *known;
++        }
++        let position = self.position(reference)?;
++        let target = if self.stays(&self.source.objects[position].value) {
++            None
++        } else {
++            match &mut self.carry {
++                Carry::Renumbered(next) => {
++                    while self.taken.contains(next) {
++                        *next += 1;
++                    }
++                    let number = *next;
++                    *next += 1;
++                    Some(ObjRef { num: number, gen: 0 })
++                }
++                Carry::InPlace => Some(reference),
++                Carry::Never => None,
++            }
++        };
++        self.moved.insert(reference, target);
++        if let Some(target) = target {
++            self.pending.push_back((position, target));
++        }
++        target
++    }
++
++    pub fn value(&mut self, value: &PdfObject) -> PdfObject {
++        mapped(value, &mut |reference| self.address(reference))
++    }
++
++    pub fn entries(&mut self, entries: &[PdfDictEntry]) -> Vec<PdfDictEntry> {
++        mapped_entries(entries, &mut |reference| self.address(reference))
++    }
++
++    /// ✍️ Translates verbatim entries where they stand.
++    pub fn rewrite(&mut self, entries: &mut Vec<PdfDictEntry>) {
++        if !entries.is_empty() {
++            *entries = self.entries(entries);
++        }
++    }
++
++    pub fn object(&mut self, object: &PdfIndirectObject) -> PdfIndirectObject {
++        PdfIndirectObject { id: unminted(object.id), value: self.value(&object.value) }
++    }
++
++    /// 🧳️ Every retained object the translated content brought along, translated in turn.
++    pub fn carried(&mut self) -> Vec<PdfIndirectObject> {
++        let source = self.source;
++        let mut carried = Vec::new();
++        while let Some((position, id)) = self.pending.pop_front() {
++            let value = self.value(&source.objects[position].value);
++            carried.push(PdfIndirectObject { id, value });
++        }
++        carried
++    }
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/📝️writer/🦀️.rs	2026-12-23 21:50:52
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/📝️writer/🦀️.rs	2026-12-23 21:51:35
+@@ -10,7 +10,7 @@
+ use crate::standards::v1_7::subsets::base::modules::xref::WRITER_TRAILER_KEYS;
+ use crate::standards::v1_7::subsets::base::schema::snapshot::{ObjRef, PdfDictEntry, PdfEncryption, PdfIndirectObject, PdfObject, PdfStreamFilter};
+ use std::collections::BTreeMap;
+-use crate::standards::v1_7::subsets::base::io::error::PResult;
++use crate::standards::v1_7::subsets::base::io::error::{PResult, PdfEngineError};
+ 
+ #[path = "🌊️dct-object.rs"]
+ pub mod dct_object;
+@@ -78,6 +78,9 @@
+     /// bytes to append. With object streams enabled, non-stream objects are held back and
+     /// packed at `finish`.
+     pub fn object(&mut self, object: &PdfIndirectObject) -> PResult<Vec<u8>> {
++        if object.id.gen == ObjRef::UNUSABLE_GENERATION {
++            return Err(PdfEngineError::Malformed("an indirect object carries the unusable generation".into()));
++        }
+         self.max_number = self.max_number.max(object.id.num);
+         let mut value = materialize_streams(&object.value);
+         if self.xref_stream && !matches!(value, PdfObject::Stream { .. }) && object.id.gen == 0 {
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔗️xref/🦀️.rs	2026-12-23 21:40:50
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔗️xref/🦀️.rs	2026-12-23 21:51:17
+@@ -140,7 +140,7 @@
+         let Ok(object) = frame_indirect_with_length(data, offset, &mut |_| None) else { continue };
+         let resume = object.stream.filter(|span| span.resume > span.end).map_or(object.value_end, |span| span.resume);
+         scanner.resume_after(data, resume);
+-        if entries.is_free(id.num) { continue; }
++        if id.gen == ObjRef::UNUSABLE_GENERATION || entries.is_free(id.num) { continue; }
+         entries.insert_row(XrefRow { number: id.num, entry: Some(XrefEntry::Normal { offset, gen: id.gen }) }, true).ok()?;
+         match object.value.dict_get("Type").and_then(PdfObject::as_name) {
+             Some("Catalog") if needs_root => catalog = Some(id),
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔗️xref/💧️stream/📇️index/🦀️.rs	2026-12-23 21:50:52
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔗️xref/💧️stream/📇️index/🦀️.rs	2026-12-23 21:51:17
+@@ -101,8 +101,9 @@
+         self.offer_ordered(row, false)
+     }
+ 
+-    fn offer_ordered(&mut self, row: XrefRow, replace_live: bool) -> bool {
++    fn offer_ordered(&mut self, mut row: XrefRow, replace_live: bool) -> bool {
+         if self.pending.is_some() || self.closing { return false; }
++        if matches!(row.entry, Some(XrefEntry::Normal { gen: u16::MAX, .. })) { row.entry = None; }
+         self.pending = Some((row, position(row.number, self.slots.len()), replace_live));
+         true
+     }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔤️lexer/🦀️.rs	2026-12-23 21:50:52
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔤️lexer/🦀️.rs	2026-12-23 21:51:17
+@@ -345,7 +345,7 @@
+                                     if let Ok(gen) = u16::try_from(gen) {
+                                         self.skip_ws();
+                                         if self.consume_keyword(b"R") && self.peek().is_none_or(|b| is_ws(b) || is_delim(b)) {
+-                                            return Ok(Token::Object(PdfObject::Ref(ObjRef { num, gen })));
++                                            return Ok(Token::Object(PdfObject::Ref(ObjRef { num, gen }).admitted()));
+                                         }
+                                     }
+                                 }
+@@ -532,6 +532,7 @@
+             out.push(b']');
+         }
+         PdfObject::Dict(entries) => write_dict(out, entries),
++        PdfObject::Ref(reference) if reference.gen == ObjRef::UNUSABLE_GENERATION => out.extend_from_slice(b"null"),
+         PdfObject::Ref(reference) => out.extend_from_slice(format!("{} {} R", reference.num, reference.gen).as_bytes()),
+         PdfObject::Stream { dict, data, .. } => {
+             let mut entries: Vec<PdfDictEntry> = dict.iter().filter(|entry| entry.key != "Length").cloned().collect();
+@@ -620,7 +621,7 @@
+         assert_eq!(lexer.next_token().unwrap(), Token::Object(PdfObject::Int(2)));
+         assert_eq!(lexer.next_token().unwrap(), Token::Object(PdfObject::Int(70000)));
+         assert_eq!(lexer.next_token().unwrap(), Token::Keyword("R".into()));
+-        assert_eq!(lexer.next_token().unwrap(), Token::Object(PdfObject::Ref(ObjRef { num: 42, gen: 65535 })));
++        assert_eq!(lexer.next_token().unwrap(), Token::Object(PdfObject::Null));
+         assert_eq!(lexer.next_token().unwrap(), Token::End);
+     }
+ }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔤️lexer/🧱️containers/🦀️.rs	2026-12-23 21:50:52
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔤️lexer/🧱️containers/🦀️.rs	2026-12-23 21:51:17
+@@ -298,7 +298,7 @@
+         if let Token::Reference = token {
+             if let [Some((num, _)), Some((gen, _))] = self.integers {
+                 if let (Ok(num), Ok(gen)) = (u32::try_from(num), u16::try_from(gen)) {
+-                    self.attachment = Some((PdfObject::Ref(ObjRef { num, gen }), *end));
++                    self.attachment = Some((PdfObject::Ref(ObjRef { num, gen }).admitted(), *end));
+                     self.integers = [None; 2];
+                     self.token = None;
+                     return Ok(());
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔮️oracles/🦀️.rs	2026-12-23 21:40:50
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔮️oracles/🦀️.rs	2026-12-23 21:44:58
+@@ -1361,3 +1361,58 @@
+     let document = lopdf::Document::load_mem(input).map_err(|error| error.to_string())?;
+     Ok((document.authenticate_user_password(password).is_ok(), document.authenticate_owner_password(password).is_ok()))
+ }
++
++fn reference_spelled(document: &lopdf::Document, object: &lopdf::Object, pages: &[lopdf::ObjectId], seen: &mut Vec<lopdf::ObjectId>) -> String {
++    let entries = |dictionary: &lopdf::Dictionary, seen: &mut Vec<lopdf::ObjectId>| {
++        let mut entries: Vec<String> = dictionary.iter().filter(|(key, _)| !matches!(key.as_slice(), b"Length" | b"Filter")).map(|(key, value)| (String::from_utf8_lossy(key).into_owned(), reference_spelled(document, value, pages, seen))).filter(|(_, value)| value != "null").map(|(key, value)| format!("/{key} {value}")).collect();
++        entries.sort();
++        format!("<<{}>>", entries.join(" "))
++    };
++    match object {
++        lopdf::Object::Reference(id) => match (pages.iter().position(|page| page == id), seen.iter().position(|known| known == id), document.get_object(*id)) {
++            (Some(page), _, _) => format!("page:{page}"),
++            (None, Some(depth), _) => format!("cycle:{depth}"),
++            (None, None, Ok(target)) => {
++                seen.push(*id);
++                let spelled = reference_spelled(document, target, pages, seen);
++                seen.pop();
++                spelled
++            }
++            (None, None, Err(_)) => "null".into(),
++        },
++        lopdf::Object::Null => "null".into(),
++        lopdf::Object::Boolean(value) => value.to_string(),
++        lopdf::Object::Integer(value) => value.to_string(),
++        lopdf::Object::Real(value) => value.to_string(),
++        lopdf::Object::Name(name) => format!("/{}", String::from_utf8_lossy(name)),
++        lopdf::Object::String(bytes, _) => format!("({})", String::from_utf8_lossy(bytes)),
++        lopdf::Object::Array(items) => format!("[{}]", items.iter().map(|item| reference_spelled(document, item, pages, seen)).collect::<Vec<_>>().join(" ")),
++        lopdf::Object::Dictionary(dictionary) => match dictionary.get(b"Type").and_then(lopdf::Object::as_name) {
++            Ok(b"Catalog") => "catalog".into(),
++            Ok(b"Pages") => "pages".into(),
++            _ => entries(dictionary, seen),
++        },
++        lopdf::Object::Stream(stream) => format!("{} stream({})", entries(&stream.dict, seen), String::from_utf8_lossy(&stream.get_plain_content().unwrap_or_else(|_| stream.content.clone()))),
++    }
++}
++
++/// 🧭️ Follows each `/`-separated path from the trailer through the independent PDF reader and returns the object it ends at with that object's content spelled out: references inlined, pages by index, cycles by depth, a missing object as `null`.
++pub fn reference_targets(input: &[u8], paths: &[String]) -> Result<Vec<(Option<(u32, u16)>, String)>, String> {
++    let document = lopdf::Document::load_mem(input).map_err(|error| error.to_string())?;
++    let pages: Vec<lopdf::ObjectId> = document.get_pages().into_values().collect();
++    let root = lopdf::Object::Dictionary(document.trailer.clone());
++    Ok(paths.iter().map(|path| {
++        let mut current = &root;
++        for segment in path.split('/') {
++            let next = match reference_resolve(&document, current) {
++                lopdf::Object::Array(items) => segment.parse::<usize>().ok().and_then(|index| items.get(index)),
++                lopdf::Object::Dictionary(dictionary) => dictionary.get(segment.as_bytes()).ok(),
++                lopdf::Object::Stream(stream) => stream.dict.get(segment.as_bytes()).ok(),
++                _ => None,
++            };
++            let Some(next) = next else { return (None, "null".to_string()) };
++            current = next;
++        }
++        (current.as_reference().ok(), reference_spelled(&document, current, &pages, &mut Vec::new()))
++    }).collect())
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📤️export/🦀️.rs	2026-12-23 21:40:50
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📤️export/🦀️.rs	2026-12-23 21:43:43
+@@ -9,7 +9,8 @@
+ use crate::standards::v1_7::subsets::base::io::foreign_artifacts;
+ use crate::standards::v1_7::subsets::base::io::error::{PResult, PdfEngineError};
+ use crate::standards::v1_7::subsets::base::modules::lift::{lift_document_claiming, lift_document_with, Category, ResourceClaims};
+-use crate::standards::v1_7::subsets::base::modules::lower::{lower_acro_form_standalone, lower_catalog_standalone, lower_document, lower_document_headless, lower_info, lower_page_standalone, lower_resources_standalone, LowerOptions, LoweredDocument};
++use crate::standards::v1_7::subsets::base::modules::lower::{lower_acro_form_standalone, lower_catalog_standalone, lower_document, lower_document_headless, lower_info, lower_page_standalone, lower_resources_standalone, each_reference, stated_trailer, unminted, LowerOptions, LoweredDocument, MINTED};
++pub use crate::standards::v1_7::subsets::base::modules::lower::{missing_numbers, Carry, Translation};
+ use crate::standards::v1_7::subsets::base::modules::writer::{serialize_document, DocumentTrailer, PdfWriter, WriteOptions};
+ use crate::standards::v1_7::subsets::base::schema::graph_source::{GraphSource,ObjectSource};
+ use crate::standards::v1_7::subsets::base::schema::snapshot::*;
+@@ -34,6 +35,9 @@
+ #[cfg(test)]
+ #[path = "🧪️tests/🔬️unit/🦀️.rs"]
+ mod tests;
++#[cfg(test)]
++#[path = "🧪️tests/🔗️references/🦀️.rs"]
++mod reference_tests;
+ //#endregion 🧪️Tests
+ 
+ //#region 🆕️Blank
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📤️export/🌊️streaming-and-builders/🦀️.rs	2026-12-23 21:40:50
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📤️export/🌊️streaming-and-builders/🦀️.rs	2026-12-23 21:41:56
+@@ -19,6 +19,7 @@
+     pub options: LowerOptions,
+     root_resources: PdfObject,
+     pub annotation_refs: Vec<Vec<ObjRef>>,
++    addresses: HashMap<ObjRef, Option<ObjRef>>,
+ }
+ impl DocumentStream {
+     /// 🏁 Lowers the document-level lanes of `snapshot` (its `pages` are ignored — they arrive
+@@ -31,17 +32,33 @@
+             write.encryption = snapshot.encryption.clone();
+         }
+         let version = if snapshot.declared_version.is_empty() { "1.7".to_string() } else { snapshot.declared_version.clone() };
+-        let document_id = snapshot.document_id.clone().or_else(|| write.encryption.as_ref().map(|_| crate::standards::v1_7::subsets::base::modules::writer::derive_document_id(&lowered.objects)));
++        let highest = lowered.objects.iter().map(|object| object.id.num).max().unwrap_or(0).max(page_refs.iter().map(|r| r.num).max().unwrap_or(0));
++        let mut translation = Translation::new(snapshot, Carry::Renumbered(highest + 1));
++        if !snapshot.objects.is_empty() && dict_get(&snapshot.trailer, "Root").and_then(PdfObject::as_ref).is_some() {
++            let original = Reading::of(GraphSource::new(&snapshot.objects), &snapshot.trailer, &snapshot.declared_version)?;
++            for ((category, old), id) in &original.ids {
++                if let Some(new) = lowered.refs.get(&(*category, id.clone())) {
++                    translation.know(*old, Some(*new));
++                }
++            }
++            for (old, new) in original.page_refs.iter().zip(&page_refs) {
++                translation.know(*old, Some(*new));
++            }
++        }
++        let mut written: Vec<PdfIndirectObject> = lowered.objects.iter().filter(|object| object.id != pages_ref && object.id != lowered.root).map(|object| translation.object(object)).collect();
++        written.extend(translation.carried());
++        let next_number = translation.next().unwrap_or(highest + 1);
++        let addresses = translation.into_bindings();
++        let document_id = snapshot.document_id.clone().or_else(|| write.encryption.as_ref().map(|_| crate::standards::v1_7::subsets::base::modules::writer::derive_document_id(&written)));
+         let (mut writer, mut out) = PdfWriter::begin(&version, &write, document_id.as_ref().map_or(&[], |id| id[0].as_slice()))?;
+-        for object in lowered.objects.iter().filter(|object| object.id != pages_ref && object.id != lowered.root) {
++        for object in &written {
+             out.extend_from_slice(&writer.object(object)?);
+         }
+-        let next_number = lowered.objects.iter().map(|object| object.id.num).max().unwrap_or(0).max(page_refs.iter().map(|r| r.num).max().unwrap_or(0)) + 1;
+         let mut headless = snapshot.clone();
+         headless.document_id = document_id;
+         headless.pages.clear();
+         headless.trailer.clear();
+-        Ok((Self { writer, lowered, pages_ref, page_refs, written_pages: 0, next_number, snapshot: headless, options: options.lower, root_resources, annotation_refs: Vec::new() }, out))
++        Ok((Self { writer, lowered, pages_ref, page_refs, written_pages: 0, next_number, snapshot: headless, options: options.lower, root_resources, annotation_refs: Vec::new(), addresses }, out))
+     }
+ 
+     /// 📄 Appends the next page; returns its bytes (page object, content stream, annotations).
+@@ -50,7 +67,7 @@
+         let page_ref = match self.page_refs.get(index) {
+             Some(reference) => *reference,
+             None => {
+-                let reference = ObjRef { num: self.next_number, gen: 0 };
++                let reference = ObjRef { num: self.next_number, gen: MINTED };
+                 self.next_number += 1;
+                 self.page_refs.push(reference);
+                 reference
+@@ -58,36 +75,43 @@
+         };
+         let (objects, annotation_refs) = lower_page_standalone(&self.snapshot, page, index, page_ref, self.pages_ref, self.next_number, self.options.clone(), &self.lowered.refs, &self.lowered.widget_parents)?;
+         self.annotation_refs.push(annotation_refs);
++        let out = self.emit(&objects)?;
++        self.written_pages += 1;
++        Ok(out)
++    }
++
++    /// ✍️ Writes one batch of lowered objects in the written address space, with what their verbatim content brings along.
++    fn emit(&mut self, objects: &[PdfIndirectObject]) -> PResult<Vec<u8>> {
++        self.next_number = objects.iter().map(|object| object.id.num + 1).max().unwrap_or(0).max(self.next_number);
++        let mut translation = Translation::resume(&self.snapshot, Carry::Renumbered(self.next_number), std::mem::take(&mut self.addresses));
++        let mut written: Vec<PdfIndirectObject> = objects.iter().map(|object| translation.object(object)).collect();
++        written.extend(translation.carried());
++        self.next_number = translation.next().unwrap_or(self.next_number);
++        self.addresses = translation.into_bindings();
+         let mut out = Vec::new();
+-        for object in &objects {
+-            self.next_number = self.next_number.max(object.id.num + 1);
++        for object in &written {
+             out.extend_from_slice(&self.writer.object(object)?);
+         }
+-        self.written_pages += 1;
+         Ok(out)
+     }
+ 
+     /// 🏁 Writes the page tree, catalog and cross-reference section; returns the closing bytes.
+     pub fn finish(mut self) -> PResult<Vec<u8>> {
+-        let mut out = Vec::new();
+         let kids: Vec<PdfObject> = self.page_refs.iter().take(self.written_pages).map(|r| PdfObject::Ref(*r)).collect();
+         let pages = PdfObject::Dict(vec![PdfDictEntry::new("Type", PdfObject::name("Pages")), PdfDictEntry::new("Kids", PdfObject::Array(kids)), PdfDictEntry::new("Count", PdfObject::Int(self.written_pages as i64)), PdfDictEntry::new("Resources", self.root_resources.clone())]);
+-        out.extend_from_slice(&self.writer.object(&PdfIndirectObject { id: self.pages_ref, value: pages })?);
++        let mut out = self.emit(&[PdfIndirectObject { id: self.pages_ref, value: pages }])?;
+         let mut acro_form: Option<ObjRef> = None;
+         if let Some((objects, reference)) = lower_acro_form_standalone(&self.snapshot, self.next_number, self.options.clone(), &self.lowered.refs, std::mem::take(&mut self.annotation_refs), self.lowered.field_refs.clone())? {
+-            for object in &objects {
+-                self.next_number = self.next_number.max(object.id.num + 1);
+-                out.extend_from_slice(&self.writer.object(object)?);
+-            }
++            out.extend_from_slice(&self.emit(&objects)?);
+             acro_form = Some(reference);
+         }
+         if let Some(mut catalog) = self.lowered.objects.iter().find(|object| object.id == self.lowered.root).cloned() {
+             if let (Some(reference), PdfObject::Dict(entries)) = (acro_form, &mut catalog.value) {
+                 entries.push(PdfDictEntry::new("AcroForm", PdfObject::Ref(reference)));
+             }
+-            out.extend_from_slice(&self.writer.object(&catalog)?);
++            out.extend_from_slice(&self.emit(&[catalog])?);
+         }
+-        let trailer = DocumentTrailer { root: self.lowered.root, info: self.lowered.info, id: self.snapshot.document_id.clone(), extra: Vec::new() };
++        let trailer = DocumentTrailer { root: unminted(self.lowered.root), info: self.lowered.info.map(unminted), id: self.snapshot.document_id.clone(), extra: Vec::new() };
+         out.extend_from_slice(&self.writer.finish(&trailer)?);
+         Ok(out)
+     }
+--- /dev/null	2026-12-23 22:05:52
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📤️export/🧪️tests/🔗️references/🔣️.json	2026-12-23 21:51:17
+@@ -0,0 +1,44 @@
++{
++  "comment": "One page whose verbatim page, font, descriptor, annotation, field and catalog entries hold references: shared, cyclic, of generation 2, to missing objects below and just above the highest number. Every writer must keep each target by content or spell null.",
++  "size": 27,
++  "trailer": "/VendorForged 7 65535 R",
++  "objects": [
++    { "number": 1, "generation": 0, "body": "<< /Type /Catalog /Pages 2 0 R /AcroForm 10 0 R /VendorCatalog 20 0 R /VendorGone 6 0 R /Forged 7 65535 R >>" },
++    { "number": 2, "generation": 0, "body": "<< /Type /Pages /Kids [3 0 R] /Count 1 >>" },
++    { "number": 3, "generation": 0, "body": "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R /Resources << /Font << /F1 8 0 R >> >> /Annots [9 0 R] /PieceInfo << /App << /Private 21 0 R >> >> /VendorSelf 3 0 R /VendorGone 5 0 R /VendorLate 27 0 R /VendorShared 20 0 R /Forged 7 65535 R >>" },
++    { "number": 4, "generation": 0, "body": "<< >>", "stream": "BT /F1 12 Tf 20 100 Td (Kept) Tj ET" },
++    { "number": 8, "generation": 0, "body": "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding /FirstChar 75 /LastChar 75 /Widths [600] /FontDescriptor 11 0 R /VendorFont 22 0 R >>" },
++    { "number": 9, "generation": 0, "body": "<< /Type /Annot /Subtype /Square /Rect [10 10 50 50] /VendorNote 24 0 R /VendorSelf 9 0 R /VendorPage 3 0 R /VendorGone 7 0 R /Forged 7 65535 R >>" },
++    { "number": 10, "generation": 0, "body": "<< /Fields [12 0 R] >>" },
++    { "number": 11, "generation": 0, "body": "<< /Type /FontDescriptor /FontName /Helvetica /Flags 32 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 700 /Descent -200 /CapHeight 700 /StemV 80 /VendorDescriptor 23 2 R >>" },
++    { "number": 12, "generation": 0, "body": "<< /FT /Tx /T (name) /V (Ada) /VendorField 25 0 R >>" },
++    { "number": 20, "generation": 0, "body": "<< /Mark (shared) /Loop 26 0 R >>" },
++    { "number": 21, "generation": 0, "body": "<< /Mark (piece) >>", "stream": "private bytes" },
++    { "number": 22, "generation": 0, "body": "<< /Mark (font) >>" },
++    { "number": 23, "generation": 2, "body": "<< /Mark (descriptor) >>" },
++    { "number": 24, "generation": 0, "body": "<< /Mark (note) /Shared 20 0 R >>" },
++    { "number": 25, "generation": 0, "body": "<< /Mark (field) >>" },
++    { "number": 26, "generation": 0, "body": "<< /Mark (loop) /Back 20 0 R >>" }
++  ],
++  "probes": [
++    { "path": "Root/Pages/Kids/0/PieceInfo/App/Private", "mark": "(piece)", "exact": true },
++    { "path": "Root/Pages/Kids/0/VendorShared", "mark": "(shared)", "exact": true },
++    { "path": "Root/Pages/Kids/0/VendorSelf", "mark": "page:0", "exact": true },
++    { "path": "Root/Pages/Kids/0/VendorGone", "mark": "null", "exact": true },
++    { "path": "Root/Pages/Kids/0/VendorLate", "mark": "null", "exact": true },
++    { "path": "Root/Pages/Kids/0/Resources/Font/F1/VendorFont", "mark": "(font)", "exact": true },
++    { "path": "Root/Pages/Kids/0/Resources/Font/F1/FontDescriptor/VendorDescriptor", "mark": "(descriptor)", "exact": true },
++    { "path": "Root/Pages/Kids/0/Annots/0/VendorNote", "mark": "(note)", "exact": true },
++    { "path": "Root/Pages/Kids/0/Annots/0/VendorPage", "mark": "page:0", "exact": true },
++    { "path": "Root/Pages/Kids/0/Annots/0/VendorSelf", "mark": "/Square", "exact": false },
++    { "path": "Root/Pages/Kids/0/Annots/0/VendorGone", "mark": "null", "exact": true },
++    { "path": "Root/AcroForm/Fields/0/VendorField", "mark": "(field)", "exact": true },
++    { "path": "Root/VendorCatalog", "mark": "(shared)", "exact": true },
++    { "path": "Root/VendorGone", "mark": "null", "exact": true },
++    { "path": "Root/Pages/Kids/0/Forged", "mark": "null", "exact": true },
++    { "path": "Root/Pages/Kids/0/Annots/0/Forged", "mark": "null", "exact": true },
++    { "path": "Root/Forged", "mark": "null", "exact": true },
++    { "path": "VendorForged", "mark": "null", "exact": true }
++  ],
++  "shared": ["Root/Pages/Kids/0/VendorShared", "Root/VendorCatalog"]
++}
+--- /dev/null	2026-12-23 22:05:52
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📤️export/🧪️tests/🔗️references/🦀️.rs	2026-12-23 21:51:35
+@@ -0,0 +1,148 @@
++//! 🔗️ References in verbatim content through every writer, read back by the independent lopdf reader and compared by content.
++
++use super::*;
++use crate::standards::v1_7::subsets::base::io::mutation_bridge::apply_pdf_mutation;
++use crate::standards::v1_7::subsets::base::schema::mutations::{InsertObject, PdfMutation};
++use semio_framework_value::{FromValue, ToValue};
++use crate::standards::v1_7::subsets::base::io::import::decode_pdf;
++use crate::standards::v1_7::subsets::base::modules::lower::LowerOptions;
++use semio_s_artifact_stdio_pdf_test_oracle::standards::v1_7::subsets::base::{reference_searchable_bytes, reference_targets};
++use serde_json::Value;
++
++fn fixture() -> Value {
++    serde_json::from_str(include_str!("🔣️.json")).unwrap()
++}
++
++fn document(fixture: &Value) -> Vec<u8> {
++    let size = fixture["size"].as_u64().unwrap() as usize;
++    let mut bytes = b"%PDF-1.7\n".to_vec();
++    let mut rows = vec!["0000000000 00001 f \n".to_string(); size];
++    rows[0] = "0000000000 65535 f \n".into();
++    for object in fixture["objects"].as_array().unwrap() {
++        let (number, generation, body) = (object["number"].as_u64().unwrap(), object["generation"].as_u64().unwrap(), object["body"].as_str().unwrap());
++        rows[number as usize] = format!("{:010} {generation:05} n \n", bytes.len());
++        match object["stream"].as_str() {
++            Some(data) => bytes.extend(format!("{number} {generation} obj\n{} /Length {} >>\nstream\n{data}\nendstream\nendobj\n", body.trim_end_matches(">>"), data.len()).into_bytes()),
++            None => bytes.extend(format!("{number} {generation} obj\n{body}\nendobj\n").into_bytes()),
++        }
++    }
++    let xref = bytes.len();
++    bytes.extend(format!("xref\n0 {size}\n{}trailer\n<< /Size {size} /Root 1 0 R {} >>\nstartxref\n{xref}\n%%EOF\n", rows.concat(), fixture["trailer"].as_str().unwrap()).into_bytes());
++    bytes
++}
++
++fn paths(fixture: &Value) -> Vec<String> {
++    fixture["probes"].as_array().unwrap().iter().map(|probe| probe["path"].as_str().unwrap().to_string()).collect()
++}
++
++fn streamed(snapshot: &PdfSnapshot) -> Vec<u8> {
++    let (mut stream, mut bytes) = DocumentStream::begin(snapshot, snapshot.pages.len(), EncodeOptions::default()).unwrap();
++    for page in &snapshot.pages {
++        bytes.extend(stream.page(page).unwrap());
++    }
++    bytes.extend(stream.finish().unwrap());
++    bytes
++}
++
++/// 🛤️ One write per route the writers can take for an imported document.
++fn routes(snapshot: &PdfSnapshot) -> Vec<(&'static str, Vec<u8>)> {
++    let edited = |edit: &dyn Fn(&mut PdfSnapshot)| {
++        let mut next = snapshot.clone();
++        edit(&mut next);
++        encode_pdf(&next).unwrap()
++    };
++    vec![
++        ("retained", edited(&|_| {})),
++        ("export", encode_pdf_with(snapshot, &EncodeOptions::export()).unwrap()),
++        ("graft page box", edited(&|next| next.pages[0].media_box = [0.0, 0.0, 210.0, 210.0])),
++        ("graft inserted page", edited(&|next| next.pages.push(PdfPage::new(50.0, 50.0)))),
++        ("graft moved annotation", edited(&|next| next.pages[0].annotations[0].rect = [20.0, 20.0, 60.0, 60.0])),
++        ("graft page mode", edited(&|next| next.page_mode = Some(PdfPageMode::UseOutlines))),
++        ("regenerate", edited(&|next| next.declared_version = "1.6".into())),
++        ("stream", streamed(snapshot)),
++    ]
++}
++
++#[test]
++fn every_writer_keeps_each_verbatim_reference_target_or_writes_null() {
++    let fixture = fixture();
++    let source = document(&fixture);
++    let paths = paths(&fixture);
++    let expected = reference_targets(&source, &paths).unwrap();
++    let probes = fixture["probes"].as_array().unwrap();
++    for (probe, (_, spelled)) in probes.iter().zip(&expected) {
++        assert!(spelled.contains(probe["mark"].as_str().unwrap()), "the fixture itself: {} is {spelled}", probe["path"]);
++    }
++    let shared: Vec<String> = fixture["shared"].as_array().unwrap().iter().map(|path| path.as_str().unwrap().to_string()).collect();
++    let snapshot = decode_pdf(&source).unwrap();
++    let mut failures = Vec::new();
++    for (route, bytes) in routes(&snapshot) {
++        for ((probe, (_, was)), (_, now)) in probes.iter().zip(&expected).zip(reference_targets(&bytes, &paths).unwrap()) {
++            let kept = if probe["exact"].as_bool().unwrap() { &now == was } else { now.contains(probe["mark"].as_str().unwrap()) };
++            if !kept {
++                failures.push(format!("{route}: {} is {now}, was {was}", probe["path"]));
++            }
++        }
++        let identities = reference_targets(&bytes, &shared).unwrap();
++        if identities[0].0 != identities[1].0 {
++            failures.push(format!("{route}: a shared object is written twice: {identities:?}"));
++        }
++    }
++    assert!(failures.is_empty(), "{}", failures.join("\n"));
++}
++
++#[test]
++fn a_forgetting_write_leaves_the_retained_objects_behind() {
++    let fixture = fixture();
++    let snapshot = decode_pdf(&document(&fixture)).unwrap();
++    let bytes = encode_pdf_forgetting(&snapshot, &EncodeOptions { lower: LowerOptions { subset_fonts: true, compress: false }, ..Default::default() }).unwrap();
++    let found = reference_targets(&bytes, &["Root/Pages/Kids/0/VendorShared".into(), "Root/Pages/Kids/0/PieceInfo/App/Private".into()]).unwrap();
++    assert!(found.iter().all(|(_, spelled)| spelled == "null"), "{found:?}");
++    assert!(!reference_searchable_bytes(&bytes).unwrap().windows(13).any(|window| window == b"private bytes"));
++}
++
++#[test]
++fn a_reference_added_after_import_addresses_the_retained_graph() {
++    let fixture = fixture();
++    let mut snapshot = decode_pdf(&document(&fixture)).unwrap();
++    snapshot.pages[0].extra.push(PdfDictEntry::new("VendorAdded", PdfObject::Ref(ObjRef { num: 22, gen: 0 })));
++    snapshot.pages[0].extra.push(PdfDictEntry::new("VendorNowhere", PdfObject::Ref(ObjRef { num: 28, gen: 0 })));
++    let paths = vec!["Root/Pages/Kids/0/VendorAdded".to_string(), "Root/Pages/Kids/0/VendorNowhere".to_string()];
++    for (route, bytes) in routes(&snapshot) {
++        let found = reference_targets(&bytes, &paths).unwrap();
++        assert!(found[0].1.contains("(font)"), "{route}: {found:?}");
++        assert_eq!(found[1].1, "null", "{route}");
++    }
++}
++
++/// 🧱️ Object 7 exists in every written file of this fixture under a fresh number, so a forged `7 65535 R` that reached a writer as minted would name it.
++#[test]
++fn an_inserted_object_cannot_forge_a_minted_reference() {
++    let fixture = fixture();
++    let forged = PdfObject::Ref(ObjRef { num: 7, gen: ObjRef::UNUSABLE_GENERATION });
++    assert_eq!(PdfObject::from_value(forged.to_value()).unwrap(), PdfObject::Null);
++    let mut snapshot = decode_pdf(&document(&fixture)).unwrap();
++    let id = ObjRef { num: 40, gen: 0 };
++    let value = PdfObject::Dict(vec![PdfDictEntry::new("Mark", PdfObject::name("inserted")), PdfDictEntry::new("Forged", forged)]);
++    apply_pdf_mutation(&mut snapshot, &PdfMutation::InsertObject(InsertObject { id, value, index: None, admitted_stream_roles: None }));
++    snapshot.pages[0].extra.push(PdfDictEntry::new("VendorInserted", PdfObject::Ref(id)));
++    let paths = vec!["Root/Pages/Kids/0/VendorInserted/Mark".to_string(), "Root/Pages/Kids/0/VendorInserted/Forged".to_string()];
++    for (route, bytes) in routes(&snapshot) {
++        let found = reference_targets(&bytes, &paths).unwrap();
++        assert_eq!((found[0].1.as_str(), found[1].1.as_str()), ("/inserted", "null"), "{route}");
++        assert!(!bytes.windows(8).any(|window| window == b" 65535 R"), "{route}");
++    }
++}
++
++#[test]
++fn an_entry_claiming_the_unusable_generation_is_no_object() {
++    let fixture = serde_json::json!({ "size": 5, "trailer": "", "objects": [
++        { "number": 1, "generation": 0, "body": "<< /Type /Catalog /Pages 2 0 R /Claimed 3 65535 R >>" },
++        { "number": 2, "generation": 0, "body": "<< /Type /Pages /Kids [4 0 R] /Count 1 >>" },
++        { "number": 3, "generation": 65535, "body": "<< /Mark (claimed) >>" },
++        { "number": 4, "generation": 0, "body": "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 10 10] >>" }
++    ] });
++    let snapshot = decode_pdf(&document(&fixture)).unwrap();
++    assert!(snapshot.objects.iter().all(|object| object.id.num != 3));
++    assert!(snapshot.catalog_extra.iter().all(|entry| entry.value == PdfObject::Null));
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📤️export/🧬️encode-and-reconcile/🦀️.rs	2026-12-23 21:40:50
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📤️export/🧬️encode-and-reconcile/🦀️.rs	2026-12-23 21:43:43
+@@ -27,9 +27,13 @@
+ /// snapshot carries beyond the writer's own bookkeeping is written back.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn encode_pdf_with(snapshot: &PdfSnapshot, options: &EncodeOptions) -> PResult<Vec<u8>> {
+-    let graph = PreparedPdfGraph::from_snapshot(snapshot, options)?;
+-    serialize_document(&graph.version, &graph.objects, &graph.trailer, &graph.write)
++    PreparedPdfGraph::from_snapshot(snapshot, options)?.serialize()
+ }
++/// 🧼️ Writes the typed lanes alone: a reference in verbatim content to an object no lane writes becomes `null`, so nothing of the retained graph travels with it.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++pub fn encode_pdf_forgetting(snapshot: &PdfSnapshot, options: &EncodeOptions) -> PResult<Vec<u8>> {
++    PreparedPdfGraph::prepare(snapshot, options, false)?.serialize()
++}
+ 
+ pub struct PreparedPdfGraph<'a> {
+     pub version: String,
+@@ -40,6 +44,14 @@
+ 
+ impl<'a> PreparedPdfGraph<'a> {
+     pub fn from_snapshot(snapshot: &'a PdfSnapshot, options: &EncodeOptions) -> PResult<Self> {
++        Self::prepare(snapshot, options, true)
++    }
++
++    fn serialize(&self) -> PResult<Vec<u8>> {
++        serialize_document(&self.version, &self.objects, &self.trailer, &self.write)
++    }
++
++    fn prepare(snapshot: &'a PdfSnapshot, options: &EncodeOptions, carries: bool) -> PResult<Self> {
+         let version = if snapshot.declared_version.is_empty() { "1.7".to_string() } else { snapshot.declared_version.clone() };
+         if !version.bytes().all(|byte| byte.is_ascii_digit() || byte == b'.') {
+             return Err(PdfEngineError::Malformed("declared PDF version is not numeric".into()));
+@@ -49,12 +61,12 @@
+         if write.encryption.is_none() {
+             write.encryption = snapshot.encryption.clone();
+         }
+-        let retained = dict_get(&snapshot.trailer, "Root").and_then(PdfObject::as_ref).is_some() && !snapshot.objects.is_empty() && options.lower == LowerOptions::default();
++        let retained = dict_get(&snapshot.trailer, "Root").and_then(PdfObject::as_ref).is_some() && !snapshot.objects.is_empty() && options.lower == LowerOptions::default() && carries;
+         let (mut objects, trailer) = if retained {
+             reconcile(snapshot)?
+         } else {
+-            let LoweredDocument { objects, root, info, .. } = lower_document(snapshot, 1, options.lower.clone())?;
+-            (Cow::Owned(objects), DocumentTrailer { root, info, id: snapshot.document_id.clone(), extra: trailer_extra(&snapshot.trailer) })
++            let (objects, trailer) = translated(snapshot, lower_document(snapshot, 1, options.lower.clone())?, carries)?;
++            (Cow::Owned(objects), trailer)
+         };
+         let private = |object: &PdfIndirectObject| crate::standards::v1_7::subsets::base::io::foreign_artifacts::png_source::referenced_source_object(&object.value, &snapshot.images);
+         if let Cow::Owned(objects) = &mut objects { objects.retain(|object| !private(object)); }
+@@ -77,11 +89,85 @@
+     let root = dict_get(trailer, "Root").and_then(PdfObject::as_ref).ok_or_else(|| PdfEngineError::Malformed("the retained trailer names no /Root".into()))?;
+     Ok(DocumentTrailer { root, info: dict_get(trailer, "Info").and_then(PdfObject::as_ref), id: snapshot.document_id.clone(), extra: trailer_extra(trailer) })
+ }
+-/// 🔁 Rewrites references inside a retained object through `map`.
++/// 🔗️ A freshly lowered document in one address space: its own objects keep their numbers, and
++/// what verbatim content names in the retained graph is mapped, copied behind them or `null`.
++/// The retained graph is read only when such a name exists.
++fn translated(snapshot: &PdfSnapshot, lowered: LoweredDocument, carries: bool) -> PResult<(Vec<PdfIndirectObject>, DocumentTrailer)> {
++    let extra = stated_trailer(&snapshot.trailer);
++    let carry = if carries { Carry::Renumbered(lowered.objects.iter().map(|object| object.id.num).max().unwrap_or(0) + 1) } else { Carry::Never };
++    let mut translation = Translation::new(snapshot, carry);
++    let retains = !snapshot.objects.is_empty() && (lowered.objects.iter().any(|object| translation.names_retained(&object.value)) || extra.iter().any(|entry| translation.names_retained(&entry.value)));
++    if retains && dict_get(&snapshot.trailer, "Root").and_then(PdfObject::as_ref).is_some() {
++        let original = Reading::of(GraphSource::new(&snapshot.objects), &snapshot.trailer, &snapshot.declared_version)?;
++        identify(&mut translation, &original, snapshot, &lowered);
++    }
++    let mut objects: Vec<PdfIndirectObject> = lowered.objects.iter().map(|object| translation.object(object)).collect();
++    let extra = translation.entries(&extra);
++    objects.extend(translation.carried());
++    Ok((objects, DocumentTrailer { root: unminted(lowered.root), info: lowered.info.map(unminted), id: snapshot.document_id.clone(), extra }))
++}
++/// 📑️ For every typed page the page of `read` it is: the equal one, else the unclaimed one at its index; the second list holds the indices matched by position alone.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++pub fn page_slots(read: &[PdfPage], typed: &[PdfPage]) -> (Vec<Option<usize>>, Vec<usize>) {
++    let mut slots: Vec<Option<usize>> = (0..typed.len()).map(|index| (index < read.len() && typed[index] == read[index]).then_some(index)).collect();
++    let mut used = vec![false; read.len()];
++    slots.iter().flatten().for_each(|slot| used[*slot] = true);
++    for index in 0..typed.len() {
++        if slots[index].is_none() {
++            if let Some(slot) = (0..read.len()).find(|slot| !used[*slot] && read[*slot] == typed[index]) {
++                used[slot] = true;
++                slots[index] = Some(slot);
++            }
++        }
++    }
++    let mut patched = Vec::new();
++    for index in 0..typed.len() {
++        if slots[index].is_none() && index < read.len() && !used[index] {
++            used[index] = true;
++            slots[index] = Some(index);
++            patched.push(index);
++        }
++    }
++    (slots, patched)
++}
++/// 📍️ Binds every retained object the reading names to the object `lowered` writes for it; a page or annotation the document no longer has is bound to nothing.
++fn identify(translation: &mut Translation<'_>, original: &Reading, snapshot: &PdfSnapshot, lowered: &LoweredDocument) {
++    for ((category, old), id) in &original.ids {
++        if let Some(new) = lowered.refs.get(&(*category, id.clone())) {
++            translation.know(*old, Some(*new));
++        }
++    }
++    let (slots, _) = page_slots(&original.lanes.pages, &snapshot.pages);
++    let placed = |slot: usize| slots.iter().position(|candidate| *candidate == Some(slot));
++    for (slot, old) in original.page_refs.iter().enumerate() {
++        translation.know(*old, placed(slot).and_then(|index| lowered.refs.get(&(Category::Page, index.to_string())).copied()));
++    }
++    for (old, (page, at)) in &original.annotation_refs {
++        let (slot, at) = (*page as usize, *at as usize);
++        let new = placed(slot).and_then(|index| {
++            let annotations = &snapshot.pages[index].annotations;
++            let was = original.lanes.pages.get(slot).and_then(|page| page.annotations.get(at));
++            let position = if annotations.get(at) == was { Some(at) } else { annotations.iter().position(|annotation| Some(annotation) == was).or((at < annotations.len()).then_some(at)) };
++            lowered.annotation_refs.get(index).and_then(|refs| refs.get(position?)).copied()
++        });
++        translation.know(*old, new);
++    }
++    let pages_of = |objects: &[PdfIndirectObject], root: ObjRef| objects.iter().find(|object| object.id == root).and_then(|object| object.value.dict_get("Pages")).and_then(PdfObject::as_ref);
++    if let Some(old) = dict_get(&snapshot.trailer, "Root").and_then(PdfObject::as_ref) {
++        translation.know(old, Some(lowered.root));
++        if let Some(pages) = pages_of(&snapshot.objects, old) {
++            translation.know(pages, pages_of(&lowered.objects, lowered.root));
++        }
++    }
++    if let Some(old) = dict_get(&snapshot.trailer, "Info").and_then(PdfObject::as_ref) {
++        translation.know(old, lowered.info);
++    }
++}
++/// 🔁 Rewrites the minted references of a lowered value to the numbers they were adopted under; retained addresses stay as they are.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn rewrite_refs(value: &PdfObject, map: &HashMap<u32, ObjRef>) -> PdfObject {
+     match value {
+-        PdfObject::Ref(reference) => PdfObject::Ref(map.get(&reference.num).copied().unwrap_or(*reference)),
++        PdfObject::Ref(reference) => PdfObject::Ref(map.get(&reference.num).copied().filter(|_| reference.gen == MINTED).unwrap_or(*reference)),
+         PdfObject::Array(items) => PdfObject::Array(items.iter().map(|item| rewrite_refs(item, map)).collect()),
+         PdfObject::Dict(entries) => PdfObject::Dict(entries.iter().map(|entry| PdfDictEntry { key: entry.key.clone(), value: rewrite_refs(&entry.value, map) }).collect()),
+         PdfObject::Stream { dict, data, filters } => PdfObject::Stream { dict: dict.iter().map(|entry| PdfDictEntry { key: entry.key.clone(), value: rewrite_refs(&entry.value, map) }).collect(), data: data.clone(), filters: filters.clone() },
+@@ -297,38 +383,25 @@
+     regenerate(snapshot, &original)
+ }
+ /// ♻️ Regenerates every object the typed lanes own from the typed lanes and keeps every other
+-/// retained object, references to moved objects rewritten.
++/// retained object. Lowered content, kept objects and the trailer pass one [`Translation`]: a
++/// retained address becomes the regenerated object, stays, keeps an otherwise replaced object
++/// alive under its own number, or becomes `null`.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ fn regenerate<'a>(snapshot: &'a PdfSnapshot, original: &Reading) -> PResult<(Cow<'a, [PdfIndirectObject]>, DocumentTrailer)> {
+     let retained = retained_trailer(snapshot, &snapshot.trailer)?;
+     let owned: HashSet<u32> = original.seen.iter().copied().chain(std::iter::once(retained.root.num)).chain(retained.info.map(|info| info.num)).collect();
+     let first_number = snapshot.objects.iter().map(|object| object.id.num).max().unwrap_or(0) + 1;
+     let lowered = lower_document(snapshot, first_number, LowerOptions::default())?;
+-    let mut rewrite: HashMap<u32, ObjRef> = HashMap::new();
+-    for ((category, old_ref), id) in &original.ids {
+-        if let Some(new_ref) = lowered.refs.get(&(*category, id.clone())) {
+-            rewrite.insert(old_ref.num, *new_ref);
+-        }
+-    }
+-    for (index, old_ref) in original.page_refs.iter().enumerate() {
+-        if let Some(new_ref) = lowered.refs.get(&(Category::Page, index.to_string())) {
+-            rewrite.insert(old_ref.num, *new_ref);
+-        }
+-    }
+-    for (old_ref, (page, index)) in &original.annotation_refs {
+-        if let Some(new_ref) = lowered.annotation_refs.get(*page as usize).and_then(|refs| refs.get(*index as usize)) {
+-            rewrite.insert(old_ref.num, *new_ref);
+-        }
+-    }
+-    rewrite.insert(retained.root.num, lowered.root);
+-    if let (Some(old), Some(new)) = (retained.info, lowered.info) {
+-        rewrite.insert(old.num, new);
+-    }
+-    let mut objects: Vec<PdfIndirectObject> = snapshot.objects.iter().filter(|object| !owned.contains(&object.id.num)).map(|object| PdfIndirectObject { id: object.id, value: rewrite_refs(&object.value, &rewrite) }).collect();
+-    objects.extend(lowered.objects);
++    let mut translation = Translation::new(snapshot, Carry::InPlace);
++    let kept: Vec<&PdfIndirectObject> = snapshot.objects.iter().filter(|object| !owned.contains(&object.id.num)).collect();
++    kept.iter().for_each(|object| translation.know(object.id, Some(object.id)));
++    identify(&mut translation, original, snapshot, &lowered);
++    let mut objects: Vec<PdfIndirectObject> = kept.iter().map(|object| PdfIndirectObject { id: object.id, value: translation.value(&object.value) }).collect();
++    let extra = translation.entries(&stated_trailer(&retained.extra));
++    objects.extend(lowered.objects.iter().map(|object| translation.object(object)));
++    objects.extend(translation.carried());
+     objects.sort_by_key(|object| object.id.num);
+-    let extra = retained.extra.iter().map(|entry| PdfDictEntry { key: entry.key.clone(), value: rewrite_refs(&entry.value, &rewrite) }).collect();
+-    Ok((Cow::Owned(objects), DocumentTrailer { root: lowered.root, info: lowered.info, id: snapshot.document_id.clone(), extra }))
++    Ok((Cow::Owned(objects), DocumentTrailer { root: unminted(lowered.root), info: lowered.info.map(unminted), id: snapshot.document_id.clone(), extra }))
+ }
+ /// 📐 The page attributes a page inherits from its page tree ancestors (ISO 32000-1 §7.7.3.4).
+ pub const INHERITED_PAGE_KEYS: [&str; 4] = ["Resources", "MediaBox", "CropBox", "Rotate"];
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📤️export/🪡️graft/🦀️.rs	2026-12-23 21:40:50
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📤️export/🪡️graft/🦀️.rs	2026-12-23 21:46:47
+@@ -12,18 +12,20 @@
+     pub trailer: Vec<PdfDictEntry>,
+     pub next: u32,
+     displaced: Vec<PdfObject>,
++    missing: HashSet<u32>,
+     bound: HashMap<(Category, String), ObjRef>,
+ }
+ impl<'a> Graft<'a> {
+     pub fn new(typed: &'a PdfSnapshot) -> Self {
+         let graph: BTreeMap<u32, PdfIndirectObject> = typed.objects.iter().map(|object| (object.id.num, object.clone())).collect();
+         let next = graph.keys().next_back().copied().unwrap_or(0) + 1;
+-        Self { typed, graph, trailer: typed.trailer.clone(), next, displaced: Vec::new(), bound: HashMap::new() }
++        Self::sparse(typed, graph, typed.trailer.clone(), next)
+     }
+ 
+     /// 🧵 A graft over only the objects one patch reads: `graph` seeds the page, its tree ancestors and its resource dictionaries, `next` is the document's first free object number, and every other object stays with the caller.
+     pub fn sparse(typed: &'a PdfSnapshot, graph: BTreeMap<u32, PdfIndirectObject>, trailer: Vec<PdfDictEntry>, next: u32) -> Self {
+-        Self { typed, graph, trailer, next, displaced: Vec::new(), bound: HashMap::new() }
++        let missing = missing_numbers(graph.values(), &trailer, next);
++        Self { typed, graph, trailer, next, displaced: Vec::new(), missing, bound: HashMap::new() }
+     }
+ 
+     /// 🔗 Resource objects the graph already holds that a patched page binds by reference although its own reading does not see them (an edit that uses another page's font): the page's resources name the existing object and no copy is lowered.
+@@ -61,6 +63,9 @@
+     }
+ 
+     pub fn reserve(&mut self) -> ObjRef {
++        while self.missing.contains(&self.next) {
++            self.next += 1;
++        }
+         let reference = ObjRef { num: self.next, gen: 0 };
+         self.next += 1;
+         reference
+@@ -93,12 +98,24 @@
+         dict_get(&self.dict(self.catalog()?), "Pages").and_then(PdfObject::as_ref)
+     }
+ 
+-    /// 🧬 Moves the lowered objects `value` reaches out of `scratch` into the graph under fresh
++    /// 🕳️ Keeps every number `values` name without the graph holding it free, so content written as typed never points at a new object.
++    fn spare<'v>(&mut self, values: impl IntoIterator<Item = &'v PdfObject>) {
++        for value in values {
++            each_reference(value, &mut |reference| {
++                if reference.gen != MINTED && reference.num >= self.next && !self.graph.contains_key(&reference.num) {
++                    self.missing.insert(reference.num);
++                }
++            });
++        }
++    }
++
++    /// 🧬 Moves the minted objects `value` reaches out of `scratch` into the graph under fresh
+     /// numbers (one number per scratch object across a batch, recorded in `adopted`) and returns
+     /// `value` with its references rewritten.
+     fn adopt(&mut self, value: &PdfObject, scratch: &HashMap<u32, PdfObject>, adopted: &mut HashMap<u32, ObjRef>) -> PdfObject {
+         let mut pending = Vec::new();
+-        referenced(value, &[], &mut pending);
++        let minted = |value: &PdfObject, pending: &mut Vec<u32>| each_reference(value, &mut |reference| if reference.gen == MINTED { pending.push(reference.num) });
++        minted(value, &mut pending);
+         let mut fresh = Vec::new();
+         while let Some(num) = pending.pop() {
+             if adopted.contains_key(&num) {
+@@ -107,7 +124,7 @@
+             let Some(inner) = scratch.get(&num) else { continue };
+             let target = self.reserve();
+             adopted.insert(num, target);
+-            referenced(inner, &[], &mut pending);
++            minted(inner, &mut pending);
+             fresh.push(num);
+         }
+         for num in fresh {
+@@ -175,25 +192,10 @@
+         let typed = self.typed;
+         let read = &reading.lanes.pages;
+         let Some(root) = self.page_tree_root() else { return Ok(None) };
+-        let mut source: Vec<Option<usize>> = (0..typed.pages.len()).map(|index| (index < read.len() && typed.pages[index] == read[index]).then_some(index)).collect();
++        self.spare(typed.pages.iter().flat_map(|page| page.extra.iter().chain(page.annotations.iter().flat_map(|annotation| &annotation.extra))).map(|entry| &entry.value));
++        let (source, patched) = page_slots(read, &typed.pages);
+         let mut used = vec![false; read.len()];
+         source.iter().flatten().for_each(|slot| used[*slot] = true);
+-        for index in 0..typed.pages.len() {
+-            if source[index].is_none() {
+-                if let Some(slot) = (0..read.len()).find(|slot| !used[*slot] && read[*slot] == typed.pages[index]) {
+-                    used[slot] = true;
+-                    source[index] = Some(slot);
+-                }
+-            }
+-        }
+-        let mut patched = Vec::new();
+-        for index in 0..typed.pages.len() {
+-            if source[index].is_none() && index < read.len() && !used[index] {
+-                used[index] = true;
+-                source[index] = Some(index);
+-                patched.push(index);
+-            }
+-        }
+         let mut pages = Vec::with_capacity(typed.pages.len());
+         let mut inserted = Vec::new();
+         for (index, slot) in source.iter().enumerate() {
+@@ -259,6 +261,7 @@
+         let (objects, _) = lower_page_standalone(snapshot, &probe, index, reference, reference, self.next, LowerOptions::default(), targets, &HashMap::new())?;
+         let mut scratch: HashMap<u32, PdfObject> = objects.into_iter().map(|object| (object.id.num, object.value)).collect();
+         let lowered = scratch.remove(&reference.num).and_then(|value| value.as_dict().map(<[PdfDictEntry]>::to_vec)).unwrap_or_default();
++        self.spare(lowered.iter().map(|entry| &entry.value).chain(scratch.values()));
+         let fields: [(bool, &str); 16] = [
+             (typed.media_box != read.media_box, "MediaBox"),
+             (typed.crop_box != read.crop_box, "CropBox"),
+@@ -334,6 +337,7 @@
+         let (objects, _) = lower_page_standalone(snapshot, page, index, reference, parent, self.next, LowerOptions::default(), targets, &HashMap::new())?;
+         let mut scratch: HashMap<u32, PdfObject> = objects.into_iter().map(|object| (object.id.num, object.value)).collect();
+         let lowered = scratch.remove(&reference.num).unwrap_or(PdfObject::Dict(Vec::new()));
++        self.spare(std::iter::once(&lowered).chain(scratch.values()));
+         let value = self.adopt(&lowered, &scratch, &mut HashMap::new());
+         self.graph.insert(reference.num, PdfIndirectObject { id: reference, value });
+         Ok(true)
+@@ -493,6 +497,7 @@
+             }
+             return;
+         }
++        self.spare(info.extra.iter().map(|entry| &entry.value));
+         let reference = current.unwrap_or_else(|| self.reserve());
+         if let Some(old) = self.graph.insert(reference.num, PdfIndirectObject { id: reference, value: PdfObject::Dict(lower_info(info)) }) {
+             self.displaced.push(old.value);
+@@ -509,6 +514,8 @@
+         let (Some(catalog_ref), Some(root)) = (self.catalog(), self.page_tree_root()) else { return Ok(()) };
+         let (lowered, objects) = lower_catalog_standalone(self.typed, self.next, LowerOptions::default(), &reading.targets(pages), root)?;
+         let scratch: HashMap<u32, PdfObject> = objects.into_iter().map(|object| (object.id.num, object.value)).collect();
++        let typed = self.typed;
++        self.spare(typed.catalog_extra.iter().chain(&lowered).map(|entry| &entry.value).chain(scratch.values()));
+         let mut catalog = self.dict(catalog_ref);
+         let mut adopted = HashMap::new();
+         for lane in lanes {
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/🪶️sqlite/📸️snapshot/🧩️cos/🦀️.rs	2026-12-23 21:50:52
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/🪶️sqlite/📸️snapshot/🧩️cos/🦀️.rs	2026-12-23 21:51:17
+@@ -115,7 +115,7 @@
+         "decimal" => PdfObject::Real(PdfDecimal { negative: boolean(row, 4)?, coefficient: reader.text(row,5)?, scale: integer(row, 6)? }),
+         "text"=>PdfObject::Text(reader.text(row,8)?),"date"=>PdfObject::Date(metadata::read_date(reader,row.integer(13)?)?),
+         "string" => PdfObject::Str(reader.blob(row,7)?), "name" => PdfObject::Name(reader.text(row,8)?),
+-        "reference" => PdfObject::Ref(ObjRef { num: integer(row, 9)?, gen: integer(row, 10)? }),
++        "reference" => PdfObject::Ref(ObjRef { num: integer(row, 9)?, gen: integer(row, 10)? }).admitted(),
+         "array" => PdfObject::Array(Vec::new()),
+         "dictionary" => PdfObject::Dict(Vec::new()),
+         "stream" => PdfObject::Stream { dict: Vec::new(), data: stream_bytes(&reader.blob(row,11)?), filters: read_filters(reader, row.integer(12)?)? },
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📸️snapshot/🌱️value/🧬️octets/🛫️cos-output.json	2026-12-23 22:05:52
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📸️snapshot/🌱️value/🧬️octets/🛫️cos-output.json	2026-12-23 22:05:52
+@@ -71,7 +71,7 @@
+       "wire": {
+         "kind": "ref",
+         "num": 4294967295,
+-        "gen": 65535
++        "gen": 65534
+       }
+     },
+     {
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🌱️value/🧬️octets/🦀️.rs	2026-12-23 21:50:52
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🌱️value/🧬️octets/🦀️.rs	2026-12-23 21:51:17
+@@ -62,7 +62,7 @@
+                 fields.retain(|(key, _)| key != "kind");
+                 let record = V::Object(fields);
+                 if tag == "real" { Self::Real(PdfDecimal::from_value(record)?) }
+-                else { Self::Ref(ObjRef::from_value(record)?) }
++                else { Self::Ref(ObjRef::from_value(record)?).admitted() }
+             }
+             "stream" => Self::Stream {
+                 dict: Vec::<PdfDictEntry>::from_value(take_field("dict")?)?,
+@@ -91,7 +91,7 @@
+                 "array"=>Self::Array(cos_owned::<Vec<Self>>(get("value")?,control)?.take()),
+                 "dict"=>Self::Dict(cos_owned::<Vec<PdfDictEntry>>(get("value")?,control)?.take()),
+                 "real"=>{let negative=cos_owned::<bool>(get("negative")?,control)?;let coefficient=cos_owned::<String>(get("coefficient")?,control)?;let scale=cos_owned::<u32>(get("scale")?,control)?;Self::Real(PdfDecimal{negative:negative.take(),coefficient:coefficient.take(),scale:scale.take()})},
+-                "ref"=>{let num=cos_owned::<u32>(get("num")?,control)?;let gen=cos_owned::<u16>(get("gen")?,control)?;Self::Ref(ObjRef{num:num.take(),gen:gen.take()})},
++                "ref"=>{let num=cos_owned::<u32>(get("num")?,control)?;let gen=cos_owned::<u16>(get("gen")?,control)?;Self::Ref(ObjRef{num:num.take(),gen:gen.take()}).admitted()},
+                 "stream"=>{let dict=cos_owned::<Vec<PdfDictEntry>>(get("dict")?,control)?;let data=cos_stream_bytes(get("data")?,control)?;control.step()?;let filters=cos_owned::<Vec<PdfStreamFilter>>(get("filters")?,control)?;Self::Stream{dict:dict.take(),data,filters:filters.take()}},
+                 _=>unreachable!(),
+             })
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📐️model/🔗️object-model/🦀️.rs	2026-12-23 21:50:52
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📐️model/🔗️object-model/🦀️.rs	2026-12-23 21:51:17
+@@ -15,6 +15,11 @@
+     pub gen: u16,
+ }
+ 
++impl ObjRef {
++    /// 🪙️ The generation no object in use carries: a cross-reference entry that reaches it is free for good (ISO 32000-1 §7.5.4). Content never holds it, so a lowering pass marks its own references with it.
++    pub const UNUSABLE_GENERATION: u16 = u16::MAX;
++}
++
+ /// 🧩 One `key`/`value` pair of a PDF dictionary. A `Vec` (not a map) so parse order survives
+ /// losslessly -- PDF dictionaries have no canonical key order and real files vary widely.
+ #[derive(semio_framework_value::RetireOwned, semio_framework_value::NativeReceive, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+@@ -236,6 +241,19 @@
+ }
+ 
+ impl PdfObject {
++    /// 🛂️ The one admission of content from outside a lowering pass (parser, decoders, raw mutations): every reference with [`ObjRef::UNUSABLE_GENERATION`] names no object, which §7.3.10 reads as `null`.
++    pub fn admitted(mut self) -> Self {
++        self.admit();
++        self
++    }
++    fn admit(&mut self) {
++        match self {
++            PdfObject::Ref(reference) if reference.gen == ObjRef::UNUSABLE_GENERATION => *self = PdfObject::Null,
++            PdfObject::Array(items) => items.iter_mut().for_each(PdfObject::admit),
++            PdfObject::Dict(entries) | PdfObject::Stream { dict: entries, .. } => entries.iter_mut().for_each(|entry| entry.value.admit()),
++            _ => {}
++        }
++    }
+     pub fn as_dict(&self) -> Option<&[PdfDictEntry]> {
+         match self {
+             PdfObject::Dict(d) => Some(d),
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🔺️diff/🌳️value-trees/🦀️.rs	2026-12-23 21:50:52
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🔺️diff/🌳️value-trees/🦀️.rs	2026-12-23 21:51:17
+@@ -376,7 +376,7 @@
+         PdfValueDiff::Real { value } => PdfObject::Real(value.clone()),
+         PdfValueDiff::Str { value } => PdfObject::Str(value.clone()),
+         PdfValueDiff::Name { value } => PdfObject::Name(value.clone()),
+-        PdfValueDiff::Ref { value } => PdfObject::Ref(*value),
++        PdfValueDiff::Ref { value } => PdfObject::Ref(*value).admitted(),
+         PdfValueDiff::Array { diff } => {
+             let items: &[PdfObject] = match base {
+                 PdfObject::Array(a) => a.as_slice(),
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🔺️diff/🛠️mutation-diff-builders/🦀️.rs	2026-12-23 21:50:52
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🔺️diff/🛠️mutation-diff-builders/🦀️.rs	2026-12-23 21:51:17
+@@ -264,6 +264,7 @@
+ /// 🔧️ Upserts `key` in the catalog's retained entries.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn diff_set_catalog_entry(base: &PdfSnapshot, key: &str, value: PdfObject, index: Option<usize>) -> PdfDiff {
++    let value = value.admitted();
+     let leaf = match base.catalog_extra.iter().position(|e| e.key == key) {
+         Some(pos) => match replace_row(&base.catalog_extra[pos].value, &value) {
+             None => return PdfDiff::default(),
+@@ -282,6 +283,7 @@
+ }
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn diff_insert_object(id: ObjRef, index: usize, value: PdfObject) -> PdfDiff {
++    let value = value.admitted();
+     PdfDiff { objects: Some(PdfObjectsDiff { added: vec![PdfObjectAdded { index, id, value }], ..Default::default() }), ..Default::default() }
+ }
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+@@ -292,6 +294,7 @@
+ /// position) otherwise.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn diff_set_object_value(base: &PdfSnapshot, id: ObjRef, value: PdfObject, index: Option<usize>) -> PdfDiff {
++    let value = value.admitted();
+     match base.objects.iter().find(|o| o.id == id) {
+         Some(existing) => match replace_row(&existing.value, &value) {
+             None => PdfDiff::default(),
+@@ -305,6 +308,7 @@
+ /// resolve to a real `Dict`/`Stream` container in `base`.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn diff_set_dict_entry(base: &PdfSnapshot, id: ObjRef, path: &[PdfPathSegment], key: &str, value: PdfObject, index: Option<usize>) -> PdfDiff {
++    let value = value.admitted();
+     let Some(obj) = base.objects.iter().find(|o| o.id == id) else { return PdfDiff::default() };
+     let Some(container) = resolve_value(&obj.value, path) else { return PdfDiff::default() };
+     let Some(entries) = dict_entries_of(container) else { return PdfDiff::default() };
+@@ -335,6 +339,7 @@
+ /// 🔧️ Upserts `key` in the top-level trailer dictionary.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn diff_set_trailer_entry(base: &PdfSnapshot, key: &str, value: PdfObject, index: Option<usize>) -> PdfDiff {
++    let value = value.admitted();
+     let leaf = match base.trailer.iter().position(|e| e.key == key) {
+         Some(pos) => match replace_row(&base.trailer[pos].value, &value) {
+             None => return PdfDiff::default(),
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🔺️diff/🧭️path-addressing-and-validation/🦀️.rs	2026-12-23 21:50:52
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🔺️diff/🧭️path-addressing-and-validation/🦀️.rs	2026-12-23 21:51:17
+@@ -189,6 +189,9 @@
+ 
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub(super) fn validate_objects_diff(diff: &PdfObjectsDiff, base: &[PdfIndirectObject]) -> MutationApplyResult<()> {
++    if diff.added.iter().any(|item| item.id.gen == ObjRef::UNUSABLE_GENERATION) {
++        return Err(MutationApplyError::new("mutation.apply.unusable-generation", "an indirect object cannot carry the unusable generation").at(["objects"]));
++    }
+     let keys: Vec<ObjRef> = base.iter().map(|object| object.id).collect();
+     validate_named_keys(&keys, &diff.removed, &diff.modified.iter().map(|item| item.id).collect::<Vec<_>>(), &[], "objects")?;
+     let retained_keys:Vec<_>=keys.into_iter().filter(|id|!diff.removed.contains(id)).collect();

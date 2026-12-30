@@ -211,6 +211,20 @@ async fn raster_labels_resolve_german_locale() {
 }
 
 #[semio_framework_async_macros::async_test]
+async fn composite_input_uses_the_addressed_utility_then_the_app_tool() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/gesture-scope.json")).unwrap();
+    let mut app = semio_app().await;
+    for row in rows.as_array().unwrap() {
+        let mut view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::De, semio_ui_locale::Terminology::Native);
+        view.active_utility_id = row["utility"].as_str().map(str::to_owned);
+        view.active_tool_id = row["tool"].as_str().map(str::to_owned);
+        let json = render_with_view(&mut app, semio_s_artifact_raster_raster_editor::modes::edit::windows::composite::RASTER_PLAY_BODY_COMPOSITE, &view).await;
+        let scene = artifact_app_laws::decode_fixture_scene_with_lanes::<semio_plugin::Paint2dScene>(&json).expect("raster composite scene");
+        assert_eq!(scene.active_utility, row["expected"].as_str().unwrap());
+    }
+}
+
+#[semio_framework_async_macros::async_test]
 async fn composite_scene_syncs_document_and_assets() {
     let mut app = semio_app().await;
     let json = render(&mut app, semio_s_artifact_raster_raster_editor::modes::edit::windows::composite::RASTER_PLAY_BODY_COMPOSITE).await;

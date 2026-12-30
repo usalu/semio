@@ -1,0 +1,10 @@
+# Standalone IFC Pages R177
+
+Staged and independently verified on December 29 at 13:02 UTC in the local Pages checkout. The build contains 8 static files, 6,463,409 bytes, inventory SHA-256 `134ed24951bd8768c021cda059d24510269bca0f9d7e96bf66fb5962b1963f06`. The user retains commit and push.
+
+The editor consumes duplication offsets after an IFC wall, beam, column, or slab is successfully duplicated. It protects later input, invalid or cancelled commands, and unrelated drafts. The browser now switches directly between an independently editable wall copy and its source when the submitted offset is the only prior draft.
+
+- The managed Chromium regression inventory passed all four slices for this exact package. The 57 files ran 71 checks and 716 assertions, without skipped or failed tests. Batch `20261229T130047884Z-42528-aux3x4`; independent package, inventory, and receipt verification `20261229T130300518Z-47930-06w6bd`. Case inventory SHA-256 `e80a50e7fd45df90887a8979e80fa0d659f51b1e942a92a2556217e611091088`. The real duplicate case verified authoring an independent wall copy, editing its extrusion, selecting the source, preserving source depth, and undo/redo.
+- Authenticated Chromium also independently authored #21, duplicated it to #32, selected #21 directly, and undid #32 without a discard dialog. Ordinary focused geometry, section, measurement, and duplicate-draft coverage passed 28 checks and 109 assertions, `20261229T130157983Z-46096-l8r5u9`. The [draft test report](ifc-duplicate-draft-report.md) describes the red proof and exact version/value fence.
+- Guarded ordinary install `20261229T130040638Z-42398-9brj10`, build `20261229T130040757Z-42403-z9ur6e`, exact ordinary comparison `20261229T130041126Z-42397-lr1s60`, strict TypeScript `20261229T130047858Z-42527-fxfmd0`, stage `20261229T130235791Z-47376-9co3sm`, independent checkout `20261229T130235912Z-47382-9gkjd5`.
+- The repository-native owner artifact, its Chromium acceptance, and the shared multi-user workflow remain open. The standalone release sweep verifies its pinned inventory and does not provide evidence for those gates.

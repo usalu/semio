@@ -1,0 +1,10 @@
+{
+  "name": "fixture.svg",
+  "mime": "image/svg+xml",
+  "width": 16,
+  "height": 12,
+  "supported": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"12\" viewBox=\"0 0 16 12\"><rect width=\"16\" height=\"12\" fill=\"#2a71c4\"/></svg>",
+  "gradient": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"12\" viewBox=\"0 0 16 12\"><defs><linearGradient id=\"fade\"><stop offset=\"0\" stop-color=\"#ff0000\"/><stop offset=\"1\" stop-color=\"#0000ff\"/></linearGradient></defs><rect width=\"16\" height=\"12\" fill=\"url(#fade)\"/></svg>",
+  "external": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"12\"><rect width=\"16\" height=\"12\" fill=\"url(https://svg-external.invalid/pixel.png)\"/></svg>",
+  "origin": "https://svg-external.invalid"
+}

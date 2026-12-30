@@ -1,0 +1,9 @@
+# Comparison acceptance evidence guard
+
+Reproduced before the change: validateJobEvidence accepted a single unrelated passing verdict for both compare-en and compare-status-en because sweep-wave3.ts fell through to the generic nonempty/all-pass rule. That could allow a successful but incomplete or misdirected local run to be reconciled as a comparison gate. It was an evidence-validation defect, not evidence that the actual comparison passed.
+
+The ticket acceptance-evidence.mjs now binds comparison jobs to the exact mode, EN/DE locale and argument; requires the complete ordered changed-report, highlight, self-compare and clean-console verdicts; validates localized report strings, the observed independent difflib markers and clean fault list. The status variant additionally requires both correct selected filenames, visible polite/status pending observations and retirement for the earlier and identical comparisons. It preserves generic behavior for unrelated sweep-wave3 jobs. Highlight evidence is still the journey boolean; this validator does not independently reconstruct pixels.
+
+Schema-first neutral cases first failed against the old validator, then passed all 42 valid and invalid EN/DE cases after the fix; Python/SQLite independently checked the emitted neutral rows and agreed on all 42. The existing acceptance-evidence and static-acceptance-plan suites passed 28/28. No browser, full build, Pages checkout modification, proof copy or publication occurred. The current stricter gate applies when evidence is next read; historical passing evidence lacking these facts may no longer be admissible. Other generic journey branches were not audited or strengthened by this change.
+
+Files: acceptance-evidence.mjs; compare-evidence.schema.json, compare-evidence-cases.json, compare-evidence-test.mjs and compare-evidence-oracle.py in this ticket.

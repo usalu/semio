@@ -512,6 +512,34 @@ fn a_closed_tree_section_keeps_its_header_toolbar_live_and_collapses_only_its_ro
     assert!(close(fixture.rect(row).height, 0.0), "closed form rows stay collapsed");
 }
 
+#[test]
+fn tree_header_toolbar_keeps_a_shared_seam_in_both_flows() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🪟️window-panes/🧪️tests/🥼️staged-form/🔣️.json")).unwrap();
+    let metrics = TreeRowMetrics::from_theme(&semio_ui_theme::Theme::default());
+    let header = metrics.row_height;
+    let height = 2.0 * header;
+    let toolbar_layout = LayoutSpec::Stack(StackLayout { axis: Axis::Horizontal, gap: SpaceToken::Sm, ..StackLayout::default() });
+    for width in fixture["widths"].as_array().unwrap().iter().map(|value| value.as_f64().unwrap() as f32) {
+        for reversed in [false, true] {
+            let mut fixture = Fixture::new();
+            let tree = fixture.push(LayoutNodeKind::Tree { height, header: 0.0, reversed }, None, None);
+            let section = fixture.push(LayoutNodeKind::TreeSection { header, height, expanded: true, reversed }, Some(tree), None);
+            let toolbar = fixture.push(LayoutNodeKind::TreeHeaderToolbar { header, reversed }, Some(section), Some(&toolbar_layout));
+            let control = LayoutNodeKind::IconControl { width: header, height: header };
+            let execute = fixture.push(control, Some(toolbar), None);
+            let reset = fixture.push(control, Some(toolbar), None);
+            fixture.push(LayoutNodeKind::TreeRow { row: header, height: header, expanded: false, reversed, lead: 0.0 }, Some(section), None);
+            fixture.solve(width, height);
+
+            let (execute, reset) = (fixture.rect(execute), fixture.rect(reset));
+            assert!(close(execute.x + execute.width, reset.x));
+            assert!(close(reset.x + reset.width, width));
+            assert!(close(execute.y, if reversed { header } else { 0.0 }));
+            assert!(close(execute.y, reset.y));
+        }
+    }
+}
+
 /// 🪟️ LAW (ticket 26/09/23 session 14d, WG11 P5): a windowed section's FIRST materialised row carries the leading spacer — it
 /// starts `lead` past the header, its successors keep the row pitch, and the section band spans header + lead + rows + trail, so
 /// the scroll extent covers every unmaterialised row. In an up-flow (reversed) section the spacer sits between the header and

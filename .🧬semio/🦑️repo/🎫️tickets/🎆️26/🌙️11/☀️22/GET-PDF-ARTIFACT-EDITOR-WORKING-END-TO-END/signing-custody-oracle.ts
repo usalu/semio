@@ -1,0 +1,18 @@
+import Ajv from "ajv";
+import { readFileSync } from "node:fs";
+const root = "/Users/ueli/Documents/semio/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔏️signature/🔐️signing-custody";
+const schema = JSON.parse(readFileSync(root + "/schema.json", "utf8"));
+const law = JSON.parse(readFileSync(root + "/cases.json", "utf8"));
+const ajv = new Ajv();
+if (!ajv.validate(schema, law)) throw new Error(JSON.stringify(ajv.errors));
+const entries = new Map<number, { owner: string; revision: string; key: boolean }>();
+let next = 0;
+const begin = (owner: string) => { if (entries.size >= law.capacity) return null; const id = ++next; entries.set(id, { owner, revision: "1", key: false }); return id; };
+const attach = (owner: string, id: number) => { const entry = entries.get(id); if (!entry || entry.owner !== owner || entry.key) return false; entry.key = true; return true; };
+const take = (owner: string, revision: string, id: number) => { const entry = entries.get(id); if (!entry || entry.owner !== owner || entry.revision !== revision || !entry.key) return false; entries.delete(id); return true; };
+const first = begin(law.owner)!;
+const actual: Record<string, boolean> = { beforeKey: take(law.owner, "1", first), wrongAttachment: attach(law.other, first), attached: attach(law.owner, first), repeatAttachment: attach(law.owner, first), wrongOwner: take(law.other, "1", first), changedRevision: take(law.owner, "2", first), firstTake: take(law.owner, "1", first), secondTake: take(law.owner, "1", first) };
+const second = begin(law.owner)!; const third = begin(law.other)!;
+actual.full = begin(law.owner) === null; actual.cancel = entries.delete(second); entries.delete(third); actual.retired = attach(law.other, third);
+if (!ajv.validate({ const: law.expected }, actual)) throw new Error(JSON.stringify({ actual, expected: law.expected }));
+console.log(JSON.stringify(actual));

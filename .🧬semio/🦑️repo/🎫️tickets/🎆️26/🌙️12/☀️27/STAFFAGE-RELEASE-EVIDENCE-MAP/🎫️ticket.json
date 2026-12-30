@@ -1,0 +1,33 @@
+{
+  "title": "Staffage release evidence map",
+  "emoji": "🗺️",
+  "status": "closed",
+  "description": "Map current device interaction playback startup export and styling evidence and remaining gaps",
+  "summary": "Consolidated release workflow evidence and prioritized remaining route, device, startup and export gaps.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 06:02:12",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Map current device interaction playback startup export and styling evidence and remaining gaps"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 06:05:53",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Consolidated release workflow evidence and prioritized remaining route, device, startup and export gaps.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-RELEASE-EVIDENCE-MAP/evidence.md"
+        }
+      ]
+    }
+  ]
+}

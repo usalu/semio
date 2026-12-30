@@ -1,0 +1,51 @@
+[
+  {
+    "props": {
+      "message": "Loading",
+      "progress": {
+        "label": "Loading media"
+      },
+      "action": {
+        "label": "Cancel"
+      }
+    },
+    "expected": {
+      "role": "status",
+      "progress": "Loading media",
+      "value": null,
+      "action": "Cancel"
+    }
+  },
+  {
+    "props": {
+      "message": "Darstellung",
+      "progress": {
+        "label": "Fortschritt",
+        "value": 3,
+        "max": 9
+      }
+    },
+    "expected": {
+      "role": "status",
+      "progress": "Fortschritt",
+      "value": "3",
+      "action": null
+    }
+  },
+  {
+    "props": {
+      "error": true,
+      "message": "Render failed",
+      "detail": "Unsupported image",
+      "action": {
+        "label": "Retry"
+      }
+    },
+    "expected": {
+      "role": "alert",
+      "progress": null,
+      "value": null,
+      "action": "Retry"
+    }
+  }
+]

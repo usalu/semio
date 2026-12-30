@@ -26,19 +26,34 @@
   "ISO-21",
   "ISO-22",
   "ISO-23",
-  "ISO-24"
+  "ISO-24",
+  "ISO-25",
+  "ISO-26",
+  "ISO-27",
+  "ISO-28",
+  "ISO-29",
+  "ISO-30",
+  "ISO-31",
+  "ISO-32",
+  "ISO-33",
+  "ISO-34",
+  "ISO-35",
+  "ISO-36",
+  "ISO-37",
+  "ISO-38",
+  "ISO-39"
  ],
  "items": [
   {
    "id": "ISO-01",
-   "clause": "ISO 16757-1:2015 §§3–4",
+   "clause": "ISO 16757-1:2015 §§3.1, 4.2, 7.2, 9",
    "entity": "Catalogue / Selection",
    "realisation": {
     "kind": "check",
     "checks": [
-     "iso16757.1.3.1.header",
-     "iso16757.1.3.2.refs",
-     "iso16757.1.4.2.selection"
+     "iso16757.1.3.1.",
+     "iso16757.1.3.2.",
+     "iso16757.1.4.2."
     ]
    },
    "description": {
@@ -48,19 +63,28 @@
   },
   {
    "id": "ISO-02",
-   "clause": "ISO 16757-1:2015 §§5–7",
+   "clause": "ISO 16757-1:2015 §§3.3, 6, 9.1",
    "entity": "Property / Product",
    "realisation": {
     "kind": "check",
     "checks": [
+     "iso16757.1.5.2.required",
      "iso16757.1.5.3.values",
+     "iso16757.1.5.3.unknownDef.",
+     "iso16757.1.5.3.unit.",
+     "iso16757.1.5.3.min.",
+     "iso16757.1.5.3.max.",
+     "iso16757.1.5.3.enum.",
      "iso16757.1.6.1.domain",
-     "iso16757.1.7.accessories"
+     "iso16757.1.6.param",
+     "iso16757.1.7.accessories",
+     "iso16757.1.7.1.",
+     "iso16757.1.7.2."
     ]
    },
    "description": {
-    "en": "Checks cover modeled property values, domains and accessory records.",
-    "de": "Prüfungen erfassen modellierte Attributwerte, Wertebereiche und Zubehördatensätze."
+    "en": "Checks cover the required properties of a class, the modeled property values, the parameter domains of variants, and accessories and compositions with resolvable parts, positive quantities and no cycle.",
+    "de": "Prüfungen erfassen die geforderten Eigenschaften einer Klasse, modellierte Attributwerte, Parameterbereiche der Varianten sowie Zubehör und Zusammensetzungen mit auflösbaren Teilen, positiven Mengen und ohne Zyklus."
    }
   },
   {
@@ -86,15 +110,16 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "iso16757.2.5.1.primitive.",
+     "iso16757.2.geometry",
+     "iso16757.2.5.1.",
      "iso16757.2.5.4.ports.",
-     "iso16757.2.6.1.graph.",
-     "iso16757.2.7.1.bbox."
+     "iso16757.2.6.1.",
+     "iso16757.2.7.1."
     ]
    },
    "description": {
-    "en": "The report reaches geometry primitive, port, graph and bounding-box checks.",
-    "de": "Der Bericht führt Prüfungen für Geometrieprimitive, Anschlüsse, Graphen und Begrenzungsquader aus."
+    "en": "The report reaches geometry object and primitive, shape, solid volume, graph and bounding-box checks, and the medium, type and connection of ports.",
+    "de": "Der Bericht führt Prüfungen für Geometrieobjekte und Primitive, Form, Körpervolumen, Graph und Begrenzungsquader sowie für Medium, Art und Verbindung der Anschlüsse aus."
    }
   },
   {
@@ -115,20 +140,23 @@
   },
   {
    "id": "ISO-06",
-   "clause": "ISO 16757-4:2025 §§4–6",
+   "clause": "ISO 16757-4:2025 §§4.2–4.4, 5.1",
    "entity": "Dictionary",
    "realisation": {
     "kind": "check",
     "checks": [
      "iso16757.4.4.3.structure",
-     "iso16757.4.4.4.relationship.",
-     "iso16757.4.5.1.mapping",
-     "iso16757.4.6.3.2.controlled"
+     "iso16757.4.4.3.reference",
+     "iso16757.4.4.3.subject",
+     "iso16757.4.4.3.*",
+     "iso16757.4.4.4.",
+     "iso16757.4.4.rel",
+     "iso16757.4.5.1.mapping"
     ]
    },
    "description": {
-    "en": "The report checks the modeled dictionary structure, relations, property mapping and controlled vocabulary.",
-    "de": "Der Bericht prüft modellierte Wörterbuchstruktur, Beziehungen, Eigenschaftszuordnung und kontrolliertes Vokabular."
+    "en": "The report checks the dictionary reference, unique subjects and their kinds, acyclic relations with resolvable endpoints and valid cardinality, and the ISO 12006-3 mapping.",
+    "de": "Der Bericht prüft die Wörterbuchreferenz, eindeutige Subjekte und ihre Arten, azyklische Beziehungen mit auflösbaren Endpunkten und gültiger Kardinalität sowie die Abbildung auf ISO 12006-3."
    }
   },
   {
@@ -149,18 +177,19 @@
   },
   {
    "id": "ISO-08",
-   "clause": "ISO 16757-5:2025 §§4–6",
+   "clause": "ISO 16757-5:2025 §§4.1, 6.10",
    "entity": "ProductCatalogueExchange",
    "realisation": {
     "kind": "check",
     "checks": [
      "iso16757.5.4.1.exchangeProcess",
-     "iso16757.5.6.10.partNumber"
+     "iso16757.5.edition.profile",
+     "iso16757.5.6.10."
     ]
    },
    "description": {
-    "en": "The checks cover the recorded exchange process and part number.",
-    "de": "Die Prüfungen erfassen den hinterlegten Austauschprozess und die Teilenummer."
+    "en": "The checks show the recorded exchange process, the edition profile, and the part number with its function identifier. Content the application needs for the process and does not find keeps the row open; which content the clause requires is not confirmed.",
+    "de": "Die Prüfungen zeigen den erfassten Austauschprozess, das Editionsprofil und die Teilenummer mit ihrer Funktionskennung. Fehlen Inhalte, die die Anwendung für den Prozess benötigt, bleibt die Zeile offen; welche Inhalte der Abschnitt verlangt, ist nicht bestätigt."
    }
   },
   {
@@ -202,6 +231,7 @@
     "kind": "check",
     "checks": [
      "iso16757.2.5.3.1.overall.",
+     "iso16757.2.5.3.5.spaceId.",
      "iso16757.2.5.3.5.spaceVolume."
     ]
    },
@@ -221,8 +251,8 @@
     ]
    },
    "description": {
-    "en": "IFC4 library projection preserves eligible scalar product and series values, including length, area, volume, mass and duration values converted to SI with explicit IFC units and external dictionary GUID links.",
-    "de": "Die IFC4-Bibliotheksprojektion erhält geeignete skalare Produkt- und Serienwerte, einschließlich in SI umgerechneter Längen-, Flächen-, Volumen-, Masse- und Dauerwerte mit ausdrücklichen IFC-Einheiten und externer Wörterbuch-GUID-Verknüpfungen."
+    "en": "IFC4 library projection preserves eligible scalar product and series values, including length, area, volume, mass and duration values converted to SI, kelvin and Celsius temperatures kept on their declared scale, explicit IFC units and external dictionary GUID links. Pressure values are refused because the catalogue does not distinguish ordinary from sound pressure.",
+    "de": "Die IFC4-Bibliotheksprojektion erhält geeignete skalare Produkt- und Serienwerte, einschließlich in SI umgerechneter Längen-, Flächen-, Volumen-, Masse- und Dauerwerte, Temperaturen in Kelvin und Grad Celsius auf ihrer angegebenen Skala, ausdrücklicher IFC-Einheiten und externer Wörterbuch-GUID-Verknüpfungen. Druckwerte werden abgelehnt, weil der Katalog gewöhnlichen Druck nicht von Schalldruck unterscheidet."
    }
   },
   {
@@ -326,14 +356,14 @@
     ]
    },
    "description": {
-    "en": "Reviews inherited product-class properties through recorded isSubtypeOf links and flags more than one supertype. Missing, cyclic, ambiguous or over-budget data remains unverified; complete data-template and ISO 12006 mapping conformance remain open.",
-    "de": "Prüft geerbte Produktklasseneigenschaften über erfasste isSubtypeOf-Beziehungen und meldet mehr als ein Obersubjekt. Fehlende, zyklische, mehrdeutige oder budgetüberschreitende Daten bleiben ungeprüft; die vollständige Konformität der Datenvorlage und ISO-12006-Abbildung bleibt offen."
+    "en": "Reviews inherited product-class properties through recorded subtype relationships and flags more than one supertype. Missing, cyclic, ambiguous or over-budget data remains unverified; complete data-template and ISO 12006 mapping conformance remain open.",
+    "de": "Prüft geerbte Produktklasseneigenschaften über erfasste Untertypbeziehungen und meldet mehr als ein Obersubjekt. Fehlende, zyklische, mehrdeutige oder budgetüberschreitende Daten bleiben ungeprüft; die vollständige Konformität der Datenvorlage und ISO-12006-Abbildung bleibt offen."
    }
   },
   {
    "id": "ISO-20",
    "clause": "ISO 16757-4:2025 §4.4.3",
-   "entity": "Dictionary hasBlock endpoints",
+   "entity": "Dictionary block relationship",
    "realisation": {
     "kind": "check",
     "checks": [
@@ -341,14 +371,14 @@
     ]
    },
    "description": {
-    "en": "Reviews the explicitly mapped product or catalogue source and block target of recorded hasBlock relationships. Missing, duplicate and ambiguously mapped subjects remain unverified. Complete dictionary and data-template exchange remains open.",
-    "de": "Prüft die ausdrücklich zugeordneten Produkt- oder Katalogquellen und Blockziele erfasster hasBlock-Beziehungen. Fehlende, doppelte und mehrdeutig zugeordnete Subjekte bleiben ungeprüft. Der vollständige Wörterbuch- und Datenvorlagenaustausch bleibt offen."
+    "en": "Reviews the explicitly mapped product or catalogue source and block target of recorded 'Has block' relationships. Missing, duplicate and ambiguously mapped subjects remain unverified. Complete dictionary and data-template exchange remains open.",
+    "de": "Prüft die ausdrücklich zugeordneten Produkt- oder Katalogquellen und Blockziele erfasster Beziehungen 'Hat Block'. Fehlende, doppelte und mehrdeutig zugeordnete Subjekte bleiben ungeprüft. Der vollständige Wörterbuch- und Datenvorlagenaustausch bleibt offen."
    }
   },
   {
    "id": "ISO-21",
    "clause": "ISO 16757-4:2025 §4.4.2",
-   "entity": "Dictionary hasPart endpoints",
+   "entity": "Dictionary part relationship",
    "realisation": {
     "kind": "check",
     "checks": [
@@ -356,8 +386,8 @@
     ]
    },
    "description": {
-    "en": "Reviews the same-kind requirement for recorded hasPart links between explicitly mapped product-class, catalogue and property-block subjects. Missing, duplicate or ambiguous mappings remain unverified; complete dictionary exchange remains open.",
-    "de": "Prüft die Gleichartigkeit erfasster hasPart-Beziehungen zwischen ausdrücklich zugeordneten Produktklassen-, Katalog- und Eigenschaftsblocksubjekten. Fehlende, doppelte oder mehrdeutige Zuordnungen bleiben ungeprüft; der vollständige Wörterbuchaustausch bleibt offen."
+    "en": "Reviews the same-kind requirement for recorded 'Has part' relationships between explicitly mapped product-class, catalogue and property-block subjects. Missing, duplicate or ambiguous mappings remain unverified; complete dictionary exchange remains open.",
+    "de": "Prüft die Gleichartigkeit erfasster Beziehungen 'Hat Teil' zwischen ausdrücklich zugeordneten Produktklassen-, Katalog- und Eigenschaftsblocksubjekten. Fehlende, doppelte oder mehrdeutige Zuordnungen bleiben ungeprüft; der vollständige Wörterbuchaustausch bleibt offen."
    }
   },
   {
@@ -404,6 +434,246 @@
     "en": "Reviews each stored controlled value against its explicitly referenced list. Missing or duplicate lists and contextual applicability remain unverified; complete dictionary and template exchange remain open.",
     "de": "Prüft jeden gespeicherten kontrollierten Wert anhand seiner ausdrücklich referenzierten Liste. Fehlende oder doppelte Listen und die kontextuelle Anwendbarkeit bleiben ungeprüft; der vollständige Wörterbuch- und Vorlagenaustausch bleibt offen."
    }
+  },
+  {
+   "id": "ISO-25",
+   "clause": "IFC4 ADD2 TC1 IfcDocumentInformation, IfcDocumentReference, IfcRelAssociatesDocument",
+   "entity": "Catalogue / External documents",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "iso16757.ifc4.catalogueProjection"
+    ]
+   },
+   "description": {
+    "en": "The IFC4 catalogue-library projection associates supported catalogue-level document identifiers, URIs and media types with the library. Language and checksum are refused; product links and ISO 16757-5 view conformance remain unverified.",
+    "de": "Die IFC4-Katalogbibliotheksprojektion verknüpft unterstützte Katalogdokument-Kennungen, URIs und Medientypen mit der Bibliothek. Sprache und Prüfsumme werden abgelehnt; Produktverknüpfungen und die Sichtkonformität nach ISO 16757-5 bleiben ungeprüft."
+   }
+  },
+  {
+   "id": "ISO-26",
+   "clause": "ISO 16757-1:2015 §3.1",
+   "entity": "Catalogue / Lifecycle / Names",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "iso16757.1.5.1.name",
+     "iso16757.1.5.1.lifecycle."
+    ]
+   },
+   "description": {
+    "en": "Shows the revision and the lifecycle status of the catalogue, keeps the row open when one is missing, and checks that its entries are named in every language it uses. The clause heading is confirmed; its text has not been read.",
+    "de": "Zeigt Revision und Lebenszyklusstatus des Katalogs, lässt die Zeile offen, wenn eine Angabe fehlt, und prüft, dass seine Einträge in jeder verwendeten Sprache benannt sind. Die Überschrift des Abschnitts ist bestätigt, sein Text wurde nicht gelesen."
+   }
+  },
+  {
+   "id": "ISO-27",
+   "clause": "ISO 16757-1:2015 §3.7",
+   "entity": "Catalogue / Dictionary reference",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "iso16757.1.5.1.dictionaryRef",
+     "iso16757.1.5.1.dictionaryAlign",
+     "iso16757.1.5.groupSubject.",
+     "iso16757.1.5.3.dictProp."
+    ]
+   },
+   "description": {
+    "en": "Checks that the catalogue names its dictionary with a version, that both agree with the dictionary in the document, and that product groups and properties link to entries that exist there. The clause heading is confirmed; its text has not been read.",
+    "de": "Prüft, dass der Katalog sein Wörterbuch mit Version nennt, beide mit dem Wörterbuch im Dokument übereinstimmen und Produktgruppen und Eigenschaften auf dort vorhandene Einträge verweisen. Die Überschrift des Abschnitts ist bestätigt, sein Text wurde nicht gelesen."
+   }
+  },
+  {
+   "id": "ISO-28",
+   "clause": "ISO 16757-1:2015 §§5, 9.1",
+   "entity": "Property definition",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "iso16757.1.6.kind.",
+     "iso16757.1.6.dataType.",
+     "iso16757.1.6.cardinality.",
+     "iso16757.1.6.unit",
+     "iso16757.1.6.valueUnit.",
+     "iso16757.1.6.valueEntry."
+    ]
+   },
+   "description": {
+    "en": "Checks the kind, data type, cardinality and unit of each property definition, and that the factor to SI of every unit in the catalogue is greater than zero; a value that is not entered stays open. The clause headings are confirmed; their text has not been read.",
+    "de": "Prüft Art, Datentyp, Kardinalität und Einheit jeder Eigenschaftsdefinition sowie, dass der Umrechnungsfaktor zur SI-Einheit bei jeder Einheit im Katalog größer als null ist; ein nicht eingegebener Wert bleibt offen. Die Überschriften der Abschnitte sind bestätigt, ihr Text wurde nicht gelesen."
+   }
+  },
+  {
+   "id": "ISO-29",
+   "clause": "ISO 16757-1:2015 §4.2",
+   "entity": "Product index",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "iso16757.1.6.4."
+    ]
+   },
+   "description": {
+    "en": "Checks that each product index points to an existing product and variant, and shows how many of its search tags name the product. The clause heading is confirmed; its text has not been read.",
+    "de": "Prüft, dass jeder Produktindex auf ein vorhandenes Produkt und eine vorhandene Variante verweist, und zeigt, wie viele seiner Suchbegriffe das Produkt nennen. Die Überschrift des Abschnitts ist bestätigt, sein Text wurde nicht gelesen."
+   }
+  },
+  {
+   "id": "ISO-30",
+   "clause": "ISO 16757-1:2015 §§7.1, 7.2",
+   "entity": "Variant / Article number / Geometry",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "iso16757.1.6.article.",
+     "iso16757.1.6.variantGeom."
+    ]
+   },
+   "description": {
+    "en": "Checks that a stated article number is not empty and that the geometry of a variant exists. The clause headings are confirmed; their text has not been read.",
+    "de": "Prüft, dass eine angegebene Artikelnummer nicht leer ist und die Geometrie einer Variante vorhanden ist. Die Überschriften der Abschnitte sind bestätigt, ihr Text wurde nicht gelesen."
+   }
+  },
+  {
+   "id": "ISO-31",
+   "clause": "ISO 16757-1:2015 §7.4",
+   "entity": "Descriptive object",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "iso16757.4.media."
+    ]
+   },
+   "description": {
+    "en": "Checks that each descriptive object states a media type and an address. The clause heading is confirmed; its text has not been read.",
+    "de": "Prüft, dass jedes beschreibende Objekt einen Medientyp und eine Adresse angibt. Die Überschrift des Abschnitts ist bestätigt, sein Text wurde nicht gelesen."
+   }
+  },
+  {
+   "id": "ISO-32",
+   "clause": "ISO 16757-1:2015 §10",
+   "entity": "Building information model",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "iso16757.1.10.bim"
+    ]
+   },
+   "description": {
+    "en": "Checks that a selected product resolves to a geometry that can be placed in a building information model. The clause heading is confirmed; its text has not been read.",
+    "de": "Prüft, dass ein ausgewähltes Produkt zu einer Geometrie führt, die sich in ein Bauwerksinformationsmodell einsetzen lässt. Die Überschrift des Abschnitts ist bestätigt, sein Text wurde nicht gelesen."
+   }
+  },
+  {
+   "id": "ISO-33",
+   "clause": "ISO 16757-2:2016 §5.4",
+   "entity": "Surface",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "iso16757.2.5.4.surface."
+    ]
+   },
+   "description": {
+    "en": "Checks the entered surfaces: a purpose and a positive extent along two axes. The clause requires neither; it describes colour and texture, which are not modeled, so the row never passes.",
+    "de": "Prüft die eingegebenen Flächen: einen Zweck und positive Abmessungen in zwei Achsen. Der Abschnitt verlangt beides nicht; er beschreibt Farbe und Textur, die nicht modelliert sind, die Zeile gilt daher nie als erfüllt."
+   }
+  },
+  {
+   "id": "ISO-34",
+   "clause": "ISO 16757-2:2016 §5.3.5",
+   "entity": "Installation space",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "iso16757.2.5.3.5.clearance."
+    ]
+   },
+   "description": {
+    "en": "Shows the smallest gap between the product and its installation space. The clause names the space without a value, so nothing is compared.",
+    "de": "Zeigt den kleinsten Abstand zwischen dem Produkt und seinem Montageraum. Der Abschnitt nennt den Raum ohne Wert, es wird daher nichts verglichen."
+   }
+  },
+  {
+   "id": "ISO-35",
+   "clause": "ISO 16757-2:2016 §6.5",
+   "entity": "Geometry parameters",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "iso16757.2.6.2."
+    ]
+   },
+   "description": {
+    "en": "Checks that geometry parameters are bound to existing properties and that the geometry can be evaluated with their values. The clause heading is confirmed; its text has not been read.",
+    "de": "Prüft, dass Geometrieparameter an vorhandene Eigenschaften gebunden sind und sich die Geometrie mit ihren Werten auswerten lässt. Die Überschrift des Abschnitts ist bestätigt, sein Text wurde nicht gelesen."
+   }
+  },
+  {
+   "id": "ISO-36",
+   "clause": "ISO 16757-4:2025 §§4.5, 5.2.2",
+   "entity": "Dictionary property",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "iso16757.4.5.1.property",
+     "iso16757.4.5.1.constraint.",
+     "iso16757.4.5.applicable."
+    ]
+   },
+   "description": {
+    "en": "Checks the data type and unit of each dictionary property, ordered value limits, and that the subjects it applies to exist. The clause headings are confirmed; their text has not been read in full.",
+    "de": "Prüft Datentyp und Einheit jeder Wörterbucheigenschaft, geordnete Wertgrenzen und dass die Subjekte, für die sie gilt, vorhanden sind. Die Überschriften der Abschnitte sind bestätigt, ihr Text wurde nicht vollständig gelesen."
+   }
+  },
+  {
+   "id": "ISO-37",
+   "clause": "ISO 16757-4:2025 §6.3.2",
+   "entity": "Controlled value list",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "iso16757.4.5.1.controlledList",
+     "iso16757.4.6.listValue.",
+     "iso16757.4.6.3.2.controlled",
+     "iso16757.4.6.3.2.*"
+    ]
+   },
+   "description": {
+    "en": "Checks that each controlled list has values, that no value is empty, that its context subjects exist, and that values remain after filtering by subject.",
+    "de": "Prüft, dass jede kontrollierte Liste Werte hat, kein Wert leer ist, ihre Kontextsubjekte vorhanden sind und nach dem Filtern nach Subjekt Werte übrig bleiben."
+   }
+  },
+  {
+   "id": "ISO-38",
+   "clause": "ISO 16757-5:2025 §8",
+   "entity": "Part number script",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "iso16757.5.8."
+    ]
+   },
+   "description": {
+    "en": "Checks that a part number script names its function, stays within the limits of this application and uses none of the calls it refuses. The standard gives no such limits, so the rows never pass. The clause heading is confirmed; its text has not been read.",
+    "de": "Prüft, dass ein Teilenummer-Skript seine Funktion nennt, innerhalb der Grenzen dieser Anwendung bleibt und keinen der abgelehnten Aufrufe nutzt. Die Norm nennt keine solchen Grenzen, die Zeilen gelten daher nie als erfüllt. Die Überschrift des Abschnitts ist bestätigt, sein Text wurde nicht gelesen."
+   }
+  },
+  {
+   "id": "ISO-39",
+   "clause": "ISO 16757-5:2025 §6.1",
+   "entity": "IFC catalogue view",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "iso16757.5.6.1.ifcView"
+    ]
+   },
+   "description": {
+    "en": "States that conformance with the IFC catalogue view has not been verified. The row never passes.",
+    "de": "Gibt an, dass die Konformität mit der IFC-Katalogsicht nicht nachgewiesen ist. Die Zeile wird nie als erfüllt gemeldet."
+   }
   }
  ],
  "sections": [
@@ -416,19 +686,38 @@
    "specIds": [
     "ISO-01",
     "ISO-02",
-    "ISO-03"
+    "ISO-03",
+    "ISO-26",
+    "ISO-27",
+    "ISO-28",
+    "ISO-29",
+    "ISO-30",
+    "ISO-31",
+    "ISO-32"
    ]
   },
   {
    "id": "geometry",
    "title": {
-    "en": "Geometry and clearance",
-    "de": "Geometrie und Freiraum"
+    "en": "Part 2: Geometry and clearance",
+    "de": "Teil 2: Geometrie und Freiraum"
    },
    "specIds": [
     "ISO-04",
     "ISO-05",
     "ISO-11",
+    "ISO-33",
+    "ISO-34",
+    "ISO-35"
+   ]
+  },
+  {
+   "id": "exchange-geometry",
+   "title": {
+    "en": "Part 5: Geometry for exchange",
+    "de": "Teil 5: Geometrie für den Austausch"
+   },
+   "specIds": [
     "ISO-13",
     "ISO-14",
     "ISO-15",
@@ -450,7 +739,9 @@
     "ISO-21",
     "ISO-22",
     "ISO-23",
-    "ISO-24"
+    "ISO-24",
+    "ISO-36",
+    "ISO-37"
    ]
   },
   {
@@ -464,7 +755,10 @@
     "ISO-09",
     "ISO-10",
     "ISO-12",
-    "ISO-17"
+    "ISO-17",
+    "ISO-25",
+    "ISO-38",
+    "ISO-39"
    ]
   }
  ]

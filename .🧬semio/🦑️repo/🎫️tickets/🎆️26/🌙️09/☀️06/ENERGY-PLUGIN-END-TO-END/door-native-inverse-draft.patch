@@ -1,0 +1,132 @@
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️surface/🪟️compound-vertices/🧳️native/↩️inverse/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️surface/🪟️compound-vertices/🧳️native/↩️inverse/🦀️.rs
+@@ -1,5 +1,5 @@
+ //! ↩️ Accumulates already prepared historical aperture owners in individually funded pages.
+-use super::CompoundApertureVertices;
++use super::{CompoundApertureVertices, CompoundOpeningKind};
+ use semio_framework_value::{OriginalRetirementFailure, RetainedAllocationEffect, RetirementDemand, RetirementPollExit, ValueError, retained_clone::{RetainedCloneProgress, RetainedCloneRef, RetainedCloneStep}};
+ use semio_framework_value_persistent::list::{PagedList, PagedListReservationFailure, PagedListReservationOutcome};
+ use semio_s_artifact_energy_model_native_mutations::{custody::{self, Bound, Cursor, Held}, retained::{Done, Flight, Reply, native_child}, scalar::{Quote, add, bind, birth, child, invalid, nested, receipt, scalar}};
+@@ -8,9 +8,30 @@
+ type Rows = PagedList<CompoundApertureVertices, {usize::MAX}>;
+ type Vertices = Vec<[f64; 3]>;
+ 
++/// 🧾️ Reads exact original fields from one retained opening family.
++pub trait HistoricalOpening: Send + Sync + 'static {
++    fn identity(&self) -> crate::model::EntityId;
++    fn kind() -> CompoundOpeningKind;
++    fn vertices(&self) -> &Vertices;
++    fn scalars(&self) -> [f64; 3];
++}
++impl HistoricalOpening for crate::snapshot::state::StateFenestration {
++    fn identity(&self) -> crate::model::EntityId { self.id }
++    fn kind() -> CompoundOpeningKind { CompoundOpeningKind::Window }
++    fn vertices(&self) -> &Vertices { self.vertices_m.get() }
++    fn scalars(&self) -> [f64; 3] { [self.area_m2, self.height_m, self.sill_height_m] }
++}
++impl HistoricalOpening for crate::snapshot::state::StateDoor {
++    fn identity(&self) -> crate::model::EntityId { self.id }
++    fn kind() -> CompoundOpeningKind { CompoundOpeningKind::Door }
++    fn vertices(&self) -> &Vertices { self.vertices_m.get() }
++    fn scalars(&self) -> [f64; 3] { [self.area_m2, self.height_m, self.sill_height_m] }
++}
++
+ /// 🪟️ Prepares one original aperture ring under its exact retained row authority.
+ pub struct HistoricalAperture {
+     original: Bound,
++    mask: [bool; 3],
+     vertices: Option<Box<protocol::RetainedFieldPreparation<Vertices>>>,
+     raw: Held<Vertices>,
+     item: Held<CompoundApertureVertices>,
+@@ -20,12 +41,12 @@
+ }
+ impl HistoricalAperture {
+     /// 🌱️ Starts an empty historical row preparation.
+-    pub fn new() -> Self { Self { original: Default::default(), vertices: None, raw: Default::default(), item: Default::default(), phase: 0, closing: false, flight: Default::default() } }
+-    fn source<'a>(row: RetainedCloneRef<'a, crate::snapshot::state::StateFenestration>) -> RetainedCloneRef<'a, Vertices> { row.project(0, |value| value.vertices_m.get()) }
++    pub fn new(mask: [bool; 3]) -> Self { Self { original: Default::default(), mask, vertices: None, raw: Default::default(), item: Default::default(), phase: 0, closing: false, flight: Default::default() } }
++    fn source<'a, R: HistoricalOpening>(row: RetainedCloneRef<'a, R>) -> RetainedCloneRef<'a, Vertices> { row.project(0, |value| value.vertices()) }
+     /// ✅️ The complete prior ring is held privately for the paged inverse.
+     pub fn ready(&self) -> bool { !self.closing && self.phase == 5 && self.item.is_some() }
+     /// 📏️ Quotes the next bound field clone or item construction.
+-    pub fn quote(&self, row: RetainedCloneRef<'_, crate::snapshot::state::StateFenestration>, body: usize, max: u64) -> Result<Quote, ValueError> {
++    pub fn quote<R: HistoricalOpening>(&self, row: RetainedCloneRef<'_, R>, body: usize, max: u64) -> Result<Quote, ValueError> {
+         if self.closing || self.phase >= 5 || !self.flight.idle() { return Err(invalid()); }
+         row.check_binding(&self.original.0)?;
+         let nested_body = body.saturating_sub(1);
+@@ -39,7 +60,7 @@
+         }
+     }
+     /// 🪡️ Copies one bounded portion of the original ring before constructing its exact inverse row.
+-    pub fn advance_reply<'r>(&mut self, row: RetainedCloneRef<'_, crate::snapshot::state::StateFenestration>, body: usize, max: u64, effect: &mut RetainedAllocationEffect<'_>, reply: Reply<'r>, recover: bool) -> Result<Done<'r>, ValueError> {
++    pub fn advance_reply<'r, R: HistoricalOpening>(&mut self, row: RetainedCloneRef<'_, R>, body: usize, max: u64, effect: &mut RetainedAllocationEffect<'_>, reply: Reply<'r>, recover: bool) -> Result<Done<'r>, ValueError> {
+         if recover { row.check_binding(&self.original.0)?; }
+         let quote = if recover { None } else { Some(self.quote(row, body, max)) };
+         let grant = effect.grant();
+@@ -68,7 +89,8 @@
+                 },
+                 4 => {
+                     let vertices = self.raw.take().ok_or_else(invalid)?;
+-                    self.item.set(CompoundApertureVertices { id: row.get().id, new_vertices_m: vertices });
++                    let original = row.get().scalars();
++                    self.item.set(CompoundApertureVertices { kind: R::kind(), id: row.get().identity(), new_vertices_m: vertices, new_area_m2: self.mask[0].then_some(original[0]), new_height_m: self.mask[1].then_some(original[1]), new_sill_height_m: self.mask[2].then_some(original[2]) });
+                     self.phase = 5;
+                     receipt(scalar(2 * size_of::<Option<CompoundApertureVertices>>() + 2 * size_of::<Option<Vertices>>() + 1))
+                 },
+@@ -197,9 +219,9 @@
+     /// 📍️ The caller may select the next retained original row at this boundary.
+     pub fn accepts_row(&self) -> bool { !self.closing && self.phase == 0 && self.flight.idle() }
+     /// 📏️ Quotes the next retained source, inverse page or prior-owner close action.
+-    pub fn quote(&self, row: RetainedCloneRef<'_, crate::snapshot::state::StateFenestration>, body: usize, max: u64) -> Result<Quote, ValueError> {
++    pub fn quote<R: HistoricalOpening>(&self, row: RetainedCloneRef<'_, R>, mask: [bool; 3], body: usize, max: u64) -> Result<Quote, ValueError> {
+         if self.closing || self.phase >= 99 || !self.flight.idle() { return Err(invalid()); }
+-        if self.phase < 4 { if let Some(history) = self.history.as_ref() { row.check_binding(&history.original.0)?; } }
++        if self.phase < 4 { if let Some(history) = self.history.as_ref() { row.check_binding(&history.original.0)?; if history.mask != mask { return Err(invalid()); } } }
+         match self.phase {
+             0 => Ok((birth::<HistoricalAperture>(), 1)),
+             1 => { let (demand, work) = self.history.as_ref().ok_or_else(invalid)?.quote(row, body.saturating_sub(1), max)?; Ok((nested(demand, 1)?, work)) },
+@@ -210,13 +232,13 @@
+         }
+     }
+     /// 🪡️ Preserves the same original row and donated inverse through every suspended step.
+-    pub fn advance_reply<'r>(&mut self, row: RetainedCloneRef<'_, crate::snapshot::state::StateFenestration>, body: usize, max: u64, effect: &mut RetainedAllocationEffect<'_>, reply: Reply<'r>, recover: bool) -> Result<Done<'r>, ValueError> {
+-        if recover && self.phase < 4 { if let Some(history) = self.history.as_ref() { row.check_binding(&history.original.0)?; } }
+-        let quote = if recover { None } else { Some(self.quote(row, body, max)) };
++    pub fn advance_reply<'r, R: HistoricalOpening>(&mut self, row: RetainedCloneRef<'_, R>, mask: [bool; 3], body: usize, max: u64, effect: &mut RetainedAllocationEffect<'_>, reply: Reply<'r>, recover: bool) -> Result<Done<'r>, ValueError> {
++        if recover && self.phase < 4 { if let Some(history) = self.history.as_ref() { row.check_binding(&history.original.0)?; if history.mask != mask { return Err(invalid()); } } }
++        let quote = if recover { None } else { Some(self.quote(row, mask, body, max)) };
+         let grant = effect.grant();
+         custody::gated(effect, reply, quote, max, |effect, work| {
+             let progress = match self.phase {
+-                0 => { self.history = Some(Box::new(HistoricalAperture::new())); self.phase = 1; receipt(birth::<HistoricalAperture>()) },
++                0 => { self.history = Some(Box::new(HistoricalAperture::new(mask))); self.phase = 1; receipt(birth::<HistoricalAperture>()) },
+                 1 => {
+                     let history = self.history.as_mut().ok_or_else(invalid)?;
+                     let step = protocol::retained_routed!(self.flight, effect, recover, 1, body, max, None, *work,
+@@ -281,7 +303,7 @@
+     #[test]
+     fn denied_page_reservation_preserves_the_original_donor() {
+         let mut owner = CompoundInverseRows::new(1);
+-        let mut donor = Some(CompoundApertureVertices { id: crate::model::EntityId(7), new_vertices_m: vec![[0.0, 0.0, 0.0]] });
++        let mut donor = Some(CompoundApertureVertices { kind: CompoundOpeningKind::Door, id: crate::model::EntityId(7), new_vertices_m: vec![[0.0, 0.0, 0.0]], new_area_m2: Some(1.0), new_height_m: None, new_sill_height_m: None });
+         let expected = donor.clone();
+         let (demand, work) = owner.quote(&donor).unwrap();
+         assert!(demand.capacity_bytes > 0);
+@@ -309,7 +331,7 @@
+         let full = RetainedCloneGrant { maximum_items: 4096, maximum_copy_bytes: 1048576, maximum_capacity_bytes: 1048576, maximum_release_bytes: 1048576, maximum_depth: 64 };
+         let mut bank = EffectBank::new(Wallet::new(full, 1000000));
+         for id in 0..300 {
+-            let mut donor = Some(CompoundApertureVertices { id: crate::model::EntityId(id), new_vertices_m: vec![[id as f64, 0.0, 0.0]] });
++            let mut donor = Some(CompoundApertureVertices { kind: if id % 2 == 0 { CompoundOpeningKind::Window } else { CompoundOpeningKind::Door }, id: crate::model::EntityId(id), new_vertices_m: vec![[id as f64, 0.0, 0.0]], new_area_m2: Some(id as f64), new_height_m: None, new_sill_height_m: None });
+             for _ in 0..64 {
+                 if donor.is_none() { break; }
+                 let (demand, work) = owner.quote(&donor).unwrap();
+@@ -338,7 +360,7 @@
+         let RetainedWorkPoll::Complete(turn) = poll else { panic!("inverse transfer must settle") };
+         let (rows, _) = turn.result.unwrap().unwrap();
+         assert_eq!(rows.len(), 300);
+-        for (index, row) in rows.iter().enumerate() { assert_eq!(row.id.0 as usize, index); }
++        for (index, row) in rows.iter().enumerate() { assert_eq!(row.id.0 as usize, index); assert_eq!(row.kind, if index % 2 == 0 { CompoundOpeningKind::Window } else { CompoundOpeningKind::Door }); assert_eq!(row.new_area_m2, Some(index as f64)); assert_eq!(row.new_height_m, None); }
+         owner.begin_close();
+     }
+ }

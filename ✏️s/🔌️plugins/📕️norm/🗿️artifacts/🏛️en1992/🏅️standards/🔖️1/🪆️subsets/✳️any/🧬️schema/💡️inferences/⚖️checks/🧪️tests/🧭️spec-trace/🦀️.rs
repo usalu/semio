@@ -8,11 +8,16 @@ fn every_spec_id_is_traced_to_an_entity_check_or_a_design_case_entry_that_produc
     assert_traced(&TABLE, &Emitted::default().with_case_catalogue::<En1992Cases>(AnnexChoice::De).with_checks(crate::reach_tests::report_ids()));
 }
 
+/// 🧾️ The starts of the check ids that report a missing or refused input and belong to no spec id, each with its reason in the spec trace.
+fn input_checks() -> Vec<&'static str> {
+    include_str!("../../../../../🧭️spec-trace/🔣️.json").split("\"pattern\": \"").skip(1).filter_map(|rest| rest.split(['*', '"']).next()).collect()
+}
+
 #[test]
 fn no_emitted_check_family_is_untraced() {
     use semio_s_plugin_norm_compliance::spec_trace::Realisation;
     let fragments: Vec<&str> = TABLE.items.iter().filter_map(|item| match item.realisation { Realisation::Check(fragments) => Some(fragments), _ => None }).flatten().copied().collect();
-    let untraced: std::collections::BTreeSet<String> = crate::reach_tests::report_ids().into_iter().filter(|id| !fragments.iter().any(|fragment| id.contains(fragment))).map(|id| id.rsplit_once('.').map_or(id.clone(), |(family, _)| family.to_string())).collect();
+    let untraced: std::collections::BTreeSet<String> = crate::reach_tests::report_ids().into_iter().filter(|id| !fragments.iter().any(|fragment| id.contains(fragment)) && !input_checks().iter().any(|start| id.starts_with(start))).map(|id| id.rsplit_once('.').map_or(id.clone(), |(family, _)| family.to_string())).collect();
     assert!(untraced.is_empty(), "emitted check families without a spec id: {untraced:?}");
 }
 
@@ -25,7 +30,7 @@ fn every_catalogue_prefix_row_is_emitted_by_the_demo_documents() {
     for layer in spaced.members.iter_mut().flat_map(|member| member.longitudinal.iter_mut()) {
         layer.count = layer.count.max(3);
     }
-    let spaced_ids = spaced.members.iter().flat_map(|member| crate::evaluate_member(&spaced, member)).map(|check| check.id);
+    let spaced_ids = spaced.members.iter().flat_map(|member| crate::evaluate_member_unsolved(&spaced, member)).map(|check| check.id);
     let emitted = Emitted::default().with_checks(crate::reach_tests::report_ids()).with_checks(spaced_ids);
     let rows: Vec<(&str, &str)> = TABLE
         .items

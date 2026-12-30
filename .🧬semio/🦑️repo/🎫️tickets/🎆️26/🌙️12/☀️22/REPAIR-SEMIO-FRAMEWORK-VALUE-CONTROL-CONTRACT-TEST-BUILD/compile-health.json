@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-value-control-contract",
+ "family": "tests",
+ "workspace": "🧰️framework/Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261222T0000",
+ "origin": "g1-m02",
+ "atMs": 1797919356748,
+ "digest": "3c10dd6cf38cef88",
+ "firstError": {
+  "code": "E0599",
+  "target": "test:construction-original-payouts",
+  "message": "no method named `abandon` found for mutable reference `&mut semio_framework_value_control_contract::OriginalConstructionLoan<'_>` in the current scope",
+  "file": "🔨️modules/🌱️value/🎟️control/🧬️contract/📦️packages/🦀️rust/../../🏭️construction/🧪️tests/payouts.rs",
+  "line": 76
+ }
+}

@@ -13,7 +13,7 @@ pub struct RemoveProduct {
     pub id: String,
 }
 
-impl<Op> protocol::MutationKind<Vdi3805Snapshot, Op> for RemoveProduct where Op: protocol::Mutation<Vdi3805Snapshot, Diff = semio_s_artifact_norm_vdi3805_diff::Vdi3805Diff> + From<crate::add_product::AddProduct> {
+impl<Op> protocol::MutationKind<Vdi3805Snapshot, Op> for RemoveProduct where Op: protocol::Mutation<Vdi3805Snapshot, Diff = semio_s_artifact_norm_vdi3805_diff::Vdi3805Diff> + From<crate::add_product::AddProduct> + From<semio_s_artifact_norm_vdi3805_mut_file::change_stated_zero::ChangeStatedZero> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "remove", entity: "product", kind: "remove-product", record: "RemovedProduct" };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
@@ -24,7 +24,7 @@ impl<Op> protocol::MutationKind<Vdi3805Snapshot, Op> for RemoveProduct where Op:
     }
 }
 
-impl<Op> protocol::ColdMutationKind<Vdi3805Snapshot, Op> for RemoveProduct where Op: protocol::ColdMutation<Vdi3805Snapshot, ReferenceDiff = semio_s_artifact_norm_vdi3805_diff::Vdi3805Diff> + From<crate::add_product::AddProduct> {
+impl<Op> protocol::ColdMutationKind<Vdi3805Snapshot, Op> for RemoveProduct where Op: protocol::ColdMutation<Vdi3805Snapshot, ReferenceDiff = semio_s_artifact_norm_vdi3805_diff::Vdi3805Diff> + From<crate::add_product::AddProduct> + From<semio_s_artifact_norm_vdi3805_mut_file::change_stated_zero::ChangeStatedZero> {
     fn diff(&self, base: &Vdi3805Snapshot) -> protocol::MutationOutcome<<Op as protocol::ColdMutation<Vdi3805Snapshot>>::ReferenceDiff> {
         crate::remove_product::diff::diff(self, base)
     }

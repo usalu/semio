@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "wasmHex": "0061736d010000000105016000017f0302010007070103616e7300000a06010400412a0b",
+  "answer": 42,
+  "partBytes": 32,
+  "minimumPackedBytes": 1
+}

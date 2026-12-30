@@ -1,0 +1,16 @@
+[
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-issues/🦀️.rs",
+    "before": "559cf9ae583514c6b486f86e6df4e93ab14e8337099a7b06f9a054986f349b64",
+    "after": "571659154bace77a3c01117c7136e4064726fa221feed3726ec7a48704d4858c",
+    "source": "object"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/⌨️completeness/🦀️.rs",
+    "before": "6adec4d822eb3ecb65c15463a23e9ac5f8996b4eccaf7a9340edac346459b7f3",
+    "after": "4e30f4bcbe2c88fd1b953677d9e392ed19257c0ba3bc70d0151a950140bfc864",
+    "source": "object"
+  }
+]

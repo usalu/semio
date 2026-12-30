@@ -1,0 +1,19 @@
+{
+  "schema": "semio.bim.sheet-place-review-fragment/v1",
+  "changes": [
+    {
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🖼️viewports/🦀️.rs",
+      "stage": "guest",
+      "source": "object",
+      "before": "66c1220d3bba5775ed9fde99bc39243dc8297eb9aa191d8a9538a39a77226990",
+      "after": "5f86e3a3b33aa8f92fc790f346e0a3250777bd4f642bafd1fc3af3c403a4600d"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🖼️viewports/🧪️tests/🔬️unit/🦀️.rs",
+      "stage": "guest",
+      "source": "object",
+      "before": "f41e91ac99cb20cb2d972d9c0a7a7bc4681429e3e68c579a4688d0ee73392421",
+      "after": "791a23ffb690784b0dacdbb1178892e9d350e4478aa78cf7edc2307f8513230d"
+    }
+  ]
+}

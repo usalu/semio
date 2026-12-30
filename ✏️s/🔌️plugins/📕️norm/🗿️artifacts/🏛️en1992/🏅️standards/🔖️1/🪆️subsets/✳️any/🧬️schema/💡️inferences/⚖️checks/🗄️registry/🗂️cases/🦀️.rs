@@ -1,6 +1,7 @@
 //! 🗂️ Design cases of the catalogue: the registry as the shared [`CaseCatalogue`] — typed inputs (unit, EN and DE label, choices, bounds) from [`super::case_inputs`], search, validation and sizing remedies from the compliance design-case bridge. See [`super`].
 
 use super::*;
+use crate::{input_bounds::comparable, reach};
 use semio_s_plugin_norm_compliance::design_case::{self, CaseCatalogue, CaseEntry, DesignCase, InputSpec};
 
 /// 📚️ The catalogue as a [`CaseCatalogue`].
@@ -12,7 +13,7 @@ fn case_entry(e: &'static Entry) -> CaseEntry {
 
 /// 🎯️ Whether a catalogue entry is evaluated as a design case: its route in [`entity_cases::reach`] is a [`entity_cases::reach::Route::Case`] or a [`entity_cases::reach::Route::View`] of the case inputs, as opposed to an entity check or a member or anchor check prefix.
 pub fn is_case_entry(entry_id: &str) -> bool {
-    matches!(entity_cases::reach::route_of(entry_id), Some(entity_cases::reach::Route::Case | entity_cases::reach::Route::View(_)))
+    matches!(reach::route_of(entry_id), Some(reach::Route::Case | reach::Route::View(_)))
 }
 
 /// 🧾 The evaluator input of a design case.
@@ -44,7 +45,8 @@ impl CaseCatalogue for En1992Cases {
 
 /// 🧮 One design case through the shared bridge: input issues with remedies, then the catalogue checks addressed to the case row with a sizing remedy on failure.
 pub fn evaluate_design_case(case: &DesignCase, annex: AnnexChoice) -> Vec<CheckResult> {
-    design_case::evaluate_case::<En1992Cases>(case, annex)
+    effort::add(effort::EVALUATION);
+    comparable(design_case::evaluate_case::<En1992Cases>(case, annex))
 }
 
 /// 📚️ The demo document of the catalogue: one seeded case per case entry of the catalogue, so that every entry without an entity check is reachable from a document.
@@ -52,12 +54,15 @@ pub fn catalogue_demo_cases() -> Vec<design_case::CaseRow> {
     En1992Cases::entries()
         .iter()
         .filter(|entry| is_case_entry(entry.id))
-        .map(|entry| {
-            let mut case = design_case::seed::<En1992Cases>(entry, &demo_case_id(entry.id));
-            case.values = demo::demo_values(entry.id, case.values);
-            design_case::CaseRow::from(&case)
-        })
+        .map(|entry| design_case::CaseRow::from(&demo_case(entry)))
         .collect()
+}
+
+/// 🌱️ The seeded case of one catalogue entry: the vocabulary examples of its inputs with the demo values on top.
+pub fn demo_case(entry: &CaseEntry) -> DesignCase {
+    let mut case = design_case::seed::<En1992Cases>(entry, &demo_case_id(entry.id));
+    case.values = demo::demo_values(entry.id, case.values);
+    case
 }
 
 /// 🆔 The id of the demo case of one catalogue entry: the entry id without characters a value path cannot address.

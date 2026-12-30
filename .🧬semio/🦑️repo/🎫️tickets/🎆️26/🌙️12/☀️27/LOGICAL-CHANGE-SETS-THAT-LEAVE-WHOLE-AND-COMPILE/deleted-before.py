@@ -7,6 +7,7 @@ A stage is checked for the files that live does not have. Exit 0: none deleted b
 import glob
 import json
 import os
+os.environ.update(GIT_CONFIG_COUNT="1",GIT_CONFIG_KEY_0="core.fsmonitor",GIT_CONFIG_VALUE_0="false")
 import subprocess
 import sys
 import time

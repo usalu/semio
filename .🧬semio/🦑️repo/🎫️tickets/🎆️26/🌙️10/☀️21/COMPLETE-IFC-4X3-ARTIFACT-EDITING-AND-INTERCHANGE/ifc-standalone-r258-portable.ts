@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
+import {join,relative,resolve} from "node:path";
+import {source as propertyCreateFocus} from "./ifc-property-create-focus-overlay.ts";
+const root=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype");
+export const app=join(root,"app.ts"),html=join(root,"index.html"),build=join(root,"build.ts");
+export const scope="ifc-standalone-property-create-focus";
+export const hash=(value:string|Buffer)=>createHash("sha256").update(value).digest("hex");
+assert.equal(hash(readFileSync(join(import.meta.dirname,"ifc-property-create-focus-overlay.ts"))),"7a1d8445538a3ce0b899215d73d67aaf5bf70b0440b3d778e6ae9a6faa71730d");
+const before=readFileSync(app,"utf8");
+assert.equal(hash(before),"7a51481491177e36be2762087998a05318b7240a749e8a94eba76944c4605274");
+const updated=propertyCreateFocus(before);
+export const updates=new Map([[app,updated]]);
+export const plan=[{file:relative(process.cwd(),app).replaceAll("\\","/"),before:hash(before),after:hash(updated),bytes:Buffer.byteLength(updated)}];

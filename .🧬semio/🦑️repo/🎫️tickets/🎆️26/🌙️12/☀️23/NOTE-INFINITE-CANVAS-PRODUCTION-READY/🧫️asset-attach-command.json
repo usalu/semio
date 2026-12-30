@@ -1,0 +1,240 @@
+{
+  "version": 1,
+  "base": {
+    "kind": "note.asset.attach.v1",
+    "owner": {
+      "handle": "owner-1"
+    },
+    "target": {
+      "blockId": "block-1",
+      "widget": "note.file",
+      "expectedState": {
+        "asset": "",
+        "name": "",
+        "mime": "",
+        "size": 0
+      }
+    },
+    "source": {
+      "handle": "source-1",
+      "size": 4,
+      "sha256": "9f64a747e1b97f131fabb6b447296c9b6f0201e79fb3c5356e6c77e89b6a806a",
+      "mime": "application/octet-stream",
+      "name": "sample.bin"
+    }
+  },
+  "cases": [
+    {
+      "name": "file-success",
+      "valid": true,
+      "change": {},
+      "scenario": "current",
+      "result": "committed"
+    },
+    {
+      "name": "audio-success",
+      "valid": true,
+      "change": {
+        "target": {
+          "blockId": "block-1",
+          "widget": "note.media",
+          "expectedState": {
+            "asset": "",
+            "name": "",
+            "mime": "",
+            "media": "audio"
+          }
+        },
+        "source": {
+          "handle": "source-1",
+          "size": 4,
+          "sha256": "9f64a747e1b97f131fabb6b447296c9b6f0201e79fb3c5356e6c77e89b6a806a",
+          "mime": "audio/wav",
+          "name": "sample.wav"
+        }
+      },
+      "scenario": "current",
+      "result": "committed"
+    },
+    {
+      "name": "video-success",
+      "valid": true,
+      "change": {
+        "target": {
+          "blockId": "block-1",
+          "widget": "note.media",
+          "expectedState": {
+            "asset": "missing",
+            "name": "old",
+            "mime": "video/mp4",
+            "media": "video"
+          }
+        },
+        "source": {
+          "handle": "source-1",
+          "size": 4,
+          "sha256": "9f64a747e1b97f131fabb6b447296c9b6f0201e79fb3c5356e6c77e89b6a806a",
+          "mime": "video/mp4",
+          "name": "sample.mp4"
+        }
+      },
+      "scenario": "current",
+      "result": "committed"
+    },
+    {
+      "name": "foreign-owner",
+      "valid": true,
+      "change": {
+        "owner": {
+          "handle": "owner-2"
+        }
+      },
+      "scenario": "foreign-owner",
+      "result": "refused"
+    },
+    {
+      "name": "foreign-source",
+      "valid": true,
+      "change": {
+        "source": {
+          "handle": "source-2",
+          "size": 4,
+          "sha256": "9f64a747e1b97f131fabb6b447296c9b6f0201e79fb3c5356e6c77e89b6a806a",
+          "mime": "application/octet-stream",
+          "name": "sample.bin"
+        }
+      },
+      "scenario": "foreign-source",
+      "result": "refused"
+    },
+    {
+      "name": "stale-owner",
+      "valid": true,
+      "change": {},
+      "scenario": "retired-owner",
+      "result": "refused"
+    },
+    {
+      "name": "locked",
+      "valid": true,
+      "change": {},
+      "scenario": "locked",
+      "result": "refused"
+    },
+    {
+      "name": "changed-state",
+      "valid": true,
+      "change": {},
+      "scenario": "changed-state",
+      "result": "conflict"
+    },
+    {
+      "name": "missing-target",
+      "valid": true,
+      "change": {},
+      "scenario": "missing-target",
+      "result": "refused"
+    },
+    {
+      "name": "truncated-source",
+      "valid": true,
+      "change": {},
+      "scenario": "short-source",
+      "result": "refused"
+    },
+    {
+      "name": "digest-mismatch",
+      "valid": true,
+      "change": {},
+      "scenario": "wrong-digest",
+      "result": "refused"
+    },
+    {
+      "name": "budget-denied",
+      "valid": true,
+      "change": {},
+      "scenario": "budget-denied",
+      "result": "refused"
+    },
+    {
+      "name": "oversize",
+      "valid": false,
+      "change": {
+        "source": {
+          "handle": "source-1",
+          "size": 135276,
+          "sha256": "9f64a747e1b97f131fabb6b447296c9b6f0201e79fb3c5356e6c77e89b6a806a",
+          "mime": "application/octet-stream",
+          "name": "sample.bin"
+        }
+      },
+      "scenario": "current",
+      "result": "invalid"
+    },
+    {
+      "name": "raw-bytes-forbidden",
+      "valid": false,
+      "change": {
+        "bytes": "AQIDBA=="
+      },
+      "scenario": "current",
+      "result": "invalid"
+    },
+    {
+      "name": "mp2t-refused",
+      "valid": false,
+      "change": {
+        "target": {
+          "blockId": "block-1",
+          "widget": "note.media",
+          "expectedState": {
+            "asset": "",
+            "name": "",
+            "mime": "",
+            "media": "audio"
+          }
+        },
+        "source": {
+          "handle": "source-1",
+          "size": 4,
+          "sha256": "9f64a747e1b97f131fabb6b447296c9b6f0201e79fb3c5356e6c77e89b6a806a",
+          "mime": "video/mp2t",
+          "name": "sample.ts"
+        }
+      },
+      "scenario": "current",
+      "result": "invalid"
+    },
+    {
+      "name": "cancel-before-commit",
+      "valid": true,
+      "change": {},
+      "scenario": "cancelled",
+      "result": "cancelled"
+    }
+  ],
+  "witness": {
+    "current": {
+      "handle": "owner-1",
+      "plugin": "note",
+      "app": "editor",
+      "instance": "17",
+      "activation": "8",
+      "client": "29",
+      "documentOwner": "local-doc-a"
+    },
+    "foreign": {
+      "handle": "owner-2",
+      "plugin": "note",
+      "app": "editor",
+      "instance": "17",
+      "activation": "9",
+      "client": "29",
+      "documentOwner": "local-doc-a"
+    },
+    "sourceOwners": {
+      "source-1": "owner-1",
+      "source-2": "owner-2"
+    }
+  }
+}

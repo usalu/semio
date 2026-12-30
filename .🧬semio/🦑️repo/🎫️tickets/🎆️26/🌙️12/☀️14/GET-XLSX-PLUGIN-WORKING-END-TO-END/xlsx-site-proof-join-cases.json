@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "site-current-driver",
+      "expect": "refuse"
+    },
+    {
+      "id": "playground-current-driver",
+      "expect": "accept"
+    },
+    {
+      "id": "site-proposed-selection",
+      "expect": "accept"
+    },
+    {
+      "id": "foreign-invocation",
+      "expect": "refuse"
+    },
+    {
+      "id": "expired-control",
+      "expect": "refuse"
+    },
+    {
+      "id": "foreign-variant",
+      "expect": "refuse"
+    },
+    {
+      "id": "foreign-digest",
+      "expect": "refuse"
+    },
+    {
+      "id": "foreign-root",
+      "expect": "refuse"
+    },
+    {
+      "id": "foreign-lane",
+      "expect": "refuse"
+    },
+    {
+      "id": "lock-mismatch",
+      "expect": "refuse"
+    },
+    {
+      "id": "fabricated-site-token",
+      "expect": "refuse"
+    },
+    {
+      "id": "source-selection",
+      "expect": "accept"
+    },
+    {
+      "id": "foreign-profile",
+      "expect": "refuse"
+    },
+    {
+      "id": "overlay-valid",
+      "expect": "accept"
+    },
+    {
+      "id": "overlay-foreign-digest",
+      "expect": "refuse"
+    },
+    {
+      "id": "overlay-foreign-root",
+      "expect": "refuse"
+    },
+    {
+      "id": "overlay-foreign-control",
+      "expect": "refuse"
+    },
+    {
+      "id": "overlay-foreign-selection",
+      "expect": "refuse"
+    },
+    {
+      "id": "overlay-stale",
+      "expect": "refuse"
+    }
+  ]
+}

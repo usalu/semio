@@ -13,7 +13,7 @@ pub struct ChangeFatigueModelAssumedUdl {
     pub new_assumed_udl: f64,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeFatigueModelAssumedUdl where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_fatigue_model_assumed_udl::ChangeFatigueModelAssumedUdl> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeFatigueModelAssumedUdl where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeFatigueModelAssumedUdl> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "fatigue-model-assumed-udl",
@@ -29,12 +29,12 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeFatigueModelAssume
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeFatigueModelAssumedUdl where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_fatigue_model_assumed_udl::ChangeFatigueModelAssumedUdl> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeFatigueModelAssumedUdl where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeFatigueModelAssumedUdl> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<semio_s_artifact_norm_en1991_diff::En1991Diff> {
-        crate::change_fatigue_model_assumed_udl::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        crate::change_fatigue_model_assumed_udl::inverse::inverse(self, base)
+        inverse::inverse(self, base)
     }
 }
 

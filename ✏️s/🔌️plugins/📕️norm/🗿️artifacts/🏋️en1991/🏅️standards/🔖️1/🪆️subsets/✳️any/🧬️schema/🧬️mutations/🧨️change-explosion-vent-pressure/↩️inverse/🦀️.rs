@@ -3,7 +3,7 @@
 use crate::change_explosion_vent_pressure::ChangeExplosionVentPressure;
 use semio_s_artifact_norm_en1991_model::En1991Snapshot;
 
-pub fn inverse<Op>(payload: &ChangeExplosionVentPressure, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<crate::change_explosion_vent_pressure::ChangeExplosionVentPressure> {
+pub fn inverse<Op>(payload: &ChangeExplosionVentPressure, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<ChangeExplosionVentPressure> {
     Ok(previous(payload, base).map(|restore| vec![Op::from(restore)]).unwrap_or_default())
 }
 

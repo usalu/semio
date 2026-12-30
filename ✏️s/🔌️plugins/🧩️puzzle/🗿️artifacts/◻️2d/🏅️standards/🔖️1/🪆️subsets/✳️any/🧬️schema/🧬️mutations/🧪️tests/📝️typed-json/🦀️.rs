@@ -7,6 +7,23 @@ use semio_framework_test_fixtures::fixture_text;
 use serde_json::{json,Value};
 
 
+/// 🧬️ The public facade retains the canonical owner and the neutral wire fixture.
+#[test]
+fn public_mutation_is_the_core_owner() {
+    use semio_s_artifact_puzzle_2d_mutation_core::standards::v1::subsets::any::schema::mutations::Puzzle2dMutation as CoreMutation;
+    let fixture: Value = serde_json::from_str(fixture_text!("../../../../../../🧪️tests/🧫️fixtures/🧬️mutations/📸️typed-mutation/🔣️.json")).expect("neutral fixture");
+    for case in fixture["cases"].as_array().expect("cases") {
+        for value in case["operations"].as_array().expect("operations") {
+            let public: Puzzle2dMutation = semio_framework_value::FromValue::from_value(semio_framework_value::DslValue::from(value)).expect("operation admits");
+            let core: CoreMutation = public;
+            let oracle = json_oracle::mutation(value).expect("third-party operation");
+            assert_eq!(core, oracle);
+            json_oracle::retire(core);
+            json_oracle::retire(oracle);
+        }
+    }
+}
+
 #[path = "🔬️oracle/🦀️.rs"]
 mod json_oracle;
 

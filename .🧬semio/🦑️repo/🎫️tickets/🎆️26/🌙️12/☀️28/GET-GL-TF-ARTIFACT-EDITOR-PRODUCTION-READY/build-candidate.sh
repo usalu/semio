@@ -1,15 +1,40 @@
 #!/bin/zsh
-# 🚢️ Builds and smokes the glTF site candidate from finished components; never writes the Pages checkout.
-set -e -o pipefail
+# 🚢️ Builds and verifies a Pages candidate from successfully published components.
+set -eu
 T=${0:A:h}
 G=$T/🗑️generated
-cd ${T%%/.🧬semio/*}
+C=$G/c
+V=${1:-}
+cd -- "${T%%/.🧬semio/*}"
 export SEMIO_LANGUAGE=en
-step() { echo "STEP $1 $(date +%H:%M:%S)"; shift; "$@" }
-step tools env SEMIO_BUILD_MODE=release repo ./📜️script.ts dev browser-tools editor graph > >(tee $G/site-tools.log | grep --line-buffered '^STEP') 2>&1
-step assets repo ./📜️script.ts dev browser-assets release > >(tee $G/site-assets.log | grep --line-buffered '^STEP') 2>&1
-step build repo ./📜️script.ts dev browser-build stdio-gltf release > >(tee $G/site-build.log | grep --line-buffered '^STEP') 2>&1
-rm -rf .cache/scratch/gltf-release
-step pack repo ./📜️script.ts dev browser-pack stdio-gltf .cache/b/p/m/vite/release/ba44ee79706d1095/out .cache/scratch/gltf-release/candidate > >(tee $G/site-pack.log | grep --line-buffered '^STEP') 2>&1
-step smoke repo tools exec --light bun -- $T/pages-smoke.ts $PWD/.cache/scratch/gltf-release/candidate > >(tee $G/site-smoke.log | grep --line-buffered '^STEP') 2>&1
-echo CANDIDATE-OK
+D=${SEMIO_GLTF_DESCRIPTOR_LOG:-}
+if [[ ! -f "$D" || ! -r "$D" ]]; then
+  printf '%s\n' "Provide the readable browser-describe log in SEMIO_GLTF_DESCRIPTOR_LOG" >&2
+  exit 1
+fi
+if [[ -e "$C" ]]; then
+  printf '%s\n' "Candidate already exists at $C" >&2
+  exit 1
+fi
+step() {
+  local name=$1
+  shift
+  printf '%s\n' "STEP $name"
+  "$@" > "$G/site-$name.log" 2>&1 || {
+    printf '%s\n' "Failed at $name; see $G/site-$name.log" >&2
+    return 1
+  }
+}
+step preflight repo tools exec --light bun -- "$T/verify-store-replay-closure.ts"
+SEMIO_BUILD_MODE=release step tools repo ./📜️script.ts dev browser-tools editor graph
+step assets repo ./📜️script.ts dev browser-assets release
+step build repo ./📜️script.ts dev browser-build stdio-gltf release
+if [[ -z "$V" ]]; then
+  step output repo tools exec --light bun -- "$T/vite-output.ts" "$G/vite-output"
+  IFS= read -r V < "$G/vite-output"
+fi
+SEMIO_RELEASE_KIND=release step pack repo ./📜️script.ts dev browser-pack stdio-gltf "$V" "$C"
+step native-cores repo tools exec --light python -- "$T/verify-component-output.py" \
+  .cache/b/p/m/browser/release/modules --descriptor-log "$D" --candidate "$C" --workspace "$PWD"
+step smoke repo tools exec --light bun -- "$T/pages-smoke.ts" "$C"
+printf '%s\n' "Verified candidate at $C"

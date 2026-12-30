@@ -1,0 +1,162 @@
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧬️encoder/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧬️encoder/🦀️.rs
+@@ -421,6 +421,9 @@
+     unwritten("Fault", model.faults.iter().map(|row| id(row.id)).collect());
+     unwritten("DaylightZone", model.daylight_zones.iter().map(|row| id(row.id)).collect());
+     unwritten("RoomAirModel", model.room_air_models.iter().map(|row| id(row.zone_id)).collect());
++    for design in &model.air_system_designs {
++        diagnostics.push(notice("epjson.air-system-design-unsupported", "AirSystemDesign", &id(design.id), "the central-air design cannot be represented in EnergyPlus export; save the complete model as native JSON", "die zentrale Lüftungsauslegung kann im EnergyPlus-Export nicht dargestellt werden; speichern Sie das vollständige Modell als natives JSON"));
++    }
+     for zone in &model.zones {
+         if zone.conditioned && !model.ideal_loads.iter().any(|system| system.zone_id == zone.id) {
+             diagnostics.push(notice("epjson.zone.conditioning-dropped", "Zone", &entity_name("Zone", zone.id, &zone.name), "is marked conditioned but has no ideal loads system, so EnergyPlus will not condition it", "ist als konditioniert markiert, hat aber kein ideales Lastsystem, EnergyPlus konditioniert sie daher nicht"));
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧪️tests/🔬️unit/🦀️.rs
+@@ -256,3 +256,37 @@
+         }
+     }
+ }
++
++#[test]
++fn central_air_diagnostics_cover_every_authored_design() {
++    use crate::model::{AirSystemDesign, ModelAirLoop, SpaceList};
++    use crate::schedule::ScheduleId;
++    let rows = semio_framework_pack_json::parse(include_str!("central-air-diagnostics.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
++    for row in rows.get("cases").and_then(Value::as_array).unwrap() {
++        let mut model = case("600");
++        model.space_lists.push(SpaceList { id: EntityId(900), name: "Preserved list".into(), space_ids: Vec::new() });
++        for id in row.get("loops").and_then(Value::as_array).unwrap() {
++            let id = id.as_u64().unwrap() as u32;
++            model.air_loops.push(ModelAirLoop { id: EntityId(id), name: format!("Central {id}"), supply_node_id: 1, return_node_id: 2, design_supply_air_flow_m3_s: 0.5, terminal_zone_ids: vec![model.zones[0].id] });
++        }
++        for id in row.get("designs").and_then(Value::as_array).unwrap() {
++            model.air_system_designs.push(AirSystemDesign { id: EntityId(id.as_u64().unwrap() as u32), air_loop_id: EntityId(400), availability_schedule_id: ScheduleId(1), setpoint_manager_id: EntityId(402), minimum_supply_temperature_c: 12.0, maximum_supply_temperature_c: 36.0, fan_pressure_pa: 300.0, fan_efficiency: 0.6, heating: None, cooling: None, economizer: None, heat_recovery_effectiveness: None, terminals: Vec::new() });
++        }
++        let json = semio_framework_pack_json::to_json_string(&model);
++        let output = epjson_diagnostics_json(&json).unwrap();
++        let notices = semio_framework_pack_json::parse(&output, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
++        let fields = |value: &Value| ["code", "kind", "name"].map(|key| value.get(key).and_then(Value::as_str).unwrap().to_string());
++        let actual: Vec<_> = notices.as_array().unwrap().iter().filter(|notice| matches!(notice.get("kind").and_then(Value::as_str), Some("AirLoop" | "AirSystemDesign"))).map(fields).collect();
++        let expected: Vec<_> = row.get("expected").and_then(Value::as_array).unwrap().iter().map(fields).collect();
++        assert_eq!(actual, expected, "{row:?}");
++        assert_eq!(notices.as_array().unwrap().iter().filter(|notice| notice.get("code").and_then(Value::as_str) == Some("epjson.entity.not-written") && notice.get("kind").and_then(Value::as_str) == Some("SpaceList") && notice.get("name").and_then(Value::as_str) == Some("Preserved list")).count(), 1);
++        for notice in notices.as_array().unwrap().iter().filter(|notice| notice.get("kind").and_then(Value::as_str) == Some("AirSystemDesign")) {
++            let text = notice.get("text").unwrap();
++            assert!(text.get("en").and_then(Value::as_str).is_some_and(|s| !s.is_empty()));
++            assert!(text.get("de").and_then(Value::as_str).is_some_and(|s| !s.is_empty()));
++        }
++        let refuse = !model.air_loops.is_empty() || !model.air_system_designs.is_empty();
++        assert_eq!(epjson_from_model_json(&json).is_err(), refuse);
++        assert_eq!(crate::idf::idf_from_model_json(&json).is_err(), refuse);
++    }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧪️tests/🔬️unit/central-air-diagnostics.json
+@@ -0,0 +1,107 @@
++{
++  "cases": [
++    {
++      "name": "empty",
++      "loops": [],
++      "designs": [],
++      "expected": []
++    },
++    {
++      "name": "loop only",
++      "loops": [
++        400
++      ],
++      "designs": [],
++      "expected": [
++        {
++          "code": "epjson.entity.not-written",
++          "kind": "AirLoop",
++          "name": "Central 400"
++        }
++      ]
++    },
++    {
++      "name": "design only",
++      "loops": [],
++      "designs": [
++        401
++      ],
++      "expected": [
++        {
++          "code": "epjson.air-system-design-unsupported",
++          "kind": "AirSystemDesign",
++          "name": "401"
++        }
++      ]
++    },
++    {
++      "name": "both",
++      "loops": [
++        400
++      ],
++      "designs": [
++        401
++      ],
++      "expected": [
++        {
++          "code": "epjson.entity.not-written",
++          "kind": "AirLoop",
++          "name": "Central 400"
++        },
++        {
++          "code": "epjson.air-system-design-unsupported",
++          "kind": "AirSystemDesign",
++          "name": "401"
++        }
++      ]
++    },
++    {
++      "name": "distinct designs",
++      "loops": [
++        400
++      ],
++      "designs": [
++        401,
++        402
++      ],
++      "expected": [
++        {
++          "code": "epjson.entity.not-written",
++          "kind": "AirLoop",
++          "name": "Central 400"
++        },
++        {
++          "code": "epjson.air-system-design-unsupported",
++          "kind": "AirSystemDesign",
++          "name": "401"
++        },
++        {
++          "code": "epjson.air-system-design-unsupported",
++          "kind": "AirSystemDesign",
++          "name": "402"
++        }
++      ]
++    },
++    {
++      "name": "same numeric id different kinds",
++      "loops": [
++        401
++      ],
++      "designs": [
++        401
++      ],
++      "expected": [
++        {
++          "code": "epjson.entity.not-written",
++          "kind": "AirLoop",
++          "name": "Central 401"
++        },
++        {
++          "code": "epjson.air-system-design-unsupported",
++          "kind": "AirSystemDesign",
++          "name": "401"
++        }
++      ]
++    }
++  ]
++}

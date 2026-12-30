@@ -1,0 +1,12 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/📉️file-events/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/📉️file-events/🧬️schema/🔣️.json
+@@ -24,7 +24,8 @@
+           "replica": 600,
+           "cache": 120,
+           "relay": 120,
+-          "compact": 240
++          "compact": 240,
++          "status": 120
+         }
+       }
+     }

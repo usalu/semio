@@ -1,0 +1,9 @@
+{
+  "description": "Silhouettes in metres on a 5 mm raster: a drawing of a 4 m by 3 m rectangle against a body with a pointed fin 0.5 m long, and against a body missing a notch 0.3 m deep.",
+  "cellM": 0.005,
+  "box": { "minX": -0.02, "minY": -0.02, "maxX": 4.6, "maxY": 3.02 },
+  "cases": [
+    { "name": "fin", "drawing": [[0, 0], [4, 0], [4, 3], [0, 3]], "body": [[0, 0], [4, 0], [4, 1.2], [4.5, 1.5], [4, 1.8], [4, 3], [0, 3]] },
+    { "name": "notch", "drawing": [[0, 0], [4, 0], [4, 3], [0, 3]], "body": [[0, 0], [4, 0], [4, 3], [2.4, 3], [2, 2.7], [1.6, 3], [0, 3]] }
+  ]
+}

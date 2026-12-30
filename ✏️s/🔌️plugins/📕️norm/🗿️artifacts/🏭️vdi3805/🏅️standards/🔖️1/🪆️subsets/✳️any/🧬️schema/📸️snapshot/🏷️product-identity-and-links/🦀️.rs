@@ -3,7 +3,7 @@
 use super::record_families::BuildingSystemNumber;
 use semio_framework_value::retained_clone::ordered_map::RetainedOrderedMap;
 
-/// 🧩️ Typed extension bag (`string → string`) matching JSON Schema `ExtensionFields.fields`.
+/// 🧩️ Typed extension bag (`string → string`) matching JSON Schema `ExtensionBag.fields`.
 #[derive(Clone, Debug, Default, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]

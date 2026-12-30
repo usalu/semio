@@ -1,0 +1,18 @@
+{
+  "title": "Repair Semio Framework Replication Test Build",
+  "emoji": "🩹",
+  "status": "open",
+  "description": "`semio-framework-replication` (🧰️framework/Cargo.toml) no longer compiles its tests check at revision tree-20261222T0000: E0252 the name `Severity` is defined multiple times (🔨️modules/📡️replication/📦️packages/🦀️rust/../../🎮️mutation/🧳️retained/🔺️diff/🪢️sequence/🧪️tests/🦀️.rs:8). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path 🧰️framework/Cargo.toml --jobs 4 -p semio-framework-replication-retained -p semio-framework-replication-retained-key -p semio-framework-replication-retained-selection-index -p semio-framework-replication-retained-diff -p semio-framework-replication-retained-field -p semio-framework-replication-retained-field-prep -p semio-framework-replication-format -p semio-framework-replication-command-ingress -p semio-framework-replication-local-interaction -p semio-framework-replication-presence -p semio-framework-replication-frames -p semio-framework-replication-interaction -p semio-framework-replication -p semio-framework-replication-crypto -p semio-framework-replication-causal -p semio-framework-replication-history -p semio-framework-replication-history-index -p semio-framework-replication-history-tests -p semio-framework-replication-wire-core -p semio-framework-dispatch-macros -p semio-framework-machine-derive -p semio-framework-machine -p semio-framework-hash -p semio-framework-number`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "goal": "🎯runningframework",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-22 06:04:50",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "f7277870b18d964408cebef473913eea67e1f6ed",
+      "prompt": "`semio-framework-replication` (🧰️framework/Cargo.toml) no longer compiles its tests check at revision tree-20261222T0000: E0252 the name `Severity` is defined multiple times (🔨️modules/📡️replication/📦️packages/🦀️rust/../../🎮️mutation/🧳️retained/🔺️diff/🪢️sequence/🧪️tests/🦀️.rs:8). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path 🧰️framework/Cargo.toml --jobs 4 -p semio-framework-replication-retained -p semio-framework-replication-retained-key -p semio-framework-replication-retained-selection-index -p semio-framework-replication-retained-diff -p semio-framework-replication-retained-field -p semio-framework-replication-retained-field-prep -p semio-framework-replication-format -p semio-framework-replication-command-ingress -p semio-framework-replication-local-interaction -p semio-framework-replication-presence -p semio-framework-replication-frames -p semio-framework-replication-interaction -p semio-framework-replication -p semio-framework-replication-crypto -p semio-framework-replication-causal -p semio-framework-replication-history -p semio-framework-replication-history-index -p semio-framework-replication-history-tests -p semio-framework-replication-wire-core -p semio-framework-dispatch-macros -p semio-framework-machine-derive -p semio-framework-machine -p semio-framework-hash -p semio-framework-number`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    }
+  ]
+}

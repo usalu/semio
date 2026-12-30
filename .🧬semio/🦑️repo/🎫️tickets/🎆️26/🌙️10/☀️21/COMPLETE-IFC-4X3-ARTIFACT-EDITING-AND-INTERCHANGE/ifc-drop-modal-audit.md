@@ -1,0 +1,9 @@
+# IFC file drop while another dialog is open
+
+The standalone app advertises a file drop that its replacement guard then silently rejects. In the shared prototype app.ts, lines 2281–2288 enable the drop overlay and copy cursor when a locale is selected, the diagnostic dialog is closed, and no unrelated operation is active. The drop handler at lines 2294–2301 calls openFile, which delegates to requestReplacement (lines 2269–2273). That guard also rejects an open draft chooser, recovery panel, or model-replacement dialog (lines 2102–2104), without feedback.
+
+Concrete route: open the local draft chooser and, once its listing is idle, drag one IFC file over the app. The drag handler indicates copy and opens the drop overlay, but the subsequent replacement request returns without opening the file. The same guard mismatch exists for the recovery panel and replacement confirmation. The active dialog and any unsaved changes remain safe; the availability and feedback are wrong. Native browser delivery of a drag while each modal is open has not been independently verified.
+
+A light source-expression check against the live file (repo receipt 20261229T135337070Z-3893-33to4n) evaluated all three states with locale en and no operation. For each, acceptsFileDrop returned true while the actual requestReplacement early guard returned before opening.
+
+Repair at the app.ts file-drop seam: share one eligibility predicate between replacement and drag feedback, including every dialog and operation condition, while preserving the existing opening-operation abort behavior. When a dialog blocks a drop, do not show acceptance. Test the three dialog states, normal idle opening, an in-flight opening, non-opening operation, and reopening after each dialog closes. Include a browser-delivered drag into a modal to establish native behavior.

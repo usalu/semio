@@ -1,0 +1,77 @@
+{
+  "cases": [
+    {
+      "name": "missing",
+      "schema": {
+        "policy": {}
+      },
+      "expected": "policy-roster-missing"
+    },
+    {
+      "name": "valid",
+      "schema": {
+        "policy": {
+          "roster": {
+            "deadlineMilliseconds": 15000
+          }
+        }
+      },
+      "expected": "15000"
+    },
+    {
+      "name": "null",
+      "schema": {
+        "policy": {
+          "roster": {
+            "deadlineMilliseconds": null
+          }
+        }
+      },
+      "expected": "policy-roster-invalid"
+    },
+    {
+      "name": "zero",
+      "schema": {
+        "policy": {
+          "roster": {
+            "deadlineMilliseconds": 0
+          }
+        }
+      },
+      "expected": "policy-roster-invalid"
+    },
+    {
+      "name": "negative",
+      "schema": {
+        "policy": {
+          "roster": {
+            "deadlineMilliseconds": -1
+          }
+        }
+      },
+      "expected": "policy-roster-invalid"
+    },
+    {
+      "name": "fraction",
+      "schema": {
+        "policy": {
+          "roster": {
+            "deadlineMilliseconds": 1.5
+          }
+        }
+      },
+      "expected": "policy-roster-invalid"
+    },
+    {
+      "name": "string",
+      "schema": {
+        "policy": {
+          "roster": {
+            "deadlineMilliseconds": "15000"
+          }
+        }
+      },
+      "expected": "policy-roster-invalid"
+    }
+  ]
+}

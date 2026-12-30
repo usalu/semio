@@ -35,6 +35,7 @@
     },
     "newBasicWindSpeed": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Basic wind speed v_b (0 = no F*_W cap)",

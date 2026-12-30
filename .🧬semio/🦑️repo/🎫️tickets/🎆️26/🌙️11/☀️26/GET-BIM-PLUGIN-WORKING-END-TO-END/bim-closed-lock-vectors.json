@@ -1,0 +1,22 @@
+[
+  {
+    "case": "complete",
+    "include": "source-and-locks",
+    "expected": true
+  },
+  {
+    "case": "missing-slice",
+    "include": "first-only",
+    "expected": false
+  },
+  {
+    "case": "wrong-source-receipt",
+    "include": "mismatched-receipt",
+    "expected": false
+  },
+  {
+    "case": "overlapping-lock",
+    "include": "overlapping-path",
+    "expected": false
+  }
+]

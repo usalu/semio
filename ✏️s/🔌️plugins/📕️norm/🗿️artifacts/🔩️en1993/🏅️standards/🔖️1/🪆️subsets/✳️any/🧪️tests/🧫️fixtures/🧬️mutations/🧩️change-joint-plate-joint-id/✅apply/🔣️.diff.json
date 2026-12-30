@@ -171,7 +171,7 @@
       {
         "id": "joint-plate-1",
         "patch": {
-          "jointId": "member-b1-alt",
+          "jointId": "joint-w1",
           "label": null,
           "role": null,
           "plateHeight": null,
@@ -241,7 +241,7 @@
     "moved": [],
     "modified": []
   },
-"fastenedJoints": {
+  "fastenedJoints": {
     "removed": [],
     "inserted": [],
     "moved": [],

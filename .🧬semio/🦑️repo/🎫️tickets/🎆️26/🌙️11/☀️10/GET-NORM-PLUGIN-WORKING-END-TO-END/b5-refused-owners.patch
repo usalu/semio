@@ -1,0 +1,149 @@
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🔺️diff/🪡️worksheet-edit/capture-metadata.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🔺️diff/🪡️worksheet-edit/capture-metadata.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🔺️diff/🪡️worksheet-edit/capture-metadata.rs	2026-12-22 04:41:01
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🔺️diff/🪡️worksheet-edit/capture-metadata.rs	2026-12-22 04:41:18
+@@ -14,6 +14,7 @@
+  fn receive_metadata(&mut self,demand:RetirementDemand,work:u64,frame:&mut NativeReceivingEffect<ValueError>,authority:&mut OriginalEffectAuthority<MetadataProducer>,receiver:&mut WorksheetCaptureReceiver)->Result<NativeReceivingEffectState,ValueError>;
+  fn receive_refusal(&mut self,demand:RetirementDemand,work:u64,frame:&mut NativeReceivingEffect<ValueError>,authority:&mut OriginalEffectAuthority<MetadataProducer>,receiver:&mut WorksheetCaptureReceiver,original:&mut WorksheetCaptureMetadataAction)->Result<NativeReceivingEffectState,ValueError>;
+  fn receive_actor_failure(&mut self,demand:RetirementDemand,work:u64,frame:&mut NativeReceivingEffect<ValueError>,authority:&mut OriginalEffectAuthority<MetadataProducer>,receiver:&mut WorksheetCaptureReceiver)->Result<NativeReceivingEffectState,ValueError>;
++ fn release_refused(&mut self,frame:&mut NativeReceivingEffect<ValueError>);
+  fn reconcile_refusal(&mut self,frame:&mut NativeReceivingEffect<ValueError>,completion:&OriginalConstructionCompletion,binding:NativeReceivingConstructionBinding)->Result<(),ValueError>;
+  fn reconcile(&mut self,frame:&mut NativeReceivingEffect<ValueError>,completion:&OriginalConstructionCompletion,binding:NativeReceivingConstructionBinding)->Result<(),ValueError>;
+ }
+@@ -24,6 +25,7 @@
+  fn receive_metadata(&mut self,demand:RetirementDemand,work:u64,frame:&mut NativeReceivingEffect<ValueError>,authority:&mut OriginalEffectAuthority<MetadataProducer>,receiver:&mut WorksheetCaptureReceiver)->Result<NativeReceivingEffectState,ValueError>{self.receive_original_effect_preserving_receipt_with(demand,work,frame,authority,|_,effect,authority,action,binding|{let mut context=MetadataContext{failure:None,receiver,binding:Some(*binding),refusal:None};authority.drive(&mut context,effect,action)})}
+  fn receive_refusal(&mut self,demand:RetirementDemand,work:u64,frame:&mut NativeReceivingEffect<ValueError>,authority:&mut OriginalEffectAuthority<MetadataProducer>,receiver:&mut WorksheetCaptureReceiver,original:&mut WorksheetCaptureMetadataAction)->Result<NativeReceivingEffectState,ValueError>{self.receive_original_effect_preserving_receipt_with(demand,work,frame,authority,|control,effect,authority,action,binding|control.with_original_work_and_construction(|work,loan|{let work=work.reborrow();let loan=loan.reborrow();let proof=original.frame.finished_work_proof().ok_or_else(fault)?;let mut context=MetadataContext{failure:None,receiver,binding:Some(*binding),refusal:Some(MetadataRefusalContext{completion:&mut original.completion,proof,loan:&loan,work:&work})};authority.drive(&mut context,effect,action)}))}
+  fn receive_actor_failure(&mut self,demand:RetirementDemand,work:u64,frame:&mut NativeReceivingEffect<ValueError>,authority:&mut OriginalEffectAuthority<MetadataProducer>,receiver:&mut WorksheetCaptureReceiver)->Result<NativeReceivingEffectState,ValueError>{self.receive_original_effect_preserving_proof_with(demand,work,frame,authority,|control,effect,authority,action,binding,proof|control.with_original_work_and_construction(|_,loan|{let mut loan=loan.reborrow();let mut context=MetadataContext{failure:Some(MetadataFailureContext{loan:&mut loan,proof}),receiver,binding:Some(*binding),refusal:None};authority.drive(&mut context,effect,action)}))}
++ fn release_refused(&mut self,frame:&mut NativeReceivingEffect<ValueError>){if frame.refused_construction().is_some(){drop(self.finish_receiving(frame));}}
+  fn reconcile_refusal(&mut self,frame:&mut NativeReceivingEffect<ValueError>,completion:&OriginalConstructionCompletion,binding:NativeReceivingConstructionBinding)->Result<(),ValueError>{frame.prepare_refused_transfer(self,completion,binding)}
+  fn reconcile(&mut self,frame:&mut NativeReceivingEffect<ValueError>,completion:&OriginalConstructionCompletion,binding:NativeReceivingConstructionBinding)->Result<(),ValueError>{frame.prepare_accepted_transfer(self,completion,binding)}
+ }
+@@ -34,6 +36,7 @@
+  fn receive_metadata(&mut self,demand:RetirementDemand,work:u64,frame:&mut NativeReceivingEffect<ValueError>,authority:&mut OriginalEffectAuthority<MetadataProducer>,receiver:&mut WorksheetCaptureReceiver)->Result<NativeReceivingEffectState,ValueError>{if frame.has_no_retained_custody(){return Err(fault())}self.receive_original_effect_preserving_receipt_with(demand,work,frame,authority,|_,effect,authority,action,binding|{let mut context=MetadataContext{failure:None,receiver,binding:Some(*binding),refusal:None};authority.drive(&mut context,effect,action)})}
+  fn receive_refusal(&mut self,demand:RetirementDemand,work:u64,frame:&mut NativeReceivingEffect<ValueError>,authority:&mut OriginalEffectAuthority<MetadataProducer>,receiver:&mut WorksheetCaptureReceiver,original:&mut WorksheetCaptureMetadataAction)->Result<NativeReceivingEffectState,ValueError>{self.receive_original_effect_preserving_receipt_with(demand,work,frame,authority,|control,effect,authority,action,binding|control.with_original_work_and_construction(|work,loan|{let work=work.reborrow();let loan=loan.reborrow();let proof=original.frame.finished_work_proof().ok_or_else(fault)?;let mut context=MetadataContext{failure:None,receiver,binding:Some(*binding),refusal:Some(MetadataRefusalContext{completion:&mut original.completion,proof,loan:&loan,work:&work})};authority.drive(&mut context,effect,action)}))}
+  fn receive_actor_failure(&mut self,demand:RetirementDemand,work:u64,frame:&mut NativeReceivingEffect<ValueError>,authority:&mut OriginalEffectAuthority<MetadataProducer>,receiver:&mut WorksheetCaptureReceiver)->Result<NativeReceivingEffectState,ValueError>{self.receive_original_effect_preserving_proof_with(demand,work,frame,authority,|control,effect,authority,action,binding,proof|control.with_original_work_and_construction(|_,loan|{let mut loan=loan.reborrow();let mut context=MetadataContext{failure:Some(MetadataFailureContext{loan:&mut loan,proof}),receiver,binding:Some(*binding),refusal:None};authority.drive(&mut context,effect,action)}))}
++ fn release_refused(&mut self,frame:&mut NativeReceivingEffect<ValueError>){if frame.refused_construction().is_some(){drop(self.finish_receiving(frame));}}
+  fn reconcile_refusal(&mut self,frame:&mut NativeReceivingEffect<ValueError>,completion:&OriginalConstructionCompletion,binding:NativeReceivingConstructionBinding)->Result<(),ValueError>{self.prepare_refused_receiving_transfer(frame,completion,binding)}
+  fn reconcile(&mut self,frame:&mut NativeReceivingEffect<ValueError>,completion:&OriginalConstructionCompletion,binding:NativeReceivingConstructionBinding)->Result<(),ValueError>{self.prepare_accepted_receiving_transfer(frame,completion,binding)}
+ }
+@@ -70,12 +73,12 @@
+  pub fn begin_refusal(&mut self,receiver:&WorksheetCaptureReceiver,original:&WorksheetCaptureMetadataAction,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<Option<RetainedCloneProgress>>{let before=effect.performed_work();let result=(||{if !self.terminal_is_empty(){return Err(fault())}let source=receiver.original_source().ok_or_else(fault)?;if effect.work_source_turn()!=Some(source)||original.source!=Some(source)||original.completion.as_ref().is_none_or(|completion|!completion.is_published()||completion.status()!=Some(semio_framework_value::retained_clone::OriginalConstructionAcceptStatus::Refused))||original.frame.finished_work_proof().is_none(){return Err(fault())}let request=receiver.metadata_refuse_demand()?;let demand=Self::birth_demand();if !retained_clone_grant_admits(effect.grant(),demand)||effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(None)}self.source=Some(source);self.request=Some((WorksheetCaptureMetadata::Bind,request));self.authority=Some(OriginalEffectAuthority::new(MetadataProducer{source,operation:WorksheetCaptureMetadata::Bind,refusal:true,failure:false}));Ok(Some(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))})();RetainedWorkOutcome{result,work:effect.performed_work()-before}}
+  /// 🛑 Drives or recovers the exact original refusal handoff under its own native Post.
+  pub fn advance_refusal(&mut self,receiver:&mut WorksheetCaptureReceiver,original:&mut WorksheetCaptureMetadataAction,control:&mut NativeDecodeControl<'_>)->Result<NativeReceivingEffectState,ValueError>{self.advance_refusal_on(receiver,original,control)}
+- fn advance_refusal_on<C:MetadataControl>(&mut self,receiver:&mut WorksheetCaptureReceiver,original:&mut WorksheetCaptureMetadataAction,control:&mut C)->Result<NativeReceivingEffectState,ValueError>{let source=self.source.ok_or_else(fault)?;if receiver.original_source()!=Some(source)||original.source!=Some(source)||control.original_work_source_turn()?!=Some(source){return Err(fault())}let(demand,work)=self.demand()?;let authority=self.authority.as_mut().ok_or_else(fault)?;control.receive_refusal(demand,work,&mut self.frame,authority,receiver,original)}
++ fn advance_refusal_on<C:MetadataControl>(&mut self,receiver:&mut WorksheetCaptureReceiver,original:&mut WorksheetCaptureMetadataAction,control:&mut C)->Result<NativeReceivingEffectState,ValueError>{let source=self.source.ok_or_else(fault)?;if receiver.original_source()!=Some(source)||original.source!=Some(source)||control.original_work_source_turn()?!=Some(source){return Err(fault())}let(demand,work)=self.demand()?;let authority=self.authority.as_mut().ok_or_else(fault)?;let turn=control.receive_refusal(demand,work,&mut self.frame,authority,receiver,original);control.release_refused(&mut self.frame);turn}
+  /// 🌱 Retains the actor failure close under its own original native action.
+  pub fn begin_actor_failure(&mut self,receiver:&WorksheetCaptureReceiver,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<Option<RetainedCloneProgress>>{let before=effect.performed_work();let result=(||{if !self.terminal_is_empty(){return Err(fault())}let source=receiver.original_source().ok_or_else(fault)?;if effect.work_source_turn()!=Some(source){return Err(fault())}let request=receiver.metadata_failure_close_demand()?;let demand=Self::birth_demand();if !retained_clone_grant_admits(effect.grant(),demand)||effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(None)}self.source=Some(source);self.request=Some((WorksheetCaptureMetadata::Bind,request));self.authority=Some(OriginalEffectAuthority::new(MetadataProducer{source,operation:WorksheetCaptureMetadata::Bind,refusal:false,failure:true}));Ok(Some(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))})();RetainedWorkOutcome{result,work:effect.performed_work()-before}}
+  /// ⏭️ Drives the actor failure close with the exact granted action proof.
+  pub fn advance_actor_failure(&mut self,receiver:&mut WorksheetCaptureReceiver,control:&mut NativeDecodeControl<'_>)->Result<NativeReceivingEffectState,ValueError>{self.advance_actor_failure_on(receiver,control)}
+- fn advance_actor_failure_on<C:MetadataControl>(&mut self,receiver:&mut WorksheetCaptureReceiver,control:&mut C)->Result<NativeReceivingEffectState,ValueError>{let source=self.source.ok_or_else(fault)?;if receiver.original_source()!=Some(source)||control.original_work_source_turn()?!=Some(source){return Err(fault())}let(demand,work)=self.demand()?;let authority=self.authority.as_mut().ok_or_else(fault)?;control.receive_actor_failure(demand,work,&mut self.frame,authority,receiver)}
++ fn advance_actor_failure_on<C:MetadataControl>(&mut self,receiver:&mut WorksheetCaptureReceiver,control:&mut C)->Result<NativeReceivingEffectState,ValueError>{let source=self.source.ok_or_else(fault)?;if receiver.original_source()!=Some(source)||control.original_work_source_turn()?!=Some(source){return Err(fault())}let(demand,work)=self.demand()?;let authority=self.authority.as_mut().ok_or_else(fault)?;let turn=control.receive_actor_failure(demand,work,&mut self.frame,authority,receiver);control.release_refused(&mut self.frame);turn}
+  /// 📏 Quotes the same resident metadata action across every callback recovery.
+  pub fn demand(&self)->Result<(RetirementDemand,u64),ValueError>{Ok((self.request.ok_or_else(fault)?.1,1))}
+  /// ⏭️ Drives or recovers the actual source action while preserving its Post and finished Work.
+diff -ruN a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/refused-redrive.json b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/refused-redrive.json
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/refused-redrive.json	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/refused-redrive.json	2026-12-22 04:41:18
+@@ -0,0 +1,15 @@
++{
++  "refusal": "original construction refused",
++  "turns": [
++    {
++      "grant": "refused",
++      "producerCalls": 0,
++      "custody": false
++    },
++    {
++      "grant": "granted",
++      "producerCalls": 1,
++      "custody": true
++    }
++  ]
++}
+diff -ruN a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/refused-redrive.schema.json b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/refused-redrive.schema.json
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/refused-redrive.schema.json	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/refused-redrive.schema.json	2026-12-22 04:41:18
+@@ -0,0 +1,43 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "refusal",
++    "turns"
++  ],
++  "properties": {
++    "refusal": {
++      "type": "string",
++      "minLength": 1
++    },
++    "turns": {
++      "type": "array",
++      "minItems": 2,
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++          "grant",
++          "producerCalls",
++          "custody"
++        ],
++        "properties": {
++          "grant": {
++            "enum": [
++              "refused",
++              "granted"
++            ]
++          },
++          "producerCalls": {
++            "type": "integer",
++            "minimum": 0
++          },
++          "custody": {
++            "type": "boolean"
++          }
++        }
++      }
++    }
++  }
++}
+diff -ruN a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/refused-redrive.test.ts b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/refused-redrive.test.ts
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/refused-redrive.test.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/refused-redrive.test.ts	2026-12-22 04:41:18
+@@ -0,0 +1,6 @@
++import{test,expect}from"bun:test";
++import{Database}from"bun:sqlite";
++import{semioSchemaAjvV1}from"@semio-tech/framework/schema/oracles/validator";
++import law from"./refused-redrive.json";
++import schema from"./refused-redrive.schema.json";
++test("a released refusal leaves the producer unrun until a fresh grant runs it once",()=>{expect(semioSchemaAjvV1({strict:true}).validate(schema,law)).toBe(true);const db=new Database(":memory:");try{const rows=db.query("select json_extract(value,'$.grant') grant_state,sum(json_extract(value,'$.grant')='granted') over (order by key) calls,json_extract(value,'$.grant')='granted' custody from json_each(?1) order by key").all(JSON.stringify(law.turns)) as{grant_state:string,calls:number,custody:number}[];expect(rows.map(row=>({grant:row.grant_state,producerCalls:row.calls,custody:Boolean(row.custody)}))).toEqual(law.turns);}finally{db.close();}});
+diff -ruN a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/retained-outcome.rs b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/retained-outcome.rs
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/retained-outcome.rs	2026-12-22 04:41:01
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/retained-outcome.rs	2026-12-22 04:41:18
+@@ -361,3 +361,27 @@
+  assert!(frame.refused_construction().is_some());assert!(bank.run(&mut control,|control|Ok(control.finish_receiving(&mut frame))).unwrap().result.is_err());
+  assert_eq!(frame.has_pending_recovery(),policy["custodyAfterTake"].as_bool().unwrap());assert!(frame.refused_construction().is_none());
+ }
++
++#[test]
++fn refused_construction_released_by_its_driver_redrives_under_a_fresh_grant(){
++ let policy:serde_json::Value=serde_json::from_str(include_str!("refused-redrive.json")).unwrap();let law=law();let mut bank=Bank::from_stock(&law["stock"],false);let demand=RetirementDemand{copy_bytes:size_of::<u64>(),depth:1,..Default::default()};
++ bank.wallet.lock().unwrap().grant_errors.push_back((demand,ValueError::new(ValueRefusalKind::WorkLimit,String::from(policy["refusal"].as_str().unwrap()))));
++ let mut semantic=OriginalEffectAuthority::new(Counter{source:bank.source.clone(),value:0});let mut observer=|_|true;let mut control=NativeDecodeControl::new(0,&mut observer);let mut frame=NativeReceivingEffect::<ValueError>::default();let mut binding=None;
++ for expected in policy["turns"].as_array().unwrap(){
++  let state=bank.run_with_turn(&mut control,|turn,native|{let mut context=turn;native.receive_original_effect_preserving_receipt_with(demand,1,&mut frame,&mut semantic,|_,effect,producer,action,actual|{binding=Some(*actual);producer.drive(&mut context,effect,action)})});
++  assert_eq!(state.is_err(),expected["grant"]=="refused");
++  if frame.refused_construction().is_some(){drop(bank.run(&mut control,|native|Ok(native.finish_receiving(&mut frame))).unwrap());}
++  assert_eq!(semantic.producer().value,expected["producerCalls"].as_u64().unwrap());assert_eq!(frame.has_pending_recovery(),expected["custody"].as_bool().unwrap());
++ }
++ discard_settled(&mut bank,&mut control,&mut frame,binding.unwrap());
++}
++
++#[test]
++fn refused_construction_transfers_its_refusal_on_the_next_funded_turn(){
++ let policy:serde_json::Value=serde_json::from_str(include_str!("refused-redrive.json")).unwrap();let law=law();let mut bank=Bank::from_stock(&law["stock"],false);let message=policy["refusal"].as_str().unwrap();let refused=RetirementDemand{copy_bytes:size_of::<u64>(),depth:1,..Default::default()};
++ bank.wallet.lock().unwrap().grant_errors.push_back((refused,ValueError::new(ValueRefusalKind::WorkLimit,String::from(message))));
++ let mut semantic=OriginalEffectAuthority::new(Counter{source:bank.source.clone(),value:0});let mut transfer=OriginalEffectAuthority::new(Transfer{source:bank.source.clone(),interrupt:false,calls:Arc::new(AtomicUsize::new(0)),recovers:Arc::new(AtomicUsize::new(0))});let mut observer=|_|true;let mut control=NativeDecodeControl::new(0,&mut observer);let mut frame=NativeReceivingEffect::<ValueError>::default();let mut meta=NativeReceivingEffect::<ValueError>::default();let mut output=None;
++ assert!(bank.run_with_turn(&mut control,|turn,native|{let mut context=turn;native.receive_original_effect_preserving_receipt_with(refused,1,&mut frame,&mut semantic,|_,effect,producer,action,_|producer.drive(&mut context,effect,action))}).is_err());
++ let demand=frame.transfer_demand().unwrap();complete(step(&mut bank,&mut control,&mut frame,&mut output,&mut meta,&mut transfer,demand,1)).result.unwrap();
++ let failure=output.take().unwrap().result.unwrap_err();assert_eq!(failure.receiving.quote_refusal.as_ref().map(|error|error.message.as_ref()),Some(message));assert_eq!(frame.phase(),NativeReceivingEffectPhase::Empty);assert!(!frame.has_pending_recovery());
++}

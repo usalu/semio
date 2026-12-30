@@ -13,6 +13,10 @@ pub use quantities_clauses_and_text::*;
 mod check_results;
 pub use check_results::*;
 
+#[path = "../0️⃣️stated-zeros/🦀️.rs"]
+mod stated_zeros;
+pub use stated_zeros::*;
+
 #[path = "../📜️annex-and-tables/🦀️.rs"]
 mod annex_and_tables;
 pub use annex_and_tables::*;

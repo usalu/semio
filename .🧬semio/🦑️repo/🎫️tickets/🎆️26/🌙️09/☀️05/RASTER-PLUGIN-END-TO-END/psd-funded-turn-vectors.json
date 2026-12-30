@@ -1,0 +1,118 @@
+{
+  "cases": [
+    {
+      "name": "zero-items",
+      "demand": {
+        "items": 1,
+        "copy": 8,
+        "capacity": 16,
+        "release": 0,
+        "depth": 1
+      },
+      "grant": {
+        "items": 0,
+        "copy": 8,
+        "capacity": 16,
+        "release": 0,
+        "depth": 1
+      },
+      "cancelled": false,
+      "eligible": false
+    },
+    {
+      "name": "short-copy",
+      "demand": {
+        "items": 1,
+        "copy": 8,
+        "capacity": 16,
+        "release": 0,
+        "depth": 1
+      },
+      "grant": {
+        "items": 1,
+        "copy": 7,
+        "capacity": 16,
+        "release": 0,
+        "depth": 1
+      },
+      "cancelled": false,
+      "eligible": false
+    },
+    {
+      "name": "short-capacity",
+      "demand": {
+        "items": 1,
+        "copy": 8,
+        "capacity": 16,
+        "release": 0,
+        "depth": 1
+      },
+      "grant": {
+        "items": 1,
+        "copy": 8,
+        "capacity": 15,
+        "release": 0,
+        "depth": 1
+      },
+      "cancelled": false,
+      "eligible": false
+    },
+    {
+      "name": "short-depth",
+      "demand": {
+        "items": 1,
+        "copy": 8,
+        "capacity": 16,
+        "release": 0,
+        "depth": 1
+      },
+      "grant": {
+        "items": 1,
+        "copy": 8,
+        "capacity": 16,
+        "release": 0,
+        "depth": 0
+      },
+      "cancelled": false,
+      "eligible": false
+    },
+    {
+      "name": "cancelled",
+      "demand": {
+        "items": 1,
+        "copy": 8,
+        "capacity": 16,
+        "release": 0,
+        "depth": 1
+      },
+      "grant": {
+        "items": 1,
+        "copy": 8,
+        "capacity": 16,
+        "release": 0,
+        "depth": 1
+      },
+      "cancelled": true,
+      "eligible": false
+    },
+    {
+      "name": "eligible-only",
+      "demand": {
+        "items": 1,
+        "copy": 8,
+        "capacity": 16,
+        "release": 0,
+        "depth": 1
+      },
+      "grant": {
+        "items": 1,
+        "copy": 8,
+        "capacity": 16,
+        "release": 0,
+        "depth": 1
+      },
+      "cancelled": false,
+      "eligible": true
+    }
+  ]
+}

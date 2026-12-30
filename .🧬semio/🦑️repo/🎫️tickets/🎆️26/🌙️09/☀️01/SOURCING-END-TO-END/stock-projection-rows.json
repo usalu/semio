@@ -1,0 +1,25 @@
+{
+  "cases": [
+    {
+      "text": "Id,Availability\nbeam,4\n",
+      "widths": [
+        2,
+        2
+      ]
+    },
+    {
+      "text": "Id,Availability\r\n\"Béton, €\",12\r\n",
+      "widths": [
+        2,
+        2
+      ]
+    },
+    {
+      "text": "Id,Availability\n\"a\"\"b\",0\n",
+      "widths": [
+        2,
+        2
+      ]
+    }
+  ]
+}

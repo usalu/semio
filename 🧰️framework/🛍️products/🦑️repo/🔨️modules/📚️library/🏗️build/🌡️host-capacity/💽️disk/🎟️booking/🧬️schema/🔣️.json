@@ -112,7 +112,7 @@
           "const": 1
         },
         "refusal": {
-          "enum": [
+          "description": "EN: What happens when the measured need does not fit: `warn` says it and lets the build run, `refuse` stops it. Do not switch to `refuse` before somebody has read the recorded verdicts (`recordFile`): the same build was learned with 1.03 GB and with 3.74 GB on one day, because the volume counts what others write meanwhile and a cold build needs more than a warm one. DE: Was geschieht, wenn der gemessene Bedarf nicht passt: `warn` sagt es und lässt den Build laufen, `refuse` hält ihn an. Nicht auf `refuse` umstellen, bevor jemand die aufgezeichneten Urteile (`recordFile`) gelesen hat: Derselbe Build wurde an einem Tag mit 1,03 GB und mit 3,74 GB gelernt, weil das Volume mitzählt, was andere inzwischen schreiben, und ein kalter Build mehr braucht als ein warmer.", "enum": [
             "warn",
             "refuse"
           ]

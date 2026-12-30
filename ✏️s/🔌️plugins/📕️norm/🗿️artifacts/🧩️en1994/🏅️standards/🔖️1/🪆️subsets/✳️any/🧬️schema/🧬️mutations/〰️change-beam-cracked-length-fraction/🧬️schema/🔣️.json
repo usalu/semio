@@ -32,6 +32,7 @@
     "newCrackedLengthFraction": {
       "type": "number",
       "minimum": 0,
+      "maximum": 0.5,
       "x-semio-ui": {
         "widget": "stepper",
         "role": "value",

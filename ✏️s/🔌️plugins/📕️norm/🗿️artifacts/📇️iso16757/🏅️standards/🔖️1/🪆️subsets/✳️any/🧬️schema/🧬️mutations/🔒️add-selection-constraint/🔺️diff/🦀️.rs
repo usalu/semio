@@ -8,7 +8,7 @@ use semio_s_artifact_norm_iso16757_diff::{Iso16757Diff, Iso16757SelectionConstra
 
 pub fn diff(payload: &AddSelectionConstraint, base: &Iso16757Snapshot) -> protocol::MutationOutcome<Iso16757Diff> {
     if payload.constraint.id.is_empty() {
-        return protocol::MutationOutcome::error("mutation.missing-id", "Selection condition requires an identity.", Vec::<String>::new());
+        return protocol::MutationOutcome::fatal("mutation.invariant", "Selection condition requires an identity.", Vec::<String>::new());
     }
     if base.selection.constraints.contains(&payload.constraint) {
         return protocol::MutationOutcome::empty().warning("mutation.no-op", format!("Selection constraint on \"{}\" already exists.", payload.constraint.property_id));
@@ -39,6 +39,6 @@ mod selection_identity_tests {
         other.value = CatalogueValue::Decimal { value: 2.0 };
         let payload = AddSelectionConstraint { constraint: other, index: None };
         assert!(matches!(diff(&payload, &base).admit(), protocol::MutationAdmission::Refused(_)));
-        assert!(crate::add_selection_constraint::inverse::inverse::<crate::Iso16757Mutation>(&payload, &base).unwrap().is_empty());
+        assert!(crate::add_selection_constraint::inverse::inverse::<crate::remove_selection_constraint::mutation::RemoveSelectionConstraint>(&payload, &base).unwrap().is_empty());
     }
 }

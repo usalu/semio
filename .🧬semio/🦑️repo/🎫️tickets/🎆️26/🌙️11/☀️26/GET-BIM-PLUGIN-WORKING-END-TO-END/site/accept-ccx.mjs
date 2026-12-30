@@ -64,7 +64,7 @@ async function session(language, name, run) {
   const small = async () => {
     await example();
     await page.locator('[id="ui.menuBar.file"]').first().click(); await settle(800);
-    const fresh = await page.getByRole("menuitem", { name: /(^|\s)(New|Neu)(\s|$)/u }).count();
+    const fresh = await page.getByRole("menuitem", { name: /(^|\s)(New|Neu)…/u }).count();
     await page.keyboard.press("Escape");
     if (!fresh) return demo();
     await driver.boot(); await driver.drawOuterWalls(); await driver.idle();
@@ -95,7 +95,7 @@ async function session(language, name, run) {
     for (const [argument, value] of Object.entries(args)) {
       const input = page.locator(`[id$=".${id}.arg.${argument}.input"], [id$=".${id}-${argument}"]`).first();
       await input.click({ timeout: 8000 }); await settle(400);
-      const option = page.getByRole("option", { name: value, exact: true }).first();
+      const option = page.locator(`[role="option"][data-value="${value}"]`).or(page.getByRole("option", { name: value, exact: true })).first();
       const choice = (await input.getAttribute("role")) === "combobox";
       if (choice ? await option.waitFor({ state: "visible", timeout: 3000 }).then(() => true, () => false) : await option.count()) await option.click();
       else if (choice || await page.getByRole("listbox").first().isVisible().catch(() => false)) throw new Error(`${id} offers no ${value} for ${argument}`);
@@ -110,7 +110,7 @@ async function session(language, name, run) {
   const property = (key) => driver.node(`bim-properties.${key}`);
   const input = (key) => driver.node(`bim-properties.${key}.input`);
   const text = async (key) => { await driver.properties(); await input(key).waitFor({ state: "attached", timeout: 10000 }); return input(key).inputValue(); };
-  const setText = async (key, value) => { await driver.properties(); await input(key).click(); await page.keyboard.press("ControlOrMeta+a"); await page.keyboard.type(value); await page.keyboard.press("Tab"); await settle(3000); };
+  const setText = async (key, value) => { await driver.properties(); await input(key).click(); await page.keyboard.press("ControlOrMeta+a"); if (value) await page.keyboard.type(value); else await page.keyboard.press("Backspace"); await page.keyboard.press("Tab"); await settle(3000); };
   const choose = async (key, name) => { await driver.properties(); await input(key).click(); await page.getByRole("option", { name, exact: true }).first().click(); await settle(3000); };
   const numbers = (value) => [...String(value).replace(/(\d),(\d)/gu, "$1.$2").matchAll(/-?\d+(?:\.\d+)?/gu)].map((found) => Number(found[0]));
   const ends = async () => { const value = await text("axis"), [from, to] = value.split("→").map((part) => (part ?? "").trim()); return { from, to, a: from.split(",").map(Number), b: (to ?? "").split(",").map(Number) }; };
@@ -118,25 +118,33 @@ async function session(language, name, run) {
 
   /** 🌳️ Opens the outliner path of rows that begin with the labels (`""`: the first row below) and clicks the last one. */
   const openRow = async (...labels) => {
-    await driver.panel(driver.word("outliner"), say("Artifact", "Artefakt"));
-    let from = 0;
+    /* The group's button shuts an open panel, so it is pressed only while no tree stands on the left. */
+    const shown = () => page.evaluate(() => [...document.querySelectorAll("[role=treeitem]")].some((row) => row.getClientRects().length && row.getBoundingClientRect().left < 250));
+    const panel = async () => { for (let tries = 0; tries < 3 && !(await shown()); tries += 1) { await driver.panel(driver.word("outliner"), say("Artifact", "Dokument")); await settle(1500); } };
+    /* The tree is windowed: rows exist only near what is on screen, so it is wheeled through from its top as a person scrolls it, and the next label is taken below the row found last. */
+    const wheel = async (turns, by) => { await page.mouse.move(120, 300); for (let turn = 0; turn < turns; turn += 1) { await page.mouse.wheel(0, by); await settle(80); } await settle(900); };
+    await panel(); await wheel(25, -900);
+    await page.evaluate(() => document.querySelectorAll("[data-accept-row]").forEach((row) => row.removeAttribute("data-accept-row")));
+    let below = null;
     for (const [depth, label] of labels.entries()) {
-      let at = -1;
-      for (let tries = 0; tries < 8 && at < 0; tries += 1) {
-        at = await page.evaluate(([label, from]) => {
-          const rows = [...document.querySelectorAll("[role=treeitem]")].filter((row) => !/bim-(properties|diagnostics|library)/u.test(`${row.id} ${row.getAttribute("data-ui-node-key")}`));
-          const at = rows.findIndex((row, index) => index >= from && row.innerText.trim().split("\n")[0].startsWith(label));
-          document.querySelectorAll("[data-accept-row]").forEach((row) => row.removeAttribute("data-accept-row"));
-          if (at >= 0) rows[at].setAttribute("data-accept-row", ""); else rows.at(-1)?.scrollIntoView();
-          return at;
-        }, [label, from]);
-        if (at < 0) { await settle(700); await driver.panel(driver.word("outliner"), say("Artifact", "Artefakt")); }
+      let found = null;
+      for (let tries = 0; tries < 30 && !found; tries += 1) {
+        found = await page.evaluate(([label, below]) => {
+          const rows = [...document.querySelectorAll("[role=treeitem]")].filter((row) => row.getClientRects().length && !/bim-(properties|diagnostics|library)/u.test(`${row.id} ${row.getAttribute("data-ui-node-key")}`));
+          const after = below ? rows.findIndex((row) => row.id === below) : -1;
+          const row = rows.slice(after + 1).find((one) => one.innerText.trim().split("\n")[0].startsWith(label));
+          if (!row) return null;
+          document.querySelectorAll("[data-accept-row]").forEach((one) => one.removeAttribute("data-accept-row")); row.setAttribute("data-accept-row", "");
+          return row.id || "-";
+        }, [label, below]);
+        if (!found) await wheel(1, 300);
       }
-      if (at < 0) throw new Error(`the outliner shows no row "${label}" under ${labels.slice(0, depth).join(" > ")}`);
+      if (!found) throw new Error(`the outliner shows no row "${label}" under ${labels.slice(0, depth).join(" > ")}`);
       const row = page.locator("[data-accept-row]").first();
-      if (depth === labels.length - 1) await row.click({ position: { x: 60, y: 8 } });
-      else if ((await row.getAttribute("aria-expanded")) === "false") { await row.focus(); await page.keyboard.press("ArrowRight"); await settle(800); }
-      from = at + 1;
+      /* On its words: the left of a deep row is its fold arrow. */
+      if (depth === labels.length - 1) await row.click({ position: { x: 150, y: 8 } });
+      else if ((await row.getAttribute("aria-expanded")) === "false") { await row.focus(); await page.keyboard.press("ArrowRight"); await settle(1200); }
+      below = found;
     }
     await settle();
   };
@@ -171,7 +179,16 @@ async function session(language, name, run) {
     await importFile(keep(file, JSON.stringify(model)));
   };
 
-  const tools = { house, menuRow, page, driver, folder, language, say, check, step, settle, example, small, reload, menu, create, property, input, text, setText, choose, numbers, ends, count, openRow, libraryRow, planView, look, keep, download, importFile, variant };
+  /** 🚪️ Closes a panel on the left, which lies over the plan's points. */
+  const closeLeft = async () => {
+    for (const id of ["framework.panel.artifact", "framework.panel.catalogue"]) {
+      const open = await page.evaluate(() => [...document.querySelectorAll("[role=treeitem]")].some((row) => row.getClientRects().length > 0 && row.getBoundingClientRect().left < 250));
+      if (open) await page.locator(`[id="${id}"]`).first().click().catch(() => {});
+      await settle(800);
+    }
+  };
+
+  const tools = { closeLeft, house, menuRow, page, driver, folder, language, say, check, step, settle, example, small, reload, menu, create, property, input, text, setText, choose, numbers, ends, count, openRow, libraryRow, planView, look, keep, download, importFile, variant };
   try { await run(tools); } catch (error) { await check(`${name}-setup`, false, "the scenario can be set up", String(error.message).split("\n")[0].slice(0, 200)); }
   await check(`${name}-console`, errors.length === 0, "no console error", JSON.stringify([...new Set(errors)].slice(0, 4)));
   await check(`${name}-requests`, refused.length === 0, "no failed request", JSON.stringify([...new Set(refused)].slice(0, 4)));
@@ -293,12 +310,12 @@ const SCENARIOS = {
       return found;
     };
     const screen = async (x, y, up = 0) => { const held = await camera(); const pixel = toPixel(held, held.box, [...placed(stand.building, [x, y]), stand.floor + up]); if (!pixel) throw new Error(`the 3D camera has ${x}, ${y} behind it`); return pixel; };
-    await step("placement-3d-calibrated", "three columns typed in the plan appear in the 3D view where the camera puts their middle (±8 px)", async () => {
+    await step("placement-3d-calibrated", "three columns typed in the plan appear in the 3D view where the camera puts them (top and axis, ±8 px; the near wall hides their feet)", async () => {
       const house = await exportedHouse("placed.ifc"), storey = Object.values(house.storeys).sort((a, b) => a.elevation - b.elevation).find((one) => one.elevation > -1e-6), building = house.buildings[storey.building];
       stand = { building, floor: house.siteElevation + building.elevation + storey.elevation };
       await project(t.say("Orthographic", "Orthografisch"));
       const off = [];
-      for (const [x, y] of [[3, 3], [7, 3], [3, 5]]) { const found = await appeared(() => column(x, y)), wanted = await screen(x, y, 1.5); off.push(Math.round(Math.hypot(found.x - wanted[0], found.y - wanted[1]))); t.keep(`column-${x}-${y}.png`, await driver.picture("world")); }
+      for (const [x, y] of [[3, 3], [7, 3], [3, 5]]) { const found = await appeared(() => column(x, y)), wanted = await screen(x, y, 3); off.push(Math.round(Math.hypot(found.x - wanted[0], found.top - wanted[1]))); t.keep(`column-${x}-${y}.png`, await driver.picture("world")); }
       return [off.every((value) => value <= 8), `off ${off} px, building ${JSON.stringify(building)}, floor ${stand.floor}`];
     });
     const need = () => { if (!stand) throw new Error("the building's place was not read"); };
@@ -318,13 +335,16 @@ const SCENARIOS = {
         need(); await project(t.say(projection, german)); await driver.focus("world"); await driver.arm(key, "world");
         const wall = await faced(), at = await screen(wall.middle[0] + 0.15 * wall.out[0], wall.middle[1] + 0.15 * wall.out[1], up);
         await page.mouse.move(...at, { steps: 4 }); await settle(500); await page.mouse.click(...at); await settle(1800); await driver.idle(); await settle(3000);
-        const made = [...elementsOf(await t.download(`face-${kind}-${projection}.glb`, () => driver.action("world", "exportModel", { format: "glb" }))).values()].filter((row) => row.kind === kind).map((row) => unplaced(stand.building, row.centre.slice(0, 2)));
+        const exported = [...elementsOf(await t.download(`face-${kind}-${projection}.glb`, () => driver.action("world", "exportModel", { format: "glb" }))).values()].filter((row) => row.kind === kind).map((row) => unplaced(stand.building, row.centre.slice(0, 2)));
+        const model = JSON.parse((await t.download(`face-${kind}-${projection}.json`, () => driver.action("plan", "exportModel", { format: "json" }))).toString("utf8"));
+        const made = Object.values(model.openings ?? {}).filter((one) => kind.toLowerCase() === Object.keys(one.kind)[0].toLowerCase()).map((one) => { const { start, end } = model.walls[one.host].axis.Line, length = Math.hypot(end.x - start.x, end.y - start.y); return [start.x + ((end.x - start.x) * one.offset) / length, start.y + ((end.y - start.y) * one.offset) / length]; });
         if (made.length) { await driver.focus("world"); await driver.undo(made.length); await settle(3000); }
         const along = wall.out[0] ? 1 : 0;
-        return [made.length === 1 && Math.abs(made[0][along] - wall.middle[along]) <= 0.15, `wall at ${wall.middle}, clicked at ${at.map(Math.round)}, made at ${JSON.stringify(made.map((point) => point.map((value) => Math.round(value * 100) / 100)))}`];
+        return [made.length === 1 && exported.length === 1 && Math.abs(made[0][along] - wall.middle[along]) <= 0.15, `wall at ${wall.middle}, clicked at ${at.map(Math.round)}, made at ${JSON.stringify(made.map((point) => point.map((value) => Math.round(value * 100) / 100)))}, in the glTF export ${exported.length}`];
       });
     }
     await project(t.say("Orthographic", "Orthografisch"));
+    const stored = async () => JSON.parse((await t.download("stored.json", () => driver.action("plan", "exportModel", { format: "json" }))).toString("utf8"));
     await step("placement-3d-draw-wall", "two clicks in 3D at plan 2, 1.5 and 8, 1.5 store that wall (±0.15 m, read from the IFC export)", async () => {
       need(); const before = await exportedHouse("wall-before.ifc");
       await driver.focus("world"); await driver.arm("w", "world"); await press(2, 1.5); await press(8, 1.5); await driver.idle(); await settle(3000);
@@ -334,22 +354,22 @@ const SCENARIOS = {
     });
     await step("placement-3d-pick-door", "the door tool clicked in 3D on the south wall at 5, 0 makes one opening at offset 5 (±0.2 m)", async () => {
       need(); await driver.focus("world"); await driver.arm("d", "world"); await press(5, 0); await settle(3000);
-      const offset = await t.text("offset").catch(() => "none"), doors = await t.count("opening");
+      const openings = Object.values((await stored()).openings ?? {}), offset = String(openings[0]?.offset ?? "none"), doors = openings.length;
       await takeBack("opening", 0);
       return [doors === 1 && Math.abs(Number(offset.replace(",", ".")) - 5) <= 0.2, `${doors} openings, offset ${offset}`];
     });
     await step("placement-3d-preview-mark", "a point typed in 3D is marked at its place in the 3D view", async () => {
       need(); await driver.focus("world"); await driver.arm("w", "world");
       await driver.byId("framework.window.bimEditWorld.search.toggle").click(); await settle(800);
-      const [x, y] = await screen(5, 4.5), clip = { x: x - 40, y: y - 40, width: 80, height: 80 }, before = await page.screenshot({ clip });
-      await driver.enter("5,4.5", "world"); await settle(3000);
+      const [x, y] = await screen(12, 2), clip = { x: x - 40, y: y - 40, width: 80, height: 80 }, before = await page.screenshot({ clip });
+      await driver.enter("12,2", "world"); await settle(3000);
       const after = await page.screenshot({ clip }); await driver.idle();
       const changed = !(await driver.same(before, after));
       return [changed, `picture around the point changed ${changed}`];
     });
     await step("placement-3d-move-column", "the column at 7, 3 moved by two clicks in 3D to 7, 4.5 is stored there (±0.15 m)", async () => {
-      need(); await driver.focus("world"); await driver.press("v"); await press(7, 3); await driver.press("e"); await press(7, 3); await press(7, 4.5); await settle(3000);
-      const position = await t.text("position"); await driver.idle();
+      need(); await driver.focus("world"); await driver.press("v"); await page.mouse.click(...(await screen(7, 3, 2.6))); await settle(1500); await driver.press("e"); await press(7, 3); await press(7, 4.5); await settle(3000);
+      await driver.idle(); const columns = Object.values((await stored()).columns ?? {}), moved = columns.find((one) => Math.abs(one.position.x - 7) < 1), position = moved ? `${moved.position.x}, ${moved.position.y}` : JSON.stringify(columns.map((one) => one.position));
       if (!fits(t.numbers(position), [7, 3], 0.001)) { await driver.undo(1); await settle(3000); }
       return [fits(t.numbers(position), [7, 4.5]), `stored ${position}`];
     });
@@ -357,9 +377,12 @@ const SCENARIOS = {
       await project(t.say("Perspective", "Perspektive"));
       const at = await driver.within("world", 0.5, 0.55), columns = await t.count("column");
       const found = await appeared(async () => { await driver.focus("world"); await driver.arm("c", "world"); await page.mouse.move(...at, { steps: 4 }); await settle(500); await page.mouse.click(...at); await settle(1500); await driver.idle(); });
+      const made = Object.values((await stored()).columns ?? {}).find((one) => ![[3, 3], [7, 3], [3, 5]].some(([x, y]) => Math.hypot(one.position.x - x, one.position.y - y) < 0.3) && Math.hypot(one.position.x - 7, one.position.y - 4.5) > 0.3);
       await takeBack("column", columns);
-      const off = [Math.abs(found.x - at[0]), at[1] - found.bottom];
-      return [off[0] <= 20 && off[1] <= 10 && at[1] >= found.top, `clicked ${at.map(Math.round)}, column from ${Math.round(found.left)},${Math.round(found.top)} to ${Math.round(found.right)},${Math.round(found.bottom)}`];
+      const foot = made ? await screen(made.position.x, made.position.y) : null;
+      /* The near wall hides the column's foot, so where it stands is read from the model and put through the camera. */
+      const off = foot ? [Math.abs(foot[0] - at[0]), Math.abs(foot[1] - at[1])] : [Infinity, Infinity];
+      return [off[0] <= 20 && off[1] <= 10 && Math.abs(found.x - at[0]) <= 20, `clicked ${at.map(Math.round)}, stored foot at ${foot?.map(Math.round)}, seen column from ${Math.round(found.left)},${Math.round(found.top)} to ${Math.round(found.right)},${Math.round(found.bottom)}`];
     });
     await step("placement-3d-drag-column-top", "dragging a column's top up in 3D raises its height and leaves its position", async () => {
       await driver.show("world");
@@ -424,7 +447,7 @@ const SCENARIOS = {
       const alike = (a, b) => a.kind === b.kind && a.size.every((value, axis) => Math.abs(value - b.size[axis]) < 0.2);
       const offsets = copies.map((copy) => [...base.values()].filter((row) => alike(row, copy)).map((row) => copy.centre.map((value, axis) => (value - row.centre[axis]).toFixed(1)).join(",")));
       const tally = new Map(); for (const list of offsets) for (const offset of new Set(list)) tally.set(offset, (tally.get(offset) ?? 0) + 1);
-      const offset = [...tally].sort((a, b) => b[1] - a[1])[0]?.[0].split(",").map(Number);
+      const far = (offset) => Math.hypot(...offset.split(",").map(Number)), offset = [...tally].sort((a, b) => b[1] - a[1] || far(a[0]) - far(b[0]))[0]?.[0].split(",").map(Number);
       const origins = copies.flatMap((copy) => [...base].filter(([, row]) => offset && alike(row, copy) && copy.centre.every((value, axis) => Math.abs(value - row.centre[axis] - offset[axis]) < 0.2)).map(([id]) => id));
       await back(after);
       const [holds, actual] = exactly(origins);
@@ -434,44 +457,53 @@ const SCENARIOS = {
       await selectAll(); await driver.press("e"); await driver.enter("0,0", "world"); await driver.enter("0,3", "world"); await settle(8000);
       const after = await model(), moved = [...base].filter(([id, row]) => BOXED.has(row.kind) && after.has(id) && shift(row, after.get(id)) > 1.5).map(([id]) => id);
       await back(after);
-      const [holds, actual] = exactly(moved);
-      return [holds && restored(await model()), actual];
+      /* Joins stay closed: a hidden wall whose two ends both meet visible walls follows them (decided 2026-12-28), so it has to move too. */
+      const ends = (row) => { const along = row.size[0] > row.size[1] ? 0 : 1; return [row.low, row.high].map((corner, at) => [0, 1].map((axis) => (axis === along ? corner[axis] + (at ? -0.1 : 0.1) : row.centre[axis]))); };
+      const meets = (point) => visible.some((id) => { const row = base.get(id); return row.kind === "wall" && [0, 1].every((axis) => point[axis] >= row.low[axis] - 0.15 && point[axis] <= row.high[axis] + 0.15); });
+      const followers = hidden.filter((id) => base.get(id).kind === "wall" && ends(base.get(id)).every(meets));
+      const missed = [...visible, ...followers].filter((id) => !moved.includes(id)), wrong = [...hidden, ...others()].filter((id) => !followers.includes(id) && moved.includes(id));
+      return [visible.length > 0 && missed.length === 0 && wrong.length === 0 && restored(await model()), `affected [${moved}], joined hidden followers [${followers}], missed [${missed}], hidden affected [${wrong}]`];
     });
   },
 
   async keyboard(t) {
     const { driver, page, step, settle } = t;
-    await driver.boot(); await driver.properties();
+    await driver.boot();
     const surface = driver.surface("plan"), said = () => page.locator("[data-semio-announcer]").first().textContent().then((value) => value ?? "");
     const keys = async (...list) => { await surface.focus(); for (const key of list) { await page.keyboard.press(key); await settle(250); } await settle(1500); };
-    /* Nothing between the three checks may press Escape or click: the cursor has to stay where the last wall ended. A new element is selected, so Properties shows it. */
-    let first = null, second = null;
+    /* Nothing between the three drawings may press Escape or click: the cursor has to stay where the last wall ended. So all keys come first and the model is read once, from its JSON export. */
+    await keys("w", "ArrowRight", "Shift+ArrowRight", "Shift+ArrowDown", "Enter", "Shift+ArrowRight", "Shift+ArrowRight", "Shift+ArrowRight", "Enter", "Enter");
+    await keys("Alt+ArrowRight");
+    const spoken = await said();
+    await keys("Enter", "Shift+ArrowUp", "Shift+ArrowUp", "Enter", "Enter");
+    await keys("d", "Shift+ArrowDown", "Shift+ArrowDown", "Shift+ArrowLeft", "Shift+ArrowLeft", "Enter");
+    await page.screenshot({ path: join(t.folder, "keys.png") });
+    let model = null;
+    const read = async () => (model ??= JSON.parse((await t.download("keyboard.json", () => driver.action("plan", "exportModel", { format: "json" }))).toString("utf8")));
+    const walls = async () => Object.entries((await read()).walls ?? {}).sort(([a], [b]) => a.localeCompare(b, "en", { numeric: true })).map(([, wall]) => { const { start, end } = wall.axis.Line; return { from: `${start.x}, ${start.y}`, to: `${end.x}, ${end.y}`, a: [start.x, start.y], b: [end.x, end.y] }; });
     await step("keyboard-wall", "one wall with a non-zero length drawn by keys alone", async () => {
-      await keys("w", "ArrowRight", "Shift+ArrowRight", "Shift+ArrowDown", "Enter", "Shift+ArrowRight", "Shift+ArrowRight", "Shift+ArrowRight", "Enter", "Enter");
-      first = await t.ends();
+      const [first] = await walls();
+      if (!first) throw new Error("no wall was stored");
       return [first.from !== first.to, `axis ${first.from} → ${first.to}`];
     });
     await step("keyboard-snap", "from 1/10 step beside it the second wall starts exactly at the end of the first, the endpoint announced", async () => {
-      if (!first) throw new Error("there is no first wall");
-      await keys("Alt+ArrowRight");
-      const spoken = await said();
-      await keys("Enter", "Shift+ArrowUp", "Shift+ArrowUp", "Enter", "Enter");
-      second = await t.ends();
+      const [first, second] = await walls();
+      if (!second) throw new Error("there is no second wall");
       return [second.from === first.to && second.to !== second.from && spoken.includes(driver.word("endpoint")), `start ${second.from} against end ${first.to}, announced "${spoken}"`];
     });
     await step("keyboard-door", "one door and two walls; the door's offset is the first wall's length minus one cursor step", async () => {
+      const [first, second] = await walls(), openings = Object.values((await read()).openings ?? {});
       if (!second) throw new Error("there is no second wall");
-      await keys("d", "Shift+ArrowDown", "Shift+ArrowDown", "Shift+ArrowLeft", "Shift+ArrowLeft", "Enter");
-      const offset = Number((await t.text("offset")).replace(",", ".")), length = first.b[0] - first.a[0], stride = Math.abs(second.b[1] - second.a[1]) / 2;
-      const counts = await driver.counts();
-      return [counts.wall === 2 && counts.opening === 1 && Math.abs(offset - (length - stride)) < 0.002, `${counts.wall} walls, ${counts.opening} openings, offset ${offset}, length ${length}, step ${stride}`];
+      const offset = Number(openings[0]?.offset), length = first.b[0] - first.a[0], stride = Math.abs(second.b[1] - second.a[1]) / 2;
+      const count = (await walls()).length;
+      return [count === 2 && openings.length === 1 && Math.abs(offset - (length - stride)) < 0.002, `${count} walls, ${openings.length} openings, offset ${offset}, length ${length}, step ${stride}`];
     });
   },
 
   async selection(t) {
     const { driver, page, step, settle } = t;
-    await t.house(); await driver.properties(); await driver.panel(driver.word("outliner"));
-    const away = () => page.evaluate(() => { for (const row of document.querySelectorAll("[role=treeitem]")) for (let node = row.parentElement; node; node = node.parentElement) if (node.scrollHeight > node.clientHeight + 4) node.scrollTop = 0; });
+    await t.house(); await driver.properties(); await driver.panel(driver.word("outliner"), t.say("Artifact", "Dokument"));
+    const away = async () => { await page.mouse.move(120, 300); for (let turn = 0; turn < 25; turn += 1) { await page.mouse.wheel(0, -900); await settle(80); } await settle(900); };
     const shown = () => page.evaluate(() => [...document.querySelectorAll('[role=treeitem][aria-selected="true"]')].some((row) => { const box = row.getBoundingClientRect(), hit = document.elementFromPoint(box.x + Math.min(box.width / 2, 80), box.y + Math.min(box.height / 2, 12)); return hit !== null && (row.contains(hit) || hit.contains(row)); }));
     for (const window of ["plan", "world"]) await step(`selection-${window}-scrolls`, "3 different elements picked there, each with its outliner row selected and in view", async () => {
       await driver.show(window);
@@ -480,7 +512,9 @@ const SCENARIOS = {
         if (seen.size >= 3) break;
         await driver.idle(); await away();
         await page.mouse.click(...(await driver.within(window, fx, fy))); await settle(1500);
-        const field = t.input("name"), name = (await field.count()) ? await field.inputValue() : "";
+        await driver.properties(); await driver.panel(driver.word("outliner"), t.say("Artifact", "Dokument"));
+        /* With nothing picked the panel shows the project, whose name is no element. */
+        const field = t.input("name"), project = await page.locator('[id*="/bim-properties.summary."]').count(), name = !project && (await field.count()) ? await field.inputValue() : "";
         if (name && !seen.has(name)) seen.set(name, await shown());
       }
       return [seen.size >= 3 && [...seen.values()].every(Boolean), JSON.stringify([...seen])];
@@ -493,7 +527,7 @@ const SCENARIOS = {
     const click = async (...points) => { for (const [x, y] of points) { await driver.page.mouse.click(...driver.at(x, y)); await settle(700); } await settle(2500); };
     const grows = (id, kind, body, window) => step(id, `${kind} count +1${window ? ` and the ${window} window changes` : ""}`, async () => {
       const picture = window ? await t.look(window) : null;
-      const before = await t.count(kind); await driver.show("plan"); await body();
+      const before = await t.count(kind); await driver.show("plan"); await t.closeLeft(); await body();
       const after = await t.count(kind), changed = window ? !(await driver.same(picture, await t.look(window))) : true;
       await driver.show("plan");
       return [after === before + 1 && changed, `${before} → ${after}${window ? `, changed ${changed}` : ""}`];
@@ -536,19 +570,19 @@ const SCENARIOS = {
       for (const [x, y] of points) { await driver.page.mouse.click(...driver.at(x, y)); await settle(800); }
       if (finish) await driver.press(finish);
       await settle(3000);
-      const after = await t.count(kind), changed = !(await driver.same(picture, await t.look()));
+      const after = await t.count(kind), changed = !(await driver.same(picture, await t.look(), 24));
       return [after === before + 1 && changed, `${before} → ${after}, changed ${changed}`];
     });
     await step("hatch-cut-material", "the plan changes when the wall material's category changes (its cut hatch follows)", async () => {
       const picture = await t.look();
       await driver.panel(t.say("Library", "Bibliothek"), t.say("Catalogue", "Katalog"));
-      const rows = driver.page.getByRole("treeitem"), labels = await rows.allInnerTexts(), group = labels.findIndex((label) => label.trim().startsWith(t.say("Materials", "Materialien")));
-      if (group < 0) throw new Error("the library shows no materials group");
-      if ((await rows.nth(group).getAttribute("aria-expanded")) === "false") { await rows.nth(group).click(); await settle(1000); }
-      await rows.nth(group + 1).click({ position: { x: 60, y: 8 } }); await settle();
+      /* A group's heading is no tree row; its materials are the rows with a material's id. */
+      const material = driver.page.locator('[role=treeitem][id^="panel:bim.panel.library/m"]').first();
+      if (!(await material.count())) throw new Error("the library shows no material");
+      await material.scrollIntoViewIfNeeded(); await material.click({ position: { x: 60, y: 8 } }); await settle();
       const old = await t.text("category"), next = /Insulation|Dämm/u.test(old) ? "Concrete" : "Insulation";
       await t.setText("category", next);
-      const changed = !(await driver.same(picture, await t.look()));
+      const changed = !(await driver.same(picture, await t.look(), 24));
       return [changed, `category ${old} → ${next}, plan changed ${changed}`];
     });
     await step("section-view-drawn", "view count +1 and the section window shows a drawing", async () => {
@@ -556,7 +590,7 @@ const SCENARIOS = {
       await driver.show("plan"); await menu("armDrawSection");
       for (const [x, y] of [[-1, 3], [11, 3], [5, 5]]) { await driver.page.mouse.click(...driver.at(x, y)); await settle(800); }
       const after = await t.count("view"), drawn = await t.look("section");
-      const changed = !(await driver.same(empty, drawn));
+      const changed = !(await driver.same(empty, drawn, 24));
       t.keep("section.png", drawn); await driver.show("plan");
       return [after === before + 1 && changed, `${before} → ${after}, section window changed ${changed} (section.png)`];
     });
@@ -635,7 +669,7 @@ const SCENARIOS = {
   async mullions(t) {
     const { driver, step } = t;
     await t.house();
-    const measure = async () => { await t.openRow(...storeyPath(t.say("Curtain walls", "Vorhangfassaden"), "Accept curtain")); return [await driver.inferred("area"), await driver.inferred("volume")]; };
+    const measure = async () => { await t.openRow(...storeyPath(t.say("Curtain walls", "Vorhangfassaden"), "Accept curtain")); await driver.properties(); return [await driver.inferred("area"), await driver.inferred("volume")]; };
     let inline = null;
     await step("mullion-section-quantities", "a curtain wall with I-section mullions has area > 0 and volume > 0", async () => {
       await t.variant("inline.json", (model) => curtain(model, { IShape: { width: 0.3, depth: 0.29, web: 0.0085, flange: 0.014 } }));
@@ -662,7 +696,7 @@ const SCENARIOS = {
       const before = await t.look(); await edit(); await settle(6000);
       const after = await t.look(); await t.reload(); const cold = await t.look();
       t.keep(`${id}-after.png`, after); t.keep(`${id}-reloaded.png`, cold);
-      const changed = !(await driver.same(before, after)), same = await driver.same(after, cold);
+      const changed = !(await driver.same(before, after, 24)), same = await driver.same(after, cold);
       return [changed && same, `changed ${changed}, same after reload ${same}`];
     });
   },
@@ -685,7 +719,7 @@ const SCENARIOS = {
     await t.house();
     await step("stale-s3-glass-density", "the glass railing's mass rises with the glass density 2500 → 5000 and is the same after a reload", async () => {
       await t.variant("glass-railing.json", (model) => { model.railings["rl-cellar"].infill = { Glass: { thickness: 0.02 } }; });
-      const mass = async () => { await t.openRow(...storeyPath(t.say("Railings", "Geländer"), "Cellar Stair Railing")); return driver.inferred("mass"); };
+      const mass = async () => { await t.openRow(...storeyPath(t.say("Railings", "Geländer"), "Cellar Stair Railing")); await driver.properties(); return driver.inferred("mass"); };
       const before = await mass();
       await t.libraryRow("m-glass", "Materials", "Materialien"); await t.setText("density", "5000"); await settle(5000);
       const after = await mass(); await t.reload(); const cold = await mass();

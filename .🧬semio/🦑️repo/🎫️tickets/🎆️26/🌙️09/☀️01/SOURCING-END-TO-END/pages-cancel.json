@@ -1,0 +1,30 @@
+{
+  "missingCandidate": "🗑️generated/no-build-cancellation-fixture",
+  "absentReceipt": "🗑️generated/no-receipt-cancellation-fixture.json",
+  "cases": [
+    {
+      "reason": "Already cancelled",
+      "beforeStart": true,
+      "phases": []
+    },
+    {
+      "reason": "Cancelled before reading the release",
+      "beforeStart": false,
+      "phases": [
+        "Checking release inventory"
+      ]
+    }
+  ],
+  "releaseInput": {
+    "artifact": {
+      "version": 1,
+      "owner": "os-dev:sourcing:react",
+      "files": [
+        "index.html",
+        "404.html",
+        ".nojekyll"
+      ]
+    },
+    "expectedError": "A native Pages site is required for release verification"
+  }
+}

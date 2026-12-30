@@ -1,0 +1,24 @@
+[
+  {
+    "message": "semio.plugin-module-store.capability.v1",
+    "reply": true
+  },
+  {
+    "message": "semio.plugin-module-store.capability.v2",
+    "reply": false
+  },
+  {
+    "message": "semio.plugin-module-store.capability.v1 ",
+    "reply": false
+  },
+  {
+    "message": {
+      "type": "semio.plugin-module-store.capability.v1"
+    },
+    "reply": false
+  },
+  {
+    "message": null,
+    "reply": false
+  }
+]

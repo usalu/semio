@@ -1,0 +1,315 @@
+{
+  "identity": {
+    "version": 1,
+    "owner": "os-dev:stdio-dwg-ac1024:react",
+    "mode": "release",
+    "files": [
+      {
+        "name": "assets/app.js",
+        "base64": "Y29uc29sZS5sb2coMSk7Cg==",
+        "sha256": "b603d946eb2b396ca4ecf65c223daff659dbe6f1cfeac235b7c61d3ba6964cae",
+        "bytes": 16
+      },
+      {
+        "name": "assets/core.wasm",
+        "base64": "AGFzbQEAAAA=",
+        "sha256": "93a44bbb96c751218e4c00d479e4c14358122a389acca16205b1e4d0dc5f9476",
+        "bytes": 8
+      },
+      {
+        "name": "index.html",
+        "base64": "PGh0bWw+PC9odG1sPgo=",
+        "sha256": "b0693dc92f76e08bf1485b3dd9b514a2e31dfd6f39422a6b60edb722671dc98f",
+        "bytes": 14
+      },
+      {
+        "name": "assets/.js",
+        "base64": "Ym1w",
+        "sha256": "7685a5cb2b57c5026f3bcb223275c917ffcaf8c7a89262d68689e0c84802f230",
+        "bytes": 3
+      },
+      {
+        "name": "assets/𐀀.js",
+        "base64": "YXN0cmFs",
+        "sha256": "2e9f768344ff39ac7c1e41218b0a488a0fb666992777f7bfe03d09450df4f5b1",
+        "bytes": 6
+      }
+    ],
+    "inventorySha256": "6d8ab6dea994762752a36b007756796cfa9f331f1c7b1fcf6fa5d15605e35974"
+  },
+  "cases": [
+    {
+      "name": "unchanged reordered",
+      "owner": "os-dev:stdio-dwg-ac1024:react",
+      "mode": "release",
+      "files": [
+        {
+          "name": "assets/core.wasm",
+          "base64": "AGFzbQEAAAA=",
+          "sha256": "93a44bbb96c751218e4c00d479e4c14358122a389acca16205b1e4d0dc5f9476",
+          "bytes": 8
+        },
+        {
+          "name": "index.html",
+          "base64": "PGh0bWw+PC9odG1sPgo=",
+          "sha256": "b0693dc92f76e08bf1485b3dd9b514a2e31dfd6f39422a6b60edb722671dc98f",
+          "bytes": 14
+        },
+        {
+          "name": "assets/app.js",
+          "base64": "Y29uc29sZS5sb2coMSk7Cg==",
+          "sha256": "b603d946eb2b396ca4ecf65c223daff659dbe6f1cfeac235b7c61d3ba6964cae",
+          "bytes": 16
+        },
+        {
+          "name": "assets/.js",
+          "base64": "Ym1w",
+          "sha256": "7685a5cb2b57c5026f3bcb223275c917ffcaf8c7a89262d68689e0c84802f230",
+          "bytes": 3
+        },
+        {
+          "name": "assets/𐀀.js",
+          "base64": "YXN0cmFs",
+          "sha256": "2e9f768344ff39ac7c1e41218b0a488a0fb666992777f7bfe03d09450df4f5b1",
+          "bytes": 6
+        }
+      ],
+      "matches": true,
+      "inventorySha256": "6d8ab6dea994762752a36b007756796cfa9f331f1c7b1fcf6fa5d15605e35974"
+    },
+    {
+      "name": "same-size content mutation",
+      "owner": "os-dev:stdio-dwg-ac1024:react",
+      "mode": "release",
+      "files": [
+        {
+          "name": "assets/app.js",
+          "base64": "Y29uc29sZS5sb2coMik7Cg==",
+          "sha256": "881ba83ef874241c2356b4f9bc92d228a5bb19dbb182730aa40ea2969d808cc4",
+          "bytes": 16
+        },
+        {
+          "name": "index.html",
+          "base64": "PGh0bWw+PC9odG1sPgo=",
+          "sha256": "b0693dc92f76e08bf1485b3dd9b514a2e31dfd6f39422a6b60edb722671dc98f",
+          "bytes": 14
+        },
+        {
+          "name": "assets/core.wasm",
+          "base64": "AGFzbQEAAAA=",
+          "sha256": "93a44bbb96c751218e4c00d479e4c14358122a389acca16205b1e4d0dc5f9476",
+          "bytes": 8
+        },
+        {
+          "name": "assets/.js",
+          "base64": "Ym1w",
+          "sha256": "7685a5cb2b57c5026f3bcb223275c917ffcaf8c7a89262d68689e0c84802f230",
+          "bytes": 3
+        },
+        {
+          "name": "assets/𐀀.js",
+          "base64": "YXN0cmFs",
+          "sha256": "2e9f768344ff39ac7c1e41218b0a488a0fb666992777f7bfe03d09450df4f5b1",
+          "bytes": 6
+        }
+      ],
+      "matches": false,
+      "inventorySha256": "bb0fbc68f237bc70eaa9ecb494a3b8b6fc089e31dbafc171e9ca1e4654bbd436"
+    },
+    {
+      "name": "missing file",
+      "owner": "os-dev:stdio-dwg-ac1024:react",
+      "mode": "release",
+      "files": [
+        {
+          "name": "assets/app.js",
+          "base64": "Y29uc29sZS5sb2coMSk7Cg==",
+          "sha256": "b603d946eb2b396ca4ecf65c223daff659dbe6f1cfeac235b7c61d3ba6964cae",
+          "bytes": 16
+        },
+        {
+          "name": "index.html",
+          "base64": "PGh0bWw+PC9odG1sPgo=",
+          "sha256": "b0693dc92f76e08bf1485b3dd9b514a2e31dfd6f39422a6b60edb722671dc98f",
+          "bytes": 14
+        },
+        {
+          "name": "assets/.js",
+          "base64": "Ym1w",
+          "sha256": "7685a5cb2b57c5026f3bcb223275c917ffcaf8c7a89262d68689e0c84802f230",
+          "bytes": 3
+        },
+        {
+          "name": "assets/𐀀.js",
+          "base64": "YXN0cmFs",
+          "sha256": "2e9f768344ff39ac7c1e41218b0a488a0fb666992777f7bfe03d09450df4f5b1",
+          "bytes": 6
+        }
+      ],
+      "matches": false,
+      "inventorySha256": "0fb162cd44bf031087bddf0a9f7967c8bd49f4ca50708b74f77c617a138ac113"
+    },
+    {
+      "name": "extra file",
+      "owner": "os-dev:stdio-dwg-ac1024:react",
+      "mode": "release",
+      "files": [
+        {
+          "name": "assets/app.js",
+          "base64": "Y29uc29sZS5sb2coMSk7Cg==",
+          "sha256": "b603d946eb2b396ca4ecf65c223daff659dbe6f1cfeac235b7c61d3ba6964cae",
+          "bytes": 16
+        },
+        {
+          "name": "index.html",
+          "base64": "PGh0bWw+PC9odG1sPgo=",
+          "sha256": "b0693dc92f76e08bf1485b3dd9b514a2e31dfd6f39422a6b60edb722671dc98f",
+          "bytes": 14
+        },
+        {
+          "name": "assets/core.wasm",
+          "base64": "AGFzbQEAAAA=",
+          "sha256": "93a44bbb96c751218e4c00d479e4c14358122a389acca16205b1e4d0dc5f9476",
+          "bytes": 8
+        },
+        {
+          "name": "extra.txt",
+          "base64": "",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "name": "assets/.js",
+          "base64": "Ym1w",
+          "sha256": "7685a5cb2b57c5026f3bcb223275c917ffcaf8c7a89262d68689e0c84802f230",
+          "bytes": 3
+        },
+        {
+          "name": "assets/𐀀.js",
+          "base64": "YXN0cmFs",
+          "sha256": "2e9f768344ff39ac7c1e41218b0a488a0fb666992777f7bfe03d09450df4f5b1",
+          "bytes": 6
+        }
+      ],
+      "matches": false,
+      "inventorySha256": "b1432326668caac771a13a0c3695fec16b7de66d5aeaf0e8fee06b798896b1c1"
+    },
+    {
+      "name": "renamed file",
+      "owner": "os-dev:stdio-dwg-ac1024:react",
+      "mode": "release",
+      "files": [
+        {
+          "name": "assets/main.js",
+          "base64": "Y29uc29sZS5sb2coMSk7Cg==",
+          "sha256": "b603d946eb2b396ca4ecf65c223daff659dbe6f1cfeac235b7c61d3ba6964cae",
+          "bytes": 16
+        },
+        {
+          "name": "index.html",
+          "base64": "PGh0bWw+PC9odG1sPgo=",
+          "sha256": "b0693dc92f76e08bf1485b3dd9b514a2e31dfd6f39422a6b60edb722671dc98f",
+          "bytes": 14
+        },
+        {
+          "name": "assets/core.wasm",
+          "base64": "AGFzbQEAAAA=",
+          "sha256": "93a44bbb96c751218e4c00d479e4c14358122a389acca16205b1e4d0dc5f9476",
+          "bytes": 8
+        },
+        {
+          "name": "assets/.js",
+          "base64": "Ym1w",
+          "sha256": "7685a5cb2b57c5026f3bcb223275c917ffcaf8c7a89262d68689e0c84802f230",
+          "bytes": 3
+        },
+        {
+          "name": "assets/𐀀.js",
+          "base64": "YXN0cmFs",
+          "sha256": "2e9f768344ff39ac7c1e41218b0a488a0fb666992777f7bfe03d09450df4f5b1",
+          "bytes": 6
+        }
+      ],
+      "matches": false,
+      "inventorySha256": "c5a961ff9cbc6a6e9dcb009f99f2daccbc3029812007c941bbc8bce6cf4e6d01"
+    },
+    {
+      "name": "wrong owner",
+      "owner": "os-dev:other:react",
+      "mode": "release",
+      "files": [
+        {
+          "name": "assets/app.js",
+          "base64": "Y29uc29sZS5sb2coMSk7Cg==",
+          "sha256": "b603d946eb2b396ca4ecf65c223daff659dbe6f1cfeac235b7c61d3ba6964cae",
+          "bytes": 16
+        },
+        {
+          "name": "index.html",
+          "base64": "PGh0bWw+PC9odG1sPgo=",
+          "sha256": "b0693dc92f76e08bf1485b3dd9b514a2e31dfd6f39422a6b60edb722671dc98f",
+          "bytes": 14
+        },
+        {
+          "name": "assets/core.wasm",
+          "base64": "AGFzbQEAAAA=",
+          "sha256": "93a44bbb96c751218e4c00d479e4c14358122a389acca16205b1e4d0dc5f9476",
+          "bytes": 8
+        },
+        {
+          "name": "assets/.js",
+          "base64": "Ym1w",
+          "sha256": "7685a5cb2b57c5026f3bcb223275c917ffcaf8c7a89262d68689e0c84802f230",
+          "bytes": 3
+        },
+        {
+          "name": "assets/𐀀.js",
+          "base64": "YXN0cmFs",
+          "sha256": "2e9f768344ff39ac7c1e41218b0a488a0fb666992777f7bfe03d09450df4f5b1",
+          "bytes": 6
+        }
+      ],
+      "matches": false,
+      "inventorySha256": "6d8ab6dea994762752a36b007756796cfa9f331f1c7b1fcf6fa5d15605e35974"
+    },
+    {
+      "name": "wrong mode",
+      "owner": "os-dev:stdio-dwg-ac1024:react",
+      "mode": "prototype",
+      "files": [
+        {
+          "name": "assets/app.js",
+          "base64": "Y29uc29sZS5sb2coMSk7Cg==",
+          "sha256": "b603d946eb2b396ca4ecf65c223daff659dbe6f1cfeac235b7c61d3ba6964cae",
+          "bytes": 16
+        },
+        {
+          "name": "index.html",
+          "base64": "PGh0bWw+PC9odG1sPgo=",
+          "sha256": "b0693dc92f76e08bf1485b3dd9b514a2e31dfd6f39422a6b60edb722671dc98f",
+          "bytes": 14
+        },
+        {
+          "name": "assets/core.wasm",
+          "base64": "AGFzbQEAAAA=",
+          "sha256": "93a44bbb96c751218e4c00d479e4c14358122a389acca16205b1e4d0dc5f9476",
+          "bytes": 8
+        },
+        {
+          "name": "assets/.js",
+          "base64": "Ym1w",
+          "sha256": "7685a5cb2b57c5026f3bcb223275c917ffcaf8c7a89262d68689e0c84802f230",
+          "bytes": 3
+        },
+        {
+          "name": "assets/𐀀.js",
+          "base64": "YXN0cmFs",
+          "sha256": "2e9f768344ff39ac7c1e41218b0a488a0fb666992777f7bfe03d09450df4f5b1",
+          "bytes": 6
+        }
+      ],
+      "matches": false,
+      "inventorySha256": "6d8ab6dea994762752a36b007756796cfa9f331f1c7b1fcf6fa5d15605e35974"
+    }
+  ]
+}

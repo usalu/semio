@@ -1,0 +1,9 @@
+# Graph sibling memo budget
+
+The managed slice supplies `SEMIO_GRAPH_MEMORY_MB` as its effective heap budget. The 2,772 MB grant in run `20261226T202249823Z-11739-zteckp` corresponds to a 1,386 MB heap budget, below the existing schema's 2,048 MB eager sibling threshold. The loader did not previously consult that rule.
+
+The optional initial sibling memo scan now uses the existing graph-parent managed budget reader and the existing schema threshold. An absent budget preserves eager behavior. Same-scope memo recovery, both partial segment passes, owner source validation, and later lazy sibling reseeding remain unchanged. The progress record identifies a deferred scan. This change does not claim that sibling memos caused the full observed memo-seed delay: the partial segment store also contains substantial data and remains intentionally eligible.
+
+The neutral budget fixture includes 1,386 and 2,048 MB. A focused integration test writes a real admission memo, compares the decision with SQLite, and verifies whether the owner is seeded. The test failed before the new entry point existed and then passed with the full sibling-seed suite: five tests and 35 assertions, run `20261226T203005921Z-24833-ekloam`. No graph or service was restarted.
+
+The same existing budget rule now governs the optional cross-scope partial segment scan together with sibling full memo seeding. Both scans can load facts for unrelated owners before scoped discovery. The exact-scope partial recovery pass still runs under either budget, and source-fact validation and lazy reseeding retain their existing semantics. The regression writes real full memo and partial files, verifies both sibling types are deferred at 1,386 MB, and verifies the current scope's own partial owner is still recovered at that budget. Both focused suites passed nine tests and 65 assertions in run `20261226T203812794Z-39496-pognvu`. The running graph keeps the code it already loaded.

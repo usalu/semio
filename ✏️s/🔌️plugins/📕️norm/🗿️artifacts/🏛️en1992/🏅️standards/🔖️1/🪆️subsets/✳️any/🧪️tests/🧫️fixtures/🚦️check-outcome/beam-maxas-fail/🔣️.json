@@ -93,8 +93,8 @@
       "punching": null,
       "prestress": null,
       "fire": {
-        "rating": "R90",
-        "axisDistance": 0.04,
+        "rating": "R60",
+        "axisDistance": 0.05,
         "slabSystem": "OneWay"
       },
       "actions": [

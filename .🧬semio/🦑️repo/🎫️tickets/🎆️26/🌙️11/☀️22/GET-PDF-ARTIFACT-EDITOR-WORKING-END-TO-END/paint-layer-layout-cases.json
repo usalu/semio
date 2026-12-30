@@ -1,0 +1,86 @@
+{
+  "cases": [
+    {
+      "name": "empty",
+      "objects": [],
+      "ranges": [],
+      "flat": []
+    },
+    {
+      "name": "mixed objects",
+      "objects": [
+        [],
+        [
+          {
+            "id": "a"
+          },
+          {
+            "id": "b"
+          }
+        ],
+        [],
+        [
+          {
+            "id": "c"
+          }
+        ]
+      ],
+      "ranges": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "flat": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "name": "duplicates preserved",
+      "objects": [
+        [
+          {
+            "id": "x"
+          }
+        ],
+        [
+          {
+            "id": "x"
+          },
+          {
+            "id": "z"
+          }
+        ]
+      ],
+      "ranges": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          3
+        ]
+      ],
+      "flat": [
+        "x",
+        "x",
+        "z"
+      ]
+    }
+  ]
+}

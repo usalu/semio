@@ -1,0 +1,184 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/📡️js-calls-and-operation-publications/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/📡️js-calls-and-operation-publications/🦀️.rs
+@@ -224,13 +224,15 @@
+     pub ui_scope: semio_framework::kernel::UiDirtyScope,
+     pub history_patch: Option<semio_framework::kernel::HistoryPatch>,
+     pub fault: Option<String>,
++    /// 📣️ The structured guest refusal behind `fault`, whose notice the shell tells instead of the string.
++    pub refusal: Option<semio_framework::Fault>,
+     pub resync: bool,
+     pub requested_effects: Vec<semio_framework::kernel::Effect>,
+ }
+ 
+ /// 🧯️ What an unreadable bridge answer becomes: a fault the shell tells, and a re-read of everything it may have hidden.
+ fn unreadable_operation_publication(detail: String) -> OperationPublication {
+-    OperationPublication { completed: false, ui_scope: semio_framework::kernel::UiDirtyScope::Full, history_patch: None, fault: Some(format!("wgpu-bridge.operation-publication.unreadable: {detail}")), resync: true, requested_effects: Vec::new() }
++    OperationPublication { completed: false, ui_scope: semio_framework::kernel::UiDirtyScope::Full, history_patch: None, fault: Some(format!("wgpu-bridge.operation-publication.unreadable: {detail}")), refusal: None, resync: true, requested_effects: Vec::new() }
+ }
+ 
+ /// 🏁️ Reads the bridge's publication array (`takeOperationPublications`). An array or an entry this host cannot read is
+@@ -259,6 +261,10 @@
+         ui_scope,
+         history_patch,
+         fault: member("fault").and_then(serde_json::Value::as_str).map(str::to_string),
++        refusal: match member("refusal") {
++            Some(fault) => Some(semio_framework_pack_json::from_json_str::<semio_framework::Fault>(&fault.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| format!("refusal: {error}"))?),
++            None => None,
++        },
+         resync: member("resync").and_then(serde_json::Value::as_bool).unwrap_or(false),
+         requested_effects: match member("requestedEffects") {
+             Some(effects) => semio_framework_pack_json::from_json_str::<Vec<semio_framework::kernel::Effect>>(&effects.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| format!("requestedEffects: {error}"))?,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎛️prefs/🗨️chrome-overlays-and-tour/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎛️prefs/🗨️chrome-overlays-and-tour/🦀️.rs
+@@ -56,6 +56,16 @@
+     refusal.fault.as_ref().and_then(|fault| semio_framework::kernel::fault_notice(fault, &[], terminology, locale)).map_or_else(|| refusal.text.clone(), |notice| notice.text)
+ }
+ 
++/// 🧯️ The banner of a refusal no call waited for: what a refused dispatch of the same structured fault reads, and a localized
++/// generic sentence wherever that would be the published string itself, so a `code: message` never reaches the person.
++pub fn classify_publication_fault_notice(published: &str, refused: Option<&RefusedGuestFault>, terminology: Terminology, locale: Locale) -> (String, semio_framework::Severity, Option<String>) {
++    let (message, severity, code) = classify_dispatch_fault_notice(published, refused, terminology, locale);
++    if !message.contains(published) {
++        return (message, severity, code);
++    }
++    (LocalizedLabel::native("The action could not be completed.", "Die Aktion konnte nicht abgeschlossen werden.").resolve(terminology, locale).to_string(), severity, code)
++}
++
+ /// ✂️ Whether a dispatch-fault string names `code` as one whole token — the string the funnel classifies and the structured
+ /// refusal recorded beside it describe the same fault.
+ fn dispatch_fault_names_code(error: &str, code: &str) -> bool {
+@@ -69,6 +79,17 @@
+     pub fn note_dispatch_fault(&mut self, error: &str, chrome: &mut ChromeState) {
+         let refused = chrome.chrome_build.refused_guest_fault.take().filter(|refused| dispatch_fault_names_code(error, &refused.fault.code.0));
+         let (message, severity, code) = classify_dispatch_fault_notice(error, refused.as_ref(), self.active_terminology(), self.active_locale());
++        if code.as_deref().is_some_and(history_refusal_is_silent) {
++            return;
++        }
++        chrome.show_transient_notice(message, severity, code.as_deref());
++    }
++
++    /// 🏁️ Tells one published refusal ([`classify_publication_fault_notice`]) with the refusing app's declared notices, as the
++    /// same banner and polite status every dispatch fault takes.
++    pub fn note_publication_fault(&mut self, published: &str, refusal: Option<semio_framework::Fault>, notices: &[semio_framework::FaultNoticeDefinition], chrome: &mut ChromeState) {
++        let refused = refusal.map(|fault| RefusedGuestFault { fault, notices: notices.to_vec() });
++        let (message, severity, code) = classify_publication_fault_notice(published, refused.as_ref(), self.active_terminology(), self.active_locale());
+         if code.as_deref().is_some_and(history_refusal_is_silent) {
+             return;
+         }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚰️frame-pumps/🧭️pumps/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚰️frame-pumps/🧭️pumps/🦀️.rs
+@@ -575,7 +575,8 @@
+             if let Some(plugin) = self.plugins.plugins.iter().find(|entry| entry.plugin_id == session.plugin_id) {
+                 let controller_id = session.app.controller_id.clone();
+                 let owner = (session.plugin_id.clone(), session.instance_id);
+-                publications.extend(plugin.take_operation_publications(session.instance_id).into_iter().map(|publication| (spawned, controller_id.clone(), owner.clone(), publication)));
++                let notices = session.app.fault_notices.clone();
++                publications.extend(plugin.take_operation_publications(session.instance_id).into_iter().map(|publication| (spawned, controller_id.clone(), owner.clone(), notices.clone(), publication)));
+             }
+         }
+         if publications.is_empty() {
+@@ -584,14 +585,14 @@
+         let before = (self.history.history_time_travel.clone(), self.history.history_reprojection.clone(), self.history.history_cursor, self.history.history_entries.len());
+         let mut owed = UiDirtyScope::None;
+         let mut told = false;
+-        for (spawned, controller_id, owner, mut publication) in publications {
++        for (spawned, controller_id, owner, notices, mut publication) in publications {
+             if !publication.requested_effects.is_empty() {
+                 self.as_window_actions().queue_owned_host_effects(&controller_id, core::mem::take(&mut publication.requested_effects), Some(owner));
+                 told = true;
+             }
+             if let Some(fault) = publication.fault.as_deref() {
+                 debug_log(&format!("[TRACE] wgpu shell operation publication fault: {fault}"));
+-                self.prefs.note_dispatch_fault(fault, &mut self.chrome);
++                self.prefs.note_publication_fault(fault, publication.refusal.take(), &notices, &mut self.chrome);
+                 told = true;
+             }
+             if !spawned {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🧪️wgpu-fault-notices/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🧪️wgpu-fault-notices/🦀️.rs
+@@ -103,3 +103,43 @@
+         }
+     }
+ }
++
++/// ⚖️ LAW: a refusal no call waited for reads the same notice as a refused dispatch of its structured fault (same corpus), in
++/// English and German, and neither it nor an unreadable publication ever shows the published `code: message`.
++#[test]
++fn a_published_refusal_reads_the_apps_notice_and_never_its_raw_code() {
++    let corpus = corpus();
++    let notices = app_notices(&corpus);
++    for row in corpus["resolutions"].as_array().expect("resolutions") {
++        let refused = refused(row, &notices, semio_framework::Severity::Error);
++        let terminology = Terminology::parse(row["terminology"].as_str().expect("terminology")).expect("a terminology");
++        let locale = Locale::parse(row["locale"].as_str().expect("locale")).expect("a locale");
++        let published = format!("{}: {}", refused.fault.code.0, refused.fault.message);
++        let (text, _, _) = classify_publication_fault_notice(&published, Some(&refused), terminology, locale);
++        let expected = row["expected"]["text"].as_str().unwrap_or(if locale == Locale::De { "Die Eingabe konnte nicht zugestellt werden." } else { "The input could not be delivered." });
++        assert_eq!(text, expected, "{}", row["id"]);
++        assert!(!text.contains(&published), "{}: never the raw code and message", row["id"]);
++    }
++    for (locale, expected) in [(Locale::En, "The action could not be completed."), (Locale::De, "Die Aktion konnte nicht abgeschlossen werden.")] {
++        let (text, _, _) = classify_publication_fault_notice("wgpu-bridge.operation-publication.unreadable: not an array", None, Terminology::Native, locale);
++        assert_eq!(text, expected);
++    }
++}
++
++/// ⚖️ LAW: the bridge's `refusal` member is decoded and told as the app's notice through the polite `shell.notice` status.
++#[test]
++fn a_published_refusal_is_parsed_and_mirrored_as_a_status() {
++    let corpus = corpus();
++    let notices = app_notices(&corpus);
++    let row = corpus["resolutions"].as_array().expect("resolutions").iter().find(|row| row["id"] == "placeholder from params").expect("the params row");
++    let published = serde_json::json!([{ "completed": false, "fault": "published: raw", "refusal": { "origin": "app", "code": row["fault"]["code"], "severity": "error", "message": "raw", "params": row["fault"]["params"], "scope": {}, "retryable": false } }]);
++    let mut publications = semio_renderer_wgpu_program_bridge::operation_publications_from_json(&published.to_string());
++    let publication = publications.pop().expect("one publication");
++    let locale = semio_ui_locale::Locale::parse(row["locale"].as_str().expect("locale")).expect("a locale");
++    let terminology = semio_ui_locale::Terminology::parse(row["terminology"].as_str().expect("terminology")).expect("a terminology");
++    let mut shell = ShellState::new(Vec::new(), String::new(), locale, terminology);
++    shell.prefs.locale_id = row["locale"].as_str().expect("locale").into();
++    shell.prefs.note_publication_fault(publication.fault.as_deref().expect("a fault"), publication.refusal, &notices, &mut shell.chrome);
++    let told: Vec<(String, Option<String>)> = PanelsViewCtx::of(&mut shell).chrome_accessibility_nodes(&[]).into_iter().filter(|node| node.key == TRANSIENT_NOTICE_STATUS_ID).map(|node| (node.role, node.label)).collect();
++    assert_eq!(told, [("status".to_string(), row["expected"]["text"].as_str().map(str::to_string))]);
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🧪️wgpu-time-travel/🪟️reveal-indicator-and-refusals/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🧪️wgpu-time-travel/🪟️reveal-indicator-and-refusals/🦀️.rs
+@@ -76,7 +76,7 @@
+ 
+ /// 🎞️ A UI-progress publication that carries a history patch and no scope.
+ fn progress_patch(patch: HistoryPatch) -> OperationPublication {
+-    OperationPublication { completed: false, ui_scope: UiDirtyScope::None, history_patch: Some(patch), fault: None, resync: false, requested_effects: Vec::new() }
++    OperationPublication { completed: false, ui_scope: UiDirtyScope::None, history_patch: Some(patch), fault: None, refusal: None, resync: false, requested_effects: Vec::new() }
+ }
+ 
+ /// 🏛️ The host fixture shell with its guest program's publication lane under the law's hand and nothing owed.
+@@ -119,8 +119,8 @@
+     let row = HistoryEntry { applied: true, ..HistoryEntry::new(41, "setActiveExample", LocalizedLabel::native("Load example", "Beispiel laden"), "command") };
+     PUBLISHED.with(|queue| {
+         queue.borrow_mut().extend([
+-            OperationPublication { completed: false, ui_scope: board.clone(), history_patch: None, fault: None, resync: false, requested_effects: Vec::new() },
+-            OperationPublication { completed: true, ui_scope: UiDirtyScope::None, history_patch: Some(HistoryPatch { cursor: 41, upserts: vec![row], ..Default::default() }), fault: None, resync: false, requested_effects: Vec::new() },
++            OperationPublication { completed: false, ui_scope: board.clone(), history_patch: None, fault: None, refusal: None, resync: false, requested_effects: Vec::new() },
++            OperationPublication { completed: true, ui_scope: UiDirtyScope::None, history_patch: Some(HistoryPatch { cursor: 41, upserts: vec![row], ..Default::default() }), fault: None, refusal: None, resync: false, requested_effects: Vec::new() },
+         ])
+     });
+     assert!(semio_framework_async::block_on(FramePumpsCtx::of(&mut shell).drain_operation_publications()), "the lane alone changed the shell");
+@@ -140,7 +140,7 @@
+ #[test]
+ fn a_refused_completion_is_told_as_a_notice() {
+     let mut shell = publication_shell();
+-    PUBLISHED.with(|queue| queue.borrow_mut().push(OperationPublication { completed: false, ui_scope: UiDirtyScope::None, history_patch: None, fault: Some("browser-actor-publication: noncanonical bytes".into()), resync: false, requested_effects: Vec::new() }));
++    PUBLISHED.with(|queue| queue.borrow_mut().push(OperationPublication { completed: false, ui_scope: UiDirtyScope::None, history_patch: None, fault: Some("browser-actor-publication: noncanonical bytes".into()), refusal: None, resync: false, requested_effects: Vec::new() }));
+     assert!(semio_framework_async::block_on(FramePumpsCtx::of(&mut shell).drain_operation_publications()), "a told fault repaints");
+     let notice = shell.chrome.transient_notice().expect("the refused completion is told");
+     assert!(notice.message.contains("noncanonical bytes"), "the notice names what was refused: {}", notice.message);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🍃️shell-tests-chrome-6/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🍃️shell-tests-chrome-6/🦀️.rs
+@@ -36,7 +36,7 @@
+ #[cfg(not(target_arch = "wasm32"))]
+ use semio_renderer_wgpu_shell_prefs::set_active_ui_layout;
+ use semio_renderer_wgpu_shell_prefs::{
+-    CHROME_ICON_TINY, COMMAND_REJECTED_FAULT_CODE, ChromeGroupItem, UiPreferencesEventLog, VIEWER_READ_ONLY_FAULT_CODE, active_theme_id, active_ui_layout, classify_dispatch_fault_notice, custom_theme_ids, decode_ui_preferences_event_log,
++    CHROME_ICON_TINY, COMMAND_REJECTED_FAULT_CODE, ChromeGroupItem, UiPreferencesEventLog, VIEWER_READ_ONLY_FAULT_CODE, active_theme_id, active_ui_layout, classify_dispatch_fault_notice, classify_publication_fault_notice, custom_theme_ids, decode_ui_preferences_event_log,
+     encode_ui_preferences_event_log, env_lock, labels, project_chrome_prefs, replay_ui_preferences, resolve_appearance_id, resolve_locale_id, retained_chrome_group_item_width, shell_pref_locks,
+ };
+ use semio_renderer_wgpu_shell_session::{SessionCtx, framework_display_tabs, panel_ui_records};

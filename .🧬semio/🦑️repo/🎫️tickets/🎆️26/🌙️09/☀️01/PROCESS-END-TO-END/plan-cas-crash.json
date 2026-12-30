@@ -1,0 +1,197 @@
+[
+  {
+    "id": "before-prepare",
+    "phase": "absent",
+    "durableRoot": false,
+    "objectsVerified": false,
+    "identityMatches": false,
+    "footprintHolds": false,
+    "expired": false,
+    "readerPinned": false,
+    "indexReadable": true,
+    "expected": {
+      "serve": false,
+      "gcMayDelete": true
+    }
+  },
+  {
+    "id": "intent-only-crash",
+    "phase": "prepared",
+    "durableRoot": false,
+    "objectsVerified": false,
+    "identityMatches": false,
+    "footprintHolds": false,
+    "expired": false,
+    "readerPinned": false,
+    "indexReadable": true,
+    "expected": {
+      "serve": false,
+      "gcMayDelete": true
+    }
+  },
+  {
+    "id": "durable-root-before-commit",
+    "phase": "prepared",
+    "durableRoot": true,
+    "objectsVerified": true,
+    "identityMatches": true,
+    "footprintHolds": true,
+    "expired": false,
+    "readerPinned": false,
+    "indexReadable": true,
+    "expected": {
+      "serve": false,
+      "gcMayDelete": false
+    }
+  },
+  {
+    "id": "committed",
+    "phase": "committed",
+    "durableRoot": true,
+    "objectsVerified": true,
+    "identityMatches": true,
+    "footprintHolds": true,
+    "expired": false,
+    "readerPinned": false,
+    "indexReadable": true,
+    "expected": {
+      "serve": true,
+      "gcMayDelete": false
+    }
+  },
+  {
+    "id": "committed-after-writer-crash",
+    "phase": "committed",
+    "durableRoot": true,
+    "objectsVerified": true,
+    "identityMatches": true,
+    "footprintHolds": true,
+    "expired": false,
+    "readerPinned": false,
+    "indexReadable": true,
+    "expected": {
+      "serve": true,
+      "gcMayDelete": false
+    }
+  },
+  {
+    "id": "missing-leaf",
+    "phase": "committed",
+    "durableRoot": true,
+    "objectsVerified": false,
+    "identityMatches": true,
+    "footprintHolds": true,
+    "expired": false,
+    "readerPinned": false,
+    "indexReadable": true,
+    "expected": {
+      "serve": false,
+      "gcMayDelete": false
+    }
+  },
+  {
+    "id": "lost-retention-record",
+    "phase": "committed",
+    "durableRoot": false,
+    "objectsVerified": true,
+    "identityMatches": true,
+    "footprintHolds": true,
+    "expired": false,
+    "readerPinned": false,
+    "indexReadable": true,
+    "expected": {
+      "serve": false,
+      "gcMayDelete": true
+    }
+  },
+  {
+    "id": "footprint-moved",
+    "phase": "committed",
+    "durableRoot": true,
+    "objectsVerified": true,
+    "identityMatches": true,
+    "footprintHolds": false,
+    "expired": false,
+    "readerPinned": false,
+    "indexReadable": true,
+    "expected": {
+      "serve": false,
+      "gcMayDelete": false
+    }
+  },
+  {
+    "id": "foreign-identity",
+    "phase": "committed",
+    "durableRoot": true,
+    "objectsVerified": true,
+    "identityMatches": false,
+    "footprintHolds": true,
+    "expired": false,
+    "readerPinned": false,
+    "indexReadable": true,
+    "expected": {
+      "serve": false,
+      "gcMayDelete": false
+    }
+  },
+  {
+    "id": "retention-expired-before-tombstone",
+    "phase": "committed",
+    "durableRoot": true,
+    "objectsVerified": true,
+    "identityMatches": true,
+    "footprintHolds": true,
+    "expired": true,
+    "readerPinned": false,
+    "indexReadable": true,
+    "expected": {
+      "serve": false,
+      "gcMayDelete": false
+    }
+  },
+  {
+    "id": "tombstoned-reader-held",
+    "phase": "tombstoned",
+    "durableRoot": false,
+    "objectsVerified": true,
+    "identityMatches": true,
+    "footprintHolds": true,
+    "expired": true,
+    "readerPinned": true,
+    "indexReadable": true,
+    "expected": {
+      "serve": false,
+      "gcMayDelete": false
+    }
+  },
+  {
+    "id": "tombstoned-no-reader",
+    "phase": "tombstoned",
+    "durableRoot": false,
+    "objectsVerified": true,
+    "identityMatches": true,
+    "footprintHolds": true,
+    "expired": true,
+    "readerPinned": false,
+    "indexReadable": true,
+    "expected": {
+      "serve": false,
+      "gcMayDelete": true
+    }
+  },
+  {
+    "id": "index-unreadable",
+    "phase": "committed",
+    "durableRoot": false,
+    "objectsVerified": true,
+    "identityMatches": true,
+    "footprintHolds": true,
+    "expired": false,
+    "readerPinned": false,
+    "indexReadable": false,
+    "expected": {
+      "serve": false,
+      "gcMayDelete": false
+    }
+  }
+]

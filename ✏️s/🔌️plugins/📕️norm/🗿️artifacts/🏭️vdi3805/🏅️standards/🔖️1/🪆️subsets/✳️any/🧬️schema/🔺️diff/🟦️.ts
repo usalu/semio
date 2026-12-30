@@ -1,8 +1,8 @@
 /** 🔺️ `Vdi3805Diff` wire twin: the sparse field delta a mutation raises, exactly as `./🦀️.rs` writes it. Generated from `./🔣️.json`
  * by `📇️registry/🧬️contract/🏭️generator/🟦️.ts`; readers judge structure, the schema's bounds stay Ajv's.
  * @see ./🔣️.json */
-import { normWireArray, normWireBoolean, normWireDefault, normWireInteger, normWireLiteral, normWireMap, normWireNullable, normWireNumber, normWireObject, normWireRange, type NormWireReader, normWireRef, normWireRequired, normWireString } from "@semio-tech/norm-js/registry/contract";
-import { type BoundingBox, type BuildingSystemNumber, type CharacteristicCurve, type Configuration, type CurvePoint, type EditionId, type ExtensionFields, type LocalizedText, type NativeRecord, type ParametricGeometry, parseBoundingBox, parseBuildingSystemNumber, parseCharacteristicCurve, parseConfiguration, parseCurvePoint, parseEditionId, parseExtensionFields, parseLocalizedText, parseNativeRecord, parseParametricGeometry, parseVdi3805CatalogueProduct, parseVdi3805ConnectionPoint, parseVdi3805ExtensionBag, type Vdi3805CatalogueProduct, type Vdi3805ConnectionPoint, type Vdi3805ExtensionBag } from "../📸️snapshot/🟦️.ts";
+import { normWireArray, normWireBoolean, normWireDefault, normWireInteger, normWireLiteral, normWireMap, normWireNullable, normWireNumber, normWireObject, normWireOptional, normWireRange, type NormWireReader, normWireRef, normWireRequired, normWireString } from "@semio-tech/norm-js/registry/contract";
+import { type BoundingBox, type BuildingSystemNumber, type CharacteristicCurve, type Configuration, type CurvePoint, type EditionId, type LocalizedText, type NativeRecord, type ParametricGeometry, parseBoundingBox, parseBuildingSystemNumber, parseCharacteristicCurve, parseConfiguration, parseCurvePoint, parseEditionId, parseLocalizedText, parseNativeRecord, parseParametricGeometry, parseStatedZero, parseVdi3805CatalogueProduct, parseVdi3805ConnectionPoint, parseVdi3805ExtensionBag, type StatedZero, type Vdi3805CatalogueProduct, type Vdi3805ConnectionPoint, type Vdi3805ExtensionBag } from "../📸️snapshot/🟦️.ts";
 
 export interface Vdi3805Diff {
   /** @state artifact */
@@ -10,7 +10,7 @@ export interface Vdi3805Diff {
   /** @state artifact */
   products: Vdi3805ProductsRows | null;
   /** @state artifact */
-  catalogExtensions: ExtensionFields | null;
+  catalogExtensions: Vdi3805ExtensionBag | null;
   /** @state artifact */
   editionProfile: Vdi3805EditionProfileRows | null;
   /** @state artifact */
@@ -23,6 +23,8 @@ export interface Vdi3805Diff {
   curves: Vdi3805CurvesRows | null;
   /** @state artifact */
   limits: Vdi3805LimitsPatch | null;
+  /** @state artifact */
+  statedZeros?: StatedZerosRows;
 }
 
 export interface Vdi3805CurvesEntry {
@@ -160,7 +162,12 @@ export interface Vdi3805ProductsRows {
   modified: Vdi3805ProductsModified[];
 }
 
-export const parseVdi3805Diff: NormWireReader<Vdi3805Diff> = normWireObject<Vdi3805Diff>({ manufacturerFile: normWireDefault(normWireNullable(normWireRef(() => parseVdi3805ManufacturerFilePatch)), () => null), products: normWireDefault(normWireNullable(normWireRef(() => parseVdi3805ProductsRows)), () => null), catalogExtensions: normWireDefault(normWireNullable(parseExtensionFields), () => null), editionProfile: normWireDefault(normWireNullable(normWireRef(() => parseVdi3805EditionProfileRows)), () => null), correctionAsOf: normWireDefault(normWireNullable(parseEditionId), () => null), strictMode: normWireDefault(normWireNullable(normWireBoolean), () => null), geometry: normWireDefault(normWireNullable(normWireRef(() => parseVdi3805GeometryRows)), () => null), curves: normWireDefault(normWireNullable(normWireRef(() => parseVdi3805CurvesRows)), () => null), limits: normWireDefault(normWireNullable(normWireRef(() => parseVdi3805LimitsPatch)), () => null) });
+export interface StatedZerosRows {
+  stated: StatedZero[];
+  withdrawn: string[];
+}
+
+export const parseVdi3805Diff: NormWireReader<Vdi3805Diff> = normWireObject<Vdi3805Diff>({ manufacturerFile: normWireDefault(normWireNullable(normWireRef(() => parseVdi3805ManufacturerFilePatch)), () => null), products: normWireDefault(normWireNullable(normWireRef(() => parseVdi3805ProductsRows)), () => null), catalogExtensions: normWireDefault(normWireNullable(parseVdi3805ExtensionBag), () => null), editionProfile: normWireDefault(normWireNullable(normWireRef(() => parseVdi3805EditionProfileRows)), () => null), correctionAsOf: normWireDefault(normWireNullable(parseEditionId), () => null), strictMode: normWireDefault(normWireNullable(normWireBoolean), () => null), geometry: normWireDefault(normWireNullable(normWireRef(() => parseVdi3805GeometryRows)), () => null), curves: normWireDefault(normWireNullable(normWireRef(() => parseVdi3805CurvesRows)), () => null), limits: normWireDefault(normWireNullable(normWireRef(() => parseVdi3805LimitsPatch)), () => null), statedZeros: normWireOptional(normWireRef(() => parseStatedZerosRows)) });
 export const parseVdi3805CurvesEntry: NormWireReader<Vdi3805CurvesEntry> = normWireObject<Vdi3805CurvesEntry>({ key: normWireRequired(normWireString), value: normWireRequired(parseCharacteristicCurve) });
 export const parseVdi3805CurvesPatch: NormWireReader<Vdi3805CurvesPatch> = normWireObject<Vdi3805CurvesPatch>({ key: normWireRequired(normWireString), points: normWireRequired(normWireNullable(normWireArray(parseCurvePoint))) });
 export const parseVdi3805CurvesRows: NormWireReader<Vdi3805CurvesRows> = normWireObject<Vdi3805CurvesRows>({ added: normWireRequired(normWireArray(normWireRef(() => parseVdi3805CurvesEntry))), removed: normWireRequired(normWireArray(normWireString)), modified: normWireRequired(normWireArray(normWireRef(() => parseVdi3805CurvesPatch))) });
@@ -184,3 +191,4 @@ export const parseVdi3805ProductsMoved: NormWireReader<Vdi3805ProductsMoved> = n
 export const parseVdi3805ProductsPatch: NormWireReader<Vdi3805ProductsPatch> = normWireObject<Vdi3805ProductsPatch>({ title: normWireRequired(normWireNullable(normWireArray(parseLocalizedText))), configuration: normWireRequired(normWireNullable(parseConfiguration)), records: normWireRequired(normWireNullable(normWireArray(parseNativeRecord))) });
 export const parseVdi3805ProductsRemoved: NormWireReader<Vdi3805ProductsRemoved> = normWireObject<Vdi3805ProductsRemoved>({ id: normWireRequired(normWireString), index: normWireRequired(normWireRange(normWireInteger, {"minimum":0})) });
 export const parseVdi3805ProductsRows: NormWireReader<Vdi3805ProductsRows> = normWireObject<Vdi3805ProductsRows>({ removed: normWireRequired(normWireArray(normWireRef(() => parseVdi3805ProductsRemoved))), inserted: normWireRequired(normWireArray(normWireRef(() => parseVdi3805ProductsInserted))), moved: normWireRequired(normWireArray(normWireRef(() => parseVdi3805ProductsMoved))), modified: normWireRequired(normWireArray(normWireRef(() => parseVdi3805ProductsModified))) });
+export const parseStatedZerosRows: NormWireReader<StatedZerosRows> = normWireObject<StatedZerosRows>({ stated: normWireRequired(normWireArray(parseStatedZero)), withdrawn: normWireRequired(normWireArray(normWireString)) });

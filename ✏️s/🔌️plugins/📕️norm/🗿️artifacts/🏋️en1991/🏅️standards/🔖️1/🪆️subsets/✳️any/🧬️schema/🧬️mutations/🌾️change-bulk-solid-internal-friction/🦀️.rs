@@ -13,7 +13,7 @@ pub struct ChangeBulkSolidInternalFriction {
     pub new_internal_friction: f64,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeBulkSolidInternalFriction where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_bulk_solid_internal_friction::ChangeBulkSolidInternalFriction> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeBulkSolidInternalFriction where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeBulkSolidInternalFriction> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "bulk-solid-internal-friction",
@@ -29,12 +29,12 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeBulkSolidInternalF
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeBulkSolidInternalFriction where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_bulk_solid_internal_friction::ChangeBulkSolidInternalFriction> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeBulkSolidInternalFriction where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeBulkSolidInternalFriction> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<semio_s_artifact_norm_en1991_diff::En1991Diff> {
-        crate::change_bulk_solid_internal_friction::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        crate::change_bulk_solid_internal_friction::inverse::inverse(self, base)
+        inverse::inverse(self, base)
     }
 }
 

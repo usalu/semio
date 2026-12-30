@@ -140,7 +140,9 @@ fn close(work: &mut LowpolyRetainedCommandWork) {
 fn a_bucket_press_floods_in_turns() {
     let mut harness = Harness::new("paintFill");
     let once = harness.at_once();
-    harness.config.paint_utility = "fill".into();
+    let mut view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    view.active_tool_id = Some("fill".into());
+    std::sync::Arc::get_mut(&mut harness.context).unwrap().view_state = Some(std::sync::Arc::new(view));
     harness.command = LowpolyCommand::PaintAt(paint_at::PaintAt { object_id: None, u: Some(0.5), v: Some(0.5), x: None, y: None, samples: None, phase: None, reason: None });
     let mut work = harness.work();
     let (emit, turns) = harness.finish(&mut work, 4_096);

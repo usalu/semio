@@ -2,9 +2,9 @@
  * shared context menu. Arrows move between menus, `Home`/`End` jump, `F10` enters the bar and `Escape` returns. */
 import { menuBarV1, type AppDefinition, type MenuBarMenuV1 } from "@semio-tech/framework";
 import { appShortcutRowsV1 } from "../../../../../../../🔨️modules/🛂️manifest/⌨️shortcuts/🟦️.ts";
-import { ContextMenuController, type ContextMenuItem, ariaKeyshortcutsText, formatKeybindingShortcut, publishShellNavbarLeadingEndPx, uiDataLabel, useShellScope } from "@semio-tech/ui-react";
+import { ContextMenuController, type ContextMenuItem, ariaKeyshortcutsText, formatKeybindingShortcut, publishShellNavbarLeadingEndPx, shellOwnsInputV1, uiDataLabel, useShellScope } from "@semio-tech/ui-react";
 import { NAVBAR_LEADING_BAND_VARIABLE } from "@semio-tech/ui/modules/panel-anchor";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "../⚛️react-port/🟦️.ts";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "../⚛️react-port/🟦️.ts";
 import { type UISearchItem } from "../🔎️ShellSearch/🟦️.tsx";
 import { resolveManifestLabel } from "../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { readUiPreferences, subscribeUiPreferences } from "../🎚️UiPreferences/🟦️.ts";
@@ -60,6 +60,8 @@ export function menuBarStep(key: string, index: number, count: number): number |
 export function ShellMenuBar({ items, app, locale, terminology, mobile = false, document: shownDocument }: { readonly document?: MenuBarDocumentV1; readonly items: readonly UISearchItem[]; readonly app: AppDefinition | null; readonly locale: "en" | "de"; readonly terminology: string; readonly mobile?: boolean }) {
   const { storage, rootRef } = useShellScope();
   const barRef = useRef<HTMLDivElement | null>(null);
+  const instanceId = useId();
+  const menuId = `ui.menuBar.${instanceId}.menu`;
   const compact = useMediaQuery(COMPACT_MENU_QUERY) || mobile;
   const documentFolded = useMediaQuery(FOLDED_DOCUMENT_QUERY);
   const [overrides, setOverrides] = useState(() => readUiPreferences(storage).keybindingOverrides);
@@ -90,6 +92,7 @@ export function ShellMenuBar({ items, app, locale, terminology, mobile = false, 
   }, []);
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
+      if (!shellOwnsInputV1(rootRef.current, event.target)) return;
       if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
       if (open) {
         if (compact) return;
@@ -105,7 +108,7 @@ export function ShellMenuBar({ items, app, locale, terminology, mobile = false, 
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [open, compact, menus.length, openMenu, focusMenu]);
+  }, [open, compact, menus.length, openMenu, focusMenu, rootRef]);
   const current = open && !compact ? menus[open.index] : undefined;
   useEffect(() => {
     const root = rootRef.current ?? undefined;
@@ -129,7 +132,8 @@ export function ShellMenuBar({ items, app, locale, terminology, mobile = false, 
             buttons.current[0] = node;
           }}
           type="button"
-          id="ui.menuBar.compact"
+          id={`ui.menuBar.${instanceId}.compact`}
+          aria-controls={open !== null && (menus.length > 0 || (documentFolded && shownDocument !== undefined)) ? menuId : undefined}
           aria-haspopup="menu"
           aria-expanded={open !== null}
           className="h-full px-single text-sm hover:bg-accent focus-visible:bg-accent aria-expanded:bg-accent"
@@ -138,6 +142,7 @@ export function ShellMenuBar({ items, app, locale, terminology, mobile = false, 
           {COMPACT_MENU_LABEL[locale]}
         </button>
         <ContextMenuController
+          menuId={menuId}
           under
           title={uiDataLabel(COMPACT_MENU_LABEL[locale])}
           open={open !== null}
@@ -160,7 +165,8 @@ export function ShellMenuBar({ items, app, locale, terminology, mobile = false, 
           }}
           type="button"
           role="menuitem"
-          id={`ui.menuBar.${menu.id}`}
+          id={`ui.menuBar.${instanceId}.${menu.id}`}
+          aria-controls={open?.index === index ? menuId : undefined}
           aria-haspopup="menu"
           aria-expanded={open?.index === index}
           tabIndex={index === Math.min(focused, menus.length - 1) ? 0 : -1}
@@ -185,6 +191,7 @@ export function ShellMenuBar({ items, app, locale, terminology, mobile = false, 
         </button>
       ))}
       <ContextMenuController
+        menuId={menuId}
           under
         title={uiDataLabel(current?.label[locale] ?? MENU_BAR_LABEL[locale])}
         open={current !== undefined}

@@ -1,0 +1,42 @@
+import {open,readFile,lstat} from 'node:fs/promises';
+import {spawn} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {resolve} from 'node:path';
+import {PRODUCER, TICKET, validTerminal} from './replay-producer-guard.ts';
+import {readPatchStageV1} from '../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🩹️patch/🟦️.ts';
+import {readLandPolicyV1} from '../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🟦️.ts';
+const root=process.cwd();
+const ticket=TICKET;
+const stage=ticket+'/🗑️generated/pn';
+const producer=PRODUCER;
+const digest='cae4e79fe4d1649c6af01b718013446aaa613a739b3836a45ee4fb1279b0683a';
+const manifest='✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/Cargo.toml';
+const names=['original_projection_matches_the_existing_binary_mirror','projection_borrows_the_exact_owner_and_observes_changed_values_and_variants','tagged_pack_cursor_matches_the_real_jack_codec_across_chunk_sizes','pack_cursor_rejects_an_equal_but_different_original_owner','denied_selection_never_visits_the_original_and_a_different_owner_is_refused','reply_close_denial_and_unselected_reentry_preserve_the_real_binding'];
+const args=['stage','cargo',stage,'--store=shared','--configuration=prototype','--language','en','--','test','--offline','--manifest-path',manifest,'-p','semio-s-artifact-trinity-jack-language-service','--lib','operation_codec','--','--test-threads=1'];
+if(process.argv.length!==3||process.argv[2]!=='--execute') { console.log('UNARMED: no build was started; explicit --execute is required.'); process.exit(0); }
+const producerPath=resolve(root,'.cache/f/runs',producer,'run.json');
+async function terminal(){
+ const info=await lstat(producerPath);if(!info.isFile()||info.isSymbolicLink())throw Error('producer record is not a regular file');
+ const row=JSON.parse(await readFile(producerPath,'utf8'));
+ if(!validTerminal(row))throw Error('Flow producer is not terminal or its receipt changed');
+ return row;
+}
+const first=await terminal();
+const checked=readPatchStageV1(root,resolve(root,stage),readLandPolicyV1());
+if(checked.digest!==digest)throw Error('stage descriptor changed');
+checked.verify();
+const patch=await readFile(resolve(root,stage,'candidate.patch'));
+const stageDoc=JSON.parse(await readFile(resolve(root,stage,'patch-stage.json'),'utf8'));
+if(createHash('sha256').update(patch).digest('hex')!==stageDoc.patchSha256)throw Error('patch changed');
+const claim=await open(resolve(root,ticket,'🗑️generated/pn-native-once.claim'),'wx');
+await claim.writeFile(JSON.stringify({version:1,producer,producerExit:first.exitCode,descriptor:digest,at:new Date().toISOString()})+'\n');await claim.close();
+const last=await terminal();if(last.finishedAtMs!==first.finishedAtMs||last.exitCode!==first.exitCode)throw Error('producer receipt changed before dispatch');
+const log=await open(resolve(root,ticket,'🗑️generated/pn-native-once.log'),'wx');
+const child=spawn('repo',args,{cwd:root,env:process.env,stdio:['ignore','pipe','pipe']});
+let output='',overflow=false;let writes=Promise.resolve();
+const consume=(data:Buffer)=>{const text=data.toString('utf8');process.stdout.write(text);writes=writes.then(async()=>{await log.write(data);});if(output.length+text.length>4_000_000)overflow=true;else output+=text;};
+child.stdout.on('data',consume);child.stderr.on('data',consume);
+const code=await new Promise<number|null>((done,fail)=>{child.once('error',fail);child.once('close',done);});
+await writes;await log.close();
+if(code!==0||overflow||!names.every(name=>output.split('\n').some(line=>line.includes('::'+name+' ... ok')))||!/test result: ok\. 6 passed; 0 failed;/u.test(output))throw Error('managed native exercise did not prove all six named tests');
+console.log('NATIVE LAWS PASSED: six named laws; replay capability remains disabled.');

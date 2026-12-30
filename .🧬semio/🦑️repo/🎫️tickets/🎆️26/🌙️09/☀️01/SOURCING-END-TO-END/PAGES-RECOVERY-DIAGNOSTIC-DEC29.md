@@ -1,0 +1,7 @@
+# Pages document recovery diagnostic
+
+`pages-smoke.mjs RELEASE --recovery-diagnostic OUTPUT` now runs an optional desktop diagnostic in both locales. It captures the native release manifest and hashes before and after the run. In a separate browser context for each locale, it waits until the current document head is the already-proven checkpoint, then injects one `UnknownError` on that exact document/revision's readonly IndexedDB checkpoint read on reload. It requires the real localized recovery alert and its Reload button, then waits for the Pool and the same document id, revision and digest after retry. The marker is one-shot and only the diagnostic browser context is instrumented; stored bytes are not changed. Its evidence is a separate exclusive output and cannot satisfy the strict browser receipt.
+
+The existing `VITE_S_OPENING_FAULT` hook is explicitly test-build-only and no release build input in this workspace enables it, so it cannot be assumed present in the stock native candidate. This diagnostic uses a browser-level storage fault instead and adds no product bypass.
+
+The neutral fault-target fixture and Ajv validation passed, as did modeled orchestration and strict-receipt refusal: 3 Bun tests, 14 assertions. Existing release-profile and cancellation tests passed 9 more tests, and `node --check` passed for the smoke entry. No browser or native job was launched, so the real alert, reload and persistence behavior remain unverified until the diagnostic runs against a candidate.

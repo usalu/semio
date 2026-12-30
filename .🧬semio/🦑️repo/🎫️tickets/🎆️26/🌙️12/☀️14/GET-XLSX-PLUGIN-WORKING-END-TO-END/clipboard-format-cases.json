@@ -1,0 +1,45 @@
+{
+  "source": {
+    "date": {
+      "value": 45292,
+      "numberFormat": "yyyy-mm-dd"
+    },
+    "styled": {
+      "value": "sample",
+      "font": {
+        "bold": true,
+        "color": "FF112233"
+      },
+      "fill": "FFABCDEF",
+      "border": "thin"
+    },
+    "blank": {
+      "value": null,
+      "numberFormat": "yyyy-mm-dd"
+    },
+    "plain": {
+      "value": "plain"
+    }
+  },
+  "expected": {
+    "date": {
+      "value": "2024-01-01",
+      "numberFormat": "yyyy-mm-dd"
+    },
+    "styled": {
+      "value": "sample",
+      "bold": true,
+      "fontColor": "FF112233",
+      "fill": "FFABCDEF",
+      "border": "thin"
+    },
+    "blank": {
+      "value": null,
+      "numberFormat": "yyyy-mm-dd"
+    },
+    "plain": {
+      "value": "plain",
+      "numberFormat": "General"
+    }
+  }
+}

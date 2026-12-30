@@ -1,0 +1,116 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🗄️durable/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🗄️durable/🟦️.ts
+index 9f8d44ebd85..6f965a29cb3 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🗄️durable/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🗄️durable/🟦️.ts
+@@ -25,6 +25,7 @@ export type DurableWriter = Readonly<{
+   adopt(): Promise<DurableRecord[]>;
+   settled(): Promise<void>;
+   close(): Promise<void>;
++  discardOwn(): Promise<void>;
+ }>;
+ export type DurableOutboxOptions = Readonly<{ factory: IDBFactory; locks?: Pick<LockManager, "request" | "query">; blobs?: BrowserBlobStore }>;
+ 
+@@ -98,6 +99,9 @@ export function durableOutbox({ factory, locks, blobs }: DurableOutboxOptions) {
+     const id = crypto.randomUUID(), additions = new Map<string, DurableEdit>(), removals = new Set<string>();
+     const holder = (edit: string) => `${scope.user}/${scope.document}/${edit}`;
+     const key = (edit: string) => [scope.user, scope.document, edit];
++    const receipts = new Map<number, string>();
++    const adoptions = new Set<Promise<DurableRecord[]>>();
++    let frozen = false, receiptOverflow = false, cutting: Promise<void> | undefined;
+     let release = (): void => {};
+     const locked = new Promise<void>(granted => {
+       if (!locks) return granted();
+@@ -128,12 +132,20 @@ export function durableOutbox({ factory, locks, blobs }: DurableOutboxOptions) {
+       const added = [...additions.values()];
+       if (!added.length) return;
+       for (const edit of added) if (edit.blobs?.length) await blobs!.pin(holder(edit.id), edit.blobs);
+-      await transact("readwrite", async store => {
++      const inserted = await transact("readwrite", async store => {
++        const inserted: { sequence: number; id: string }[] = [];
+         for (const edit of added) {
+           if (await request(store.index("entry").getKey(key(edit.id)))) continue;
+-          await request(store.add({ ...scope, writer: id, id: edit.id, dependencies: [...edit.dependencies], payload: edit.payload, pinned: (edit.blobs?.length ?? 0) > 0 } satisfies DurableRecord));
++          const record = { ...scope, writer: id, id: edit.id, dependencies: [...edit.dependencies], payload: edit.payload, pinned: (edit.blobs?.length ?? 0) > 0 } satisfies DurableRecord;
++          const sequence = await request<number>(store.add(record));
++          inserted.push({ sequence, id: record.id });
+         }
++        return inserted;
+       });
++      for (const record of inserted) {
++        if (receipts.size >= 4096) receiptOverflow = true;
++        else receipts.set(record.sequence, record.id);
++      }
+       for (const edit of added) if (additions.get(edit.id) === edit) additions.delete(edit.id);
+     }
+ 
+@@ -164,6 +176,7 @@ export function durableOutbox({ factory, locks, blobs }: DurableOutboxOptions) {
+     return {
+       writer: id,
+       append(edits) {
++        if (frozen) throw new Error("outbox.writer-frozen");
+         for (const edit of edits) {
+           removals.delete(edit.id);
+           additions.set(edit.id, edit);
+@@ -171,13 +184,16 @@ export function durableOutbox({ factory, locks, blobs }: DurableOutboxOptions) {
+         schedule();
+       },
+       remove(ids) {
++        if (frozen) throw new Error("outbox.writer-frozen");
+         for (const edit of ids) {
+           additions.delete(edit);
+           removals.add(edit);
+         }
+         if (ids.length) schedule();
+       },
+-      async adopt() {
++      adopt() {
++        if (frozen) return Promise.reject(new Error("outbox.writer-frozen"));
++        const operation = (async () => {
+         await locked;
+         const all = () => transact("readonly", store => request<DurableRecord[]>(store.index("scope").getAll([scope.user, scope.document])));
+         const found = await all();
+@@ -194,11 +210,44 @@ export function durableOutbox({ factory, locks, blobs }: DurableOutboxOptions) {
+           return claimed;
+         });
+         return replayOrder(claimed.sort((left, right) => left.sequence! - right.sequence!));
++        })();
++        adoptions.add(operation);
++        void operation.then(() => adoptions.delete(operation), () => adoptions.delete(operation));
++        return operation;
++      },
++      discardOwn() {
++        if (frozen) return Promise.reject(new Error("outbox.writer-frozen"));
++        frozen = true;
++        cutting = (async () => {
++        clearTimeout(retry);
++        if (!locks) throw new Error("outbox.writer-lock-required");
++        await locked;
++        await Promise.all(adoptions);
++        while (running) await running;
++        clearTimeout(retry);
++        if (failed || additions.size || removals.size) throw new Error("outbox.writer-unsettled");
++        if (receiptOverflow) throw new Error("outbox.receipt-overflow");
++        await transact("readwrite", async store => {
++          const matches: number[] = [];
++          for (const [sequence, receiptId] of receipts) {
++            const row = await request<DurableRecord | undefined>(store.get(sequence));
++            if (!row) continue;
++            if (row.sequence !== sequence || row.user !== scope.user || row.document !== scope.document || row.writer !== id || row.id !== receiptId) throw new Error("outbox.receipt-changed");
++            if (row.pinned) throw new Error("outbox.pinned-unsupported");
++            matches.push(sequence);
++          }
++          for (const sequence of matches) await request(store.delete(sequence));
++        });
++        })();
++        return cutting;
+       },
+       async settled() {
+         while (running) await running;
+       },
+       async close() {
++        frozen = true;
++        await cutting?.catch(() => undefined);
++        await Promise.allSettled(adoptions);
+         while (running) await running;
+         clearTimeout(retry);
+         release();

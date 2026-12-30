@@ -1,0 +1,7 @@
+# Draw shared-owner cold retirement
+
+A raw Arc count is an observation. It cannot reserve whether this thread will own the last payload at release. The framework Arc lease no longer offers a cold release for any live Arc. Nonempty picture owners follow the controlled path, where the elected payload moves to a separately funded cursor. An empty lease can still be released cold at zero cost.
+
+The threaded Rust regression observes a live alias, then uses a barrier to release the other owner before the local owner reaches its cold decision. It requires refusal without losing ownership or changing the payload. The current module and regression passed the Rust syntax check in `20261230T091239855Z-43838-ce89vx`. Exact native test `20261230T091257670Z-84223-dvcm1u` is live and still unverified. The change addresses the stale quote that could panic or release a large payload against a zero-byte allowance. [The race audit](draw-arc-lease-race-audit-dec30.md) records the distinct issue of the final raw Weak handle and Arc header accounting, which remains open.
+
+Both release producers still report host capacity waits. The fleet listed one idle host, `g1-m12`, whose setup readiness is unverified and whose publish ground is unsealed. The stage, pinned browser acceptance and corrected promotion receipts are still live. The latest candidate manifest check found no release, and the Pages checkout held preview `7ab3157cb4d5c4a35cec3f868c097baeac0799fe54b4ff452a0ce70caad09c20`.

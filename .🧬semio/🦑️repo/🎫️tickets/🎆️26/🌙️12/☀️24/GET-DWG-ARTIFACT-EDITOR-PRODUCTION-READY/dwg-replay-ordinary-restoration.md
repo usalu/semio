@@ -1,0 +1,3 @@
+# Ordinary replay module restoration
+
+Live backbone mounted replay-ordinary.rs but the module and its test were absent. Fleet mesh read on g1-m18 supplied both files; the peer backbone owner and live owner matched SHA-256 a46e2769ab73738a5d6b8558c1c8bbeb87eba336537dcbb2e6c649f6a439de93. Restored only absent files using exclusive creation under claims. Module SHA-256 2175bb9b8d0369a92f11f41722b9a8af709299b0114c6c48d21d012fd898c814; test SHA-256 34899f654614b037aac2b6c3c7e00542767315867f5ca0718695e9826d054f24. Structural checks confirm both mounts and test cases exist. No Rust compilation or behavioral test was run.

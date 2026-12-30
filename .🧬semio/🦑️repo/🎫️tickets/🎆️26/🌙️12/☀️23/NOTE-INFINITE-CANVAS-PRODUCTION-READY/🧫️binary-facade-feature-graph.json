@@ -1,0 +1,55 @@
+{
+  "facade": "semio-s-artifact-stdio-binary",
+  "feature": "registration",
+  "cases": [
+    {
+      "name": "note",
+      "root": "semio-hub-note-component",
+      "registration": false,
+      "requires": [
+        "semio-s-artifact-stdio-binary",
+        "semio-s-artifact-stdio-binary-snapshot"
+      ],
+      "excludes": [
+        "semio-s-artifact-stdio-binary-editor",
+        "semio-s-artifact-stdio-binary-io-registry"
+      ]
+    },
+    {
+      "name": "binary-extension",
+      "root": "semio-hub-stdio-binary",
+      "registration": true,
+      "requires": [
+        "semio-s-artifact-stdio-binary",
+        "semio-s-artifact-stdio-binary-snapshot",
+        "semio-s-artifact-stdio-binary-editor",
+        "semio-s-artifact-stdio-binary-io-registry"
+      ],
+      "excludes": []
+    },
+    {
+      "name": "stdio-catalog",
+      "root": "semio-hub-stdio-catalog",
+      "registration": true,
+      "requires": [
+        "semio-s-artifact-stdio-binary",
+        "semio-s-artifact-stdio-binary-snapshot",
+        "semio-s-artifact-stdio-binary-editor",
+        "semio-s-artifact-stdio-binary-io-registry"
+      ],
+      "excludes": []
+    },
+    {
+      "name": "stdio-laws",
+      "root": "semio-hub-stdio",
+      "registration": true,
+      "requires": [
+        "semio-s-artifact-stdio-binary",
+        "semio-s-artifact-stdio-binary-snapshot",
+        "semio-s-artifact-stdio-binary-editor",
+        "semio-s-artifact-stdio-binary-io-registry"
+      ],
+      "excludes": []
+    }
+  ]
+}

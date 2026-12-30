@@ -19,10 +19,6 @@ pub struct Effects {
     pub w: f64,
 }
 
-fn exceptional(lc: &WallLoadCase, default: DesignSituation) -> bool {
-    matches!(DesignSituation::from(lc.design_situation), DesignSituation::Accidental | DesignSituation::Seismic) || matches!(default, DesignSituation::Accidental)
-}
-
 /// ⚖️ The ULS combinations of a load case for the annex: the design effects of the shared EN 1990 combination (`m::design_effects`) at top, middle and bottom.
 pub fn effects(annex: AnnexChoice, wall: &MasonryWall, lc: &WallLoadCase, default: DesignSituation, reliability_class: norm::ReliabilityClass) -> Vec<Effects> {
     m::design_effects(annex, wall, lc, default, reliability_class).into_iter().map(|d| Effects { n: [d.n_top, d.n_mid, d.n_bot], v: d.v, w: d.w_pa }).collect()
@@ -50,12 +46,19 @@ pub struct Profile {
     pub lambda: f64,
     pub wind: f64,
     pub shear_sigma: f64,
+    /// 🌬️ Design moment of wind and earth pressure per metre of wall [N·m/m].
+    pub lateral_moment: f64,
     pub n_min: f64,
 }
 
 impl Profile {
     pub fn governing_station(&self) -> usize {
         (0..3).max_by(|a, b| self.utilisation[*a].total_cmp(&self.utilisation[*b])).unwrap_or(0)
+    }
+
+    /// 📏️ The eccentricity Φ takes at the head or the base of a wall of thickness `t`: the acting one with the initial part, at least 0.05 t, drawn within the wall.
+    pub fn design_eccentricity(&self, acting: f64, t: f64) -> f64 {
+        (acting + self.e_init).max(0.05 * t).min(0.5 * t)
     }
 
     pub fn resistance(&self, station: usize) -> f64 {
@@ -65,16 +68,18 @@ impl Profile {
 
 /// 🧮️ The profile of `wall` under `lc` for the document annex, masonry class and design situation.
 pub fn profile(document: &En1996Snapshot, wall: &MasonryWall, lc: &WallLoadCase) -> Profile {
-    let sit = DesignSituation::from(lc.design_situation);
-    let gamma_m = m::AnnexParams::for_document(document.annex, document.masonry_class, if matches!(sit, DesignSituation::Persistent) { document.design_situation } else { sit }).gamma_m();
-    let f_d = m::f_k_pa(document.annex, wall) / gamma_m;
-    let area = m::area_m2(wall);
+    let gamma_m = m::AnnexParams::for_load_case(document.annex, document.masonry_class, document.design_situation, lc).gamma_m();
+    let f_d = m::f_d_pa(document.annex, wall, gamma_m, m::exceptional_situation(lc, document.design_situation));
+    let area = m::bearing_area_m2(document.annex, wall);
     let all = m::design_effects(document.annex, wall, lc, document.design_situation, document.reliability_class);
-    let ge = m::governing_compression(&all);
-    let gs = m::governing_shear(&all);
-    let n = [ge.n_top, ge.n_mid, ge.n_bot];
-    let m::CompressionStations { phi, phi2, e_top, e_bottom, e_init, e_hm, e_k, e_mk, e_slab, e_theta } = m::compression_stations(document.annex, wall, lc, ge);
-    let utilisation = [0, 1, 2].map(|i| n[i] / (phi[i] * f_d * area).max(1e-9));
+    let (ends, middle) = (m::governing_compression(document.annex, wall, lc, &all), m::governing_middle(document.annex, wall, lc, &all));
+    let gs = m::governing_shear(wall, &all);
+    let n = [ends.n_top, if middle.n_mid < 0.0 { middle.n_mid } else { middle.n_peak }, ends.n_bot];
+    let m::CompressionStations { phi: [phi_top, _, phi_bottom], phi2, e_top, e_bottom, e_init, e_slab, e_theta, .. } = m::compression_stations(document.annex, wall, lc, ends);
+    let m::CompressionStations { phi: [_, phi_middle, _], e_hm, e_k, e_mk, .. } = m::compression_stations(document.annex, wall, lc, middle);
+    let pressed = [phi_top, phi_middle, phi_bottom];
+    let phi = [0, 1, 2].map(|i| if n[i] < 0.0 { 0.0 } else { pressed[i] });
+    let utilisation = [0, 1, 2].map(|i| (n[i].abs() / (phi[i] * f_d * area).max(1e-9)).min(semio_s_plugin_norm_compliance::UTILIZATION_CAP));
     Profile {
         load_case: lc.id.clone(),
         gamma_m,
@@ -92,9 +97,10 @@ pub fn profile(document: &En1996Snapshot, wall: &MasonryWall, lc: &WallLoadCase)
         phi,
         phi2,
         utilisation,
-        lambda: m::slenderness(wall),
-        wind: ge.w_pa,
-        shear_sigma: gs.n_mid / area.max(1e-9),
+        lambda: m::slenderness(document.annex, wall),
+        wind: m::governing_lateral(&all).w_pa * m::strip_load_factor(wall),
+        shear_sigma: gs.n_mid / m::area_m2(wall).max(1e-9),
+        lateral_moment: m::lateral_moment_nm(wall, all.iter().map(|e| e.w_pa).fold(0.0, f64::max), m::gamma_q(document.annex, document.reliability_class, m::exceptional_situation(lc, document.design_situation)) * m::earth_moment_nm(lc.h_k_earth_n, wall.height_m)) / m::effective_length_m(wall),
         n_min: all.iter().map(|e| e.n_mid).fold(f64::INFINITY, f64::min),
     }
 }
@@ -161,29 +167,29 @@ pub fn lateral(document: &En1996Snapshot, wall: &MasonryWall) -> Option<Lateral>
 }
 
 fn lateral_of(document: &En1996Snapshot, wall: &MasonryWall) -> Option<Lateral> {
-    let lc = wall.load_cases.iter().filter(|lc| lc.q_p_wind_pa * lc.c_pe.abs() > 0.0).max_by(|a, b| (a.q_p_wind_pa * a.c_pe.abs()).total_cmp(&(b.q_p_wind_pa * b.c_pe.abs())))?;
+    let lc = wall.load_cases.iter().filter(|lc| m::wind_pressure_pa(lc) > 0.0).max_by(|a, b| m::wind_pressure_pa(a).total_cmp(&m::wind_pressure_pa(b)))?;
     let gamma_m = m::AnnexParams::for_document(document.annex, document.masonry_class, document.design_situation).gamma_m();
     let z = wall.thickness_m * wall.thickness_m / 6.0;
-    let sigma = governing(document, wall).map_or(0.0, |p| (p.n_min / m::area_m2(wall).max(1e-9)).clamp(0.0, 0.2 * p.f_d));
+    let sigma = governing(document, wall).map_or(0.0, |p| (p.n_min / m::area_m2(wall).max(1e-9)).min(0.2 * p.f_d).max(0.0));
     let code = match wall.support_sides {
-        2 => "SSFF",
+        0..=2 => "SSFF",
         3 => "SSSF",
         _ => "SSSS",
     };
-    let yq = m::gamma_q(document.annex, document.reliability_class, exceptional(lc, document.design_situation));
+    let yq = m::gamma_q(document.annex, document.reliability_class, m::exceptional_situation(lc, document.design_situation));
     Some(Lateral {
         load_case: lc.id.clone(),
-        m1: (m::f_xk_pa(1, wall) / gamma_m + sigma) * z,
-        m2: m::f_xk_pa(2, wall) / gamma_m * z,
+        m1: (m::f_xk_pa(document.annex, 1, wall) / gamma_m + sigma) * z,
+        m2: m::f_xk_pa(document.annex, 2, wall) / gamma_m * z,
         edges: m::numerical_models::Edges::parse(code)?,
-        l_ef: m::effective_length_m(wall),
-        w_ed: yq * lc.q_p_wind_pa * lc.c_pe.abs(),
+        l_ef: wall.length_m,
+        w_ed: yq * m::wind_pressure_pa(lc) * m::strip_load_factor(wall),
     })
 }
 
-/// 📐️ The bearing area A_b, the effective area A_ef = l_efm·t (60° spread to mid-height, clipped to the effective wall length) and the enhancement β of Eq. 6.10 of a concentrated load, the same terms the check evaluates.
+/// 📐️ The bearing area A_b, the effective area A_ef = l_efm·t (60° spread to mid-height, ending at the wall ends, at most the net loaded length) and the enhancement β of Eq. 6.10 of a concentrated load, the same terms the check evaluates.
 pub fn bearing_terms(wall: &MasonryWall, c: &ConcentratedLoad) -> (f64, f64, f64) {
-    let ab = if c.bearing_area_m2 > 0.0 { c.bearing_area_m2 } else { c.bearing_length_m * wall.thickness_m };
-    let a_ef = (c.bearing_length_m + wall.height_m / 3f64.sqrt()).min(m::effective_length_m(wall)) * wall.thickness_m;
-    (ab, a_ef, m::concentrated_beta(c.distance_a1_m.max(0.0), wall.height_m, ab, a_ef))
+    let ab = if c.bearing_area_m2 > 0.0 { m::bearing_contact_m2(wall, c) } else { c.bearing_length_m * wall.thickness_m };
+    let a_ef = m::effective_bearing_length_m(wall, c) * wall.thickness_m;
+    (ab, a_ef, m::concentrated_beta(wall.unit_group, m::end_distance_m(wall, c), wall.height_m, ab, a_ef))
 }

@@ -4,15 +4,17 @@ import { JSDOM } from "jsdom";
 import polygonClipping from "polygon-clipping";
 import sharp from "sharp";
 import { describe, expect, test } from "bun:test";
-import { BoxGeometry, Mesh, MeshStandardMaterial, Scene } from "three";
-import type { IconRenderRequest, IconRenderSection } from "@semio-tech/ui-styling";
+import { BoxGeometry, CylinderGeometry, Group, Mesh, MeshStandardMaterial, Scene } from "three";
+import type { IconRenderRequest } from "@semio-tech/ui-styling";
 import { buildIconCamera } from "../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🟦️.tsx";
 import { iconRasterPlan } from "../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖼️raster/🟦️.ts";
 import { drawIconSvg, ICON_SOURCE_LAYER } from "../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🟦️.ts";
+import { decodePayload } from "../../../../../../../../../🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🟦️.ts";
+import cylinder from "../../../../../../../../../🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-cylinder.json";
 import { pixelSized } from "../🧫️fixtures/📐️pixel-sized/🟦️";
 
 interface Box { layer: string; color: string; box: [[number, number, number], [number, number, number]] }
-interface Case { name: string; camera: { position: [number, number, number]; target: [number, number, number]; up: [number, number, number] }; section: IconRenderSection; capArea: number; capLayers: string[]; sectionLength: number; hatchLength: number }
+interface Case { name: string; camera: { position: [number, number, number]; target: [number, number, number]; up: [number, number, number] }; section: NonNullable<IconRenderRequest["section"]>; capArea: number; capLayers: string[]; sectionLength: number; hatchLength: number }
 
 const fixture: { drawings: { width: number; height: number; zoom: number; room: Box[]; cases: Case[] } } = JSON.parse(readFileSync(new URL("../🧫️fixtures/🔪️section-cut/🔣️.json", import.meta.url), "utf8"));
 const { width, height, zoom, room, cases } = fixture.drawings;
@@ -29,11 +31,11 @@ function scene(): Scene {
   return built;
 }
 
-function requestOf({ camera, section }: Case, extra: Partial<IconRenderRequest> = {}): IconRenderRequest {
+function requestOf({ camera, section }: Case, extra: Partial<Extract<IconRenderRequest, { assetUrl: string }>> = {}): IconRenderRequest {
   return { assetUrl: "room.glb", format: "svg", width, height, background: "#ffffff", camera: { projection: "orthographic", zoom, ...camera }, lights: { ambientIntensity: 0.5, ambientColor: "#ffffff", sunAzimuth: 30, sunElevation: 45, sunIntensity: 0.8, sunColor: "#ffffff" }, drawing: { visibleLines: true, outlineLines: true, outlineWidth: 1.5 }, section, ...extra };
 }
 
-const draw = (example: Case, extra: Partial<IconRenderRequest> = {}) => drawIconSvg(scene(), buildIconCamera(requestOf(example, extra)), requestOf(example, extra), { stroke: "#111111" });
+const draw = (example: Case, extra: Partial<Extract<IconRenderRequest, { assetUrl: string }>> = {}) => drawIconSvg(scene(), buildIconCamera(requestOf(example, extra)), requestOf(example, extra), { stroke: "#111111" });
 const parse = (markup: string) => new DOMParser().parseFromString(markup, "image/svg+xml").documentElement;
 const points = (data: string) => [...data.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map((match): [number, number] => [Number(match[1]), Number(match[2])]);
 const paths = (root: Element, id: string) => [...root.querySelectorAll(`#${id} path`)];
@@ -97,6 +99,16 @@ describe("section drawings", () => {
     expect(new Set(paths(filled, "section-fills").map((path) => path.getAttribute("fill")))).toEqual(new Set(["#ffffff"]));
   });
 
+  test("layer face opacity multiplies cut opacity and selects vector raster surfaces", async () => {
+    const drawing = { layerMappings: [{ source: "walls", opacity: 0.375 }] };
+    const root = parse(await draw(cases[0]!, { drawing }));
+    const caps = paths(root, "section-fills").filter((path) => path.parentElement!.getAttribute("data-layer") === "walls");
+    expect(caps.length).toBeGreaterThan(0);
+    expect(caps.map((path) => Number(path.getAttribute("fill-opacity") ?? 1))).toEqual(caps.map(() => 0.375));
+    expect(iconRasterPlan(requestOf(cases[0]!, { drawing })).surfaces).toBe(false);
+    expect(paths(root, "section-lines").length).toBeGreaterThan(0);
+  });
+
   test("a line drawing keeps its cut faces open unless they are solid", async () => {
     const lines = { fill: false };
     expect(paths(parse(await draw(cases[1]!, { drawing: lines })), "section-fills")).toHaveLength(0);
@@ -108,6 +120,35 @@ describe("section drawings", () => {
     expect(root.querySelector("#section-lines")!.getAttribute("stroke-width")).toBe("10");
     expect(iconRasterPlan(requestOf(cases[0]!)).sections).toEqual(["section-fills", "section-hatch", "section-lines", "hidden-lines", "visible-lines", "outline-lines"]);
     expect(iconRasterPlan(requestOf(cases[0]!, { section: undefined })).sections).toEqual(["hidden-lines", "visible-lines", "outline-lines"]);
+  });
+
+  test("authored cylinder refines a coarse mesh section toward the analytic disk", async () => {
+    const geometry = new CylinderGeometry(1, 1, 2, 6).rotateX(Math.PI / 2).translate(0, 0, 1);
+    const material = new MeshStandardMaterial({ color: "#808080" });
+    const source = new Group();
+    source.position.set(0.3, -0.2, 0);
+    source.add(new Mesh(geometry, material));
+    const built = new Scene();
+    built.add(source);
+    const request = requestOf(cases[0]!);
+    const camera = buildIconCamera(request);
+    const payload = decodePayload(new TextEncoder().encode(JSON.stringify(cylinder)));
+    expect(payload.cylinder).toBeDefined();
+    const drawArea = async (analytic: boolean) => {
+      const breps = analytic ? [{ source, payload, matrixWorld: () => source.matrixWorld.elements }] : undefined;
+      const markup = await drawIconSvg(built, camera, request, { stroke: "#111111", breps });
+      return paths(parse(markup), "section-fills").reduce((sum, path) => sum + evenOddArea(path.getAttribute("d")!), 0);
+    };
+    try {
+      const fallback = await drawArea(false), refined = await drawArea(true);
+      const disk = Math.PI * zoom ** 2;
+      expect(Math.abs(fallback - disk)).toBeGreaterThan(500);
+      expect(Math.abs(refined - disk)).toBeLessThan(80);
+      expect(Math.abs(refined - disk)).toBeLessThan(Math.abs(fallback - disk));
+    } finally {
+      geometry.dispose();
+      material.dispose();
+    }
   });
 
   test("cancels within one slice", async () => {

@@ -4,8 +4,9 @@
 #[test]
 fn staged_collection_arguments_follow_the_browser_fixture() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../🧪️tests/♿️action-argument-gate/🧫️fixtures/🔣️.json")).unwrap();
-    let arg = semio_framework::ActionArgDef::text_list("units", semio_ui_locale::LocalizedLabel::native("Units", "Einheiten"));
     for case in fixture["collectionCases"].as_array().unwrap() {
+        let mut arg = semio_framework::ActionArgDef::text_list("units", semio_ui_locale::LocalizedLabel::native("Units", "Einheiten"));
+        arg.default = case.get("defaultUnits").cloned().map(semio_framework::DslValue::from);
         let mut staged = serde_json::Map::new();
         staged.insert("units".into(), case["text"].clone());
         let actual = resolved_execute_args(std::slice::from_ref(&arg), &staged);
@@ -37,7 +38,7 @@ fn the_command_dock_opens_the_expanded_commands_staged_form() {
     let UiNode::Tree(panel) = SessionCtx::of(&mut shell).build_command_category_ui(&category) else { panic!("expected a Tree root") };
     let form = panel.sections.first().expect("the expanded form is the FIRST section, so a bottom anchor paints it above the list");
     assert_eq!(form.id, format!("command.category.{category}.form"));
-    assert_eq!(form.default_open, None, "React TreeDataSection defaults closed");
+    assert_eq!(form.default_open, Some(true), "an expanded command opens its form immediately");
     let toolbar = form.header_toolbar.as_ref().expect("form header toolbar");
     let buttons: Vec<&str> = toolbar.children.iter().filter_map(|node| if let UiNode::Button(button) = node { button.id.as_deref() } else { None }).collect();
     assert_eq!(buttons.len(), 2, "🎛️ Execute and Reset, React's own two section actions");
@@ -91,6 +92,57 @@ fn execute_is_disabled_until_every_required_argument_is_staged() {
     shell.commands.staged_command_args.entry(key).or_default().insert(arg_id, value);
     assert!(!disabled(&mut shell), "🎛️ staging it enables Execute");
 }
+#[test]
+fn retained_command_form_controls_do_not_write_a_siblings_draft() {
+    let mut shell = semio_renderer_wgpu_fixtures::shell::split_pane_shell();
+    shell.plugins.space_mode = true;
+    let primary = shell.docs.session.as_mut().unwrap();
+    let mut definition = semio_framework::CommandDefinition::new_catalog("draftProbe", LocalizedLabel::data("Probe"), "document", semio_framework::ActionKind::View);
+    definition.args.push(semio_framework::ActionArgDef::text("text", LocalizedLabel::data("Text")));
+    primary.app.commands.push(definition);
+    let key = command_address_stable_key(&semio_framework::manifest::CommandAddress {
+        owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: primary.plugin_id.clone(), app_id: primary.app.id.clone() },
+        command_id: "draftProbe".into(),
+    });
+    let mut detached = primary.clone();
+    detached.instance_id += 1;
+    let detached_window = "draft::detached";
+    detached.view_state.window_instances = vec![semio_framework::ViewWindowInstance { id: detached_window.into(), window_kind_id: "main".into() }];
+    shell.docs.spawned_session = Some(detached);
+
+    let stage = |shell: &mut ShellState, generation: &str, value: &str| {
+        let descriptor = ActionDescriptor {
+            controller_id: "framework".into(),
+            action: "stageCommandArg".into(),
+            args: semio_renderer_wgpu_host_base::action_args_json!({ "command": key, "arg": "text", "value": value, "draftGeneration": generation }),
+        };
+        semio_framework_async::block_on(ActionsCtx::of(shell).dispatch_action(descriptor)).unwrap();
+    };
+    SessionCtx::of(&mut shell).sync_command_drafts();
+    let original = shell.commands.parked_command_drafts.generation();
+    stage(&mut shell, &original, "primary");
+    assert_eq!(shell.commands.staged_command_args[&key]["text"], "primary");
+
+    shell.windows.active_window_id = Some(detached_window.into());
+    stage(&mut shell, &original, "stale");
+    assert!(!shell.commands.staged_command_args.contains_key(&key));
+    let detached = shell.commands.parked_command_drafts.generation();
+    stage(&mut shell, &detached, "detached");
+    assert_eq!(shell.commands.staged_command_args[&key]["text"], "detached");
+
+    shell.windows.active_window_id = Some("pane-top".into());
+    stage(&mut shell, &original, "late after return");
+    assert_eq!(shell.commands.staged_command_args[&key]["text"], "primary");
+
+    let mut reopened = shell.docs.spawned_session.take().unwrap();
+    SessionCtx::of(&mut shell).sync_command_drafts();
+    reopened.instance_id += 1;
+    shell.docs.spawned_session = Some(reopened);
+    shell.windows.active_window_id = Some(detached_window.into());
+    stage(&mut shell, &detached, "retired");
+    assert!(!shell.commands.staged_command_args.contains_key(&key));
+}
+
 //#endregion 🎛️StagedCommandForm
 
 //#region 💬️AgentChatTranscript

@@ -1,0 +1,22 @@
+[
+  {
+    "args": "4.,2.,0.5,0.5,0.1,$,$,$,$",
+    "width": 2,
+    "depth": 4,
+    "web": 0.5,
+    "flange": 0.5,
+    "radius": 0.1,
+    "length": 3,
+    "maxVolumeError": 0.0001
+  },
+  {
+    "args": "4.,2.,0.5,0.5,0.25,$,$,$,$",
+    "width": 2,
+    "depth": 4,
+    "web": 0.5,
+    "flange": 0.5,
+    "radius": 0.25,
+    "length": 3,
+    "maxVolumeError": 0.0005
+  }
+]

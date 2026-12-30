@@ -1,0 +1,5 @@
+# React and worker source recovery
+
+The following missing source owners were restored against matching current callers: `🧰️framework/🔨️modules/🔌️plugin-module/🌎️hub-source/🧬️schema/🛰️scoped-proxy/🟦️.ts` (matching g1-m02 and g1-m07), `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📂️editor-files/🟦️.ts` (matching g1-m02 and g1-m21), and `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧮️bytes/🟦️.ts` (g1-m07, function body independently matches g1-m17). The byte helper accepts `ArrayLike<number>` for both readonly numeric chains and `Uint8Array`.
+
+The ticket-owned `source-gap.test.tsx`, its test config and fixture passed three focused tests in run `20261227T063635668Z-85050-ea2h7z`, including the Buffer byte oracle, scope policy and file-read cancellation. Transformed entry and worker reachability visited 2,302 sources, parsed 2,004 JavaScript/TypeScript modules and reported zero missing sources or transform errors in `20261227T063716597Z-85849-4jfzom`. The contemporaneous actual linker had four unrelated missing exports, separately taken by the release owner. These checks do not constitute a packaged application run.

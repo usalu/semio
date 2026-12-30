@@ -1,0 +1,38 @@
+[
+  {
+    "kind": "touch",
+    "screen": [
+      100,
+      150
+    ],
+    "expected": [
+      0,
+      80
+    ],
+    "zoom": 2
+  },
+  {
+    "kind": "touch",
+    "screen": [
+      200,
+      150
+    ],
+    "expected": [
+      100,
+      80
+    ],
+    "zoom": 2
+  },
+  {
+    "kind": "mouse",
+    "screen": [
+      100,
+      150
+    ],
+    "expected": [
+      0,
+      80
+    ],
+    "zoom": 1
+  }
+]

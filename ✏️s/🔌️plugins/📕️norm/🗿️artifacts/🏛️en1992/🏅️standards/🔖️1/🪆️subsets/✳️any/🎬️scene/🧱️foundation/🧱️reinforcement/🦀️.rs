@@ -113,9 +113,32 @@ pub fn hook(diameter: f64) -> Hook {
     Hook { angle: 5.0 * std::f64::consts::PI / 6.0, radius: (mandrel + diameter) / 2.0, leg: 5.0 * diameter }
 }
 
-/// ✂️ The straight pieces `(from, to)` along the axis of a bar from `from` to `to` that is lapped every `stock` metres with the lap length `lap` (EN 1992-1-1 8.7.3); one piece when the bar fits the stock length or has no lap.
+/// 🎨️ Most bars of one layer the scene draws without explicit bar rows; the label of the layer states how many are left out.
+pub const BARS_DRAWN: usize = 200;
+
+/// 🎨️ Most lapped pieces of one bar the scene draws; a bar with more is drawn as one piece and its label says so.
+pub const LAP_PIECES_DRAWN: usize = 50;
+
+/// 🎨️ Most lapped pieces of all bars of one layer the scene draws; a layer with more draws every bar as one piece and its label says so.
+pub const LAYER_PIECES_DRAWN: usize = 400;
+
+/// 🎨️ Most links of one member the scene draws: as many as the coarsest level of detail with a pattern shows, so that the cage always spans the whole member.
+pub const LINKS_DRAWN: u32 = 16;
+
+/// 🔲️ Every how many links one is drawn, and how many that are, for a member with `count` links.
+pub fn drawn_links(count: u32) -> (u32, u32) {
+    let every = count.div_ceil(LINKS_DRAWN).max(1);
+    (every, count.div_ceil(every))
+}
+
+/// 🔢️ How many pieces [`lap_spans`] needs without its limit.
+pub fn lap_pieces(from: f64, to: f64, stock: f64, lap: f64) -> usize {
+    if !(lap > 0.0 && stock > lap && to - from > stock) { 1 } else { ((to - from - lap) / (stock - lap)).ceil() as usize }
+}
+
+/// ✂️ The straight pieces `(from, to)` along the axis of a bar from `from` to `to` that is lapped every `stock` metres with the lap length `lap` (EN 1992-1-1 8.7.3); one piece when the bar fits the stock length, has no lap or needs more than [`LAP_PIECES_DRAWN`] pieces.
 pub fn lap_spans(from: f64, to: f64, stock: f64, lap: f64) -> Vec<(f64, f64)> {
-    if lap <= 0.0 || stock <= lap || to - from <= stock {
+    if !(2..=LAP_PIECES_DRAWN).contains(&lap_pieces(from, to, stock, lap)) {
         return vec![(from, to)];
     }
     let mut pieces = Vec::new();
@@ -180,9 +203,8 @@ pub fn bend_mode(bend: BarBend) -> BendMode {
 /// 📏️ The span `(from, to)` of an explicit bar of persisted `length` centred in `[from, to]` and clipped to it; `None` for a length of zero or less, so the derived stock and lap pieces apply.
 pub fn centred_span(from: f64, to: f64, length: f64) -> Option<(f64, f64)> {
     (length > 0.0).then(|| {
-        let used = length.min(to - from).max(0.0);
-        let start = (from + to - used) / 2.0;
-        (start, start + used)
+        let margin = ((to - from - length) / 2.0).max(0.0);
+        (from + margin, to - margin)
     })
 }
 

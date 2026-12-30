@@ -26,6 +26,8 @@ struct ChunkCase {
     payload: Option<String>,
     #[serde(rename = "payloadRepeat", default)]
     payload_repeat: Option<PayloadRepeat>,
+    #[serde(rename = "payloadRuns", default)]
+    payload_runs: Vec<PayloadRepeat>,
     #[serde(default)]
     chunks: Option<Vec<String>>,
     #[serde(rename = "chunkLengths", default)]
@@ -39,7 +41,8 @@ impl ChunkCase {
         match (&self.payload, &self.payload_repeat) {
             (Some(text), _) => text.clone(),
             (None, Some(repeat)) => repeat.character.repeat(repeat.count),
-            (None, None) => panic!("{} states neither `payload` nor `payloadRepeat`", self.id),
+            (None, None) if !self.payload_runs.is_empty() => self.payload_runs.iter().map(|run| run.character.repeat(run.count)).collect(),
+            (None, None) => panic!("{} states no payload fixture", self.id),
         }
     }
 }

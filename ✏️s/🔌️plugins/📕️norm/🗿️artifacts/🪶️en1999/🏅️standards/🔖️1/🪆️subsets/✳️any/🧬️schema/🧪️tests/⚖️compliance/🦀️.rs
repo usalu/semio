@@ -34,6 +34,18 @@ mod weld_runs_and_outlines;
 #[path = "🚦️gate-parity/🦀️.rs"]
 mod gate_parity;
 
+#[path = "➖️extreme-numbers/🦀️.rs"]
+mod extreme_numbers;
+
+#[path = "🛟️safe-side/🦀️.rs"]
+mod safe_side;
+
+#[path = "🔖️table-rows/🦀️.rs"]
+mod table_rows;
+
+#[path = "🙈️field-names/🦀️.rs"]
+mod field_names;
+
 #[test]
 fn reliability_class_rc3_raises_the_governing_design_effect_by_k_fi() {
     for annex in [AnnexChoice::De, AnnexChoice::En] {

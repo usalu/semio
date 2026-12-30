@@ -75,6 +75,8 @@ use scene::projection_kit::diagram_parts::{column};
 use scene::projection_kit::diagram_parts;
 use std::f64::consts::PI;
 
+/// 📏️ Shortest utilisation ray (kN·m, kN) that is drawn: a shorter one has no direction for the shared diagram rule.
+const SHORTEST_RAY: f64 = 1e-6;
 const SAMPLES: usize = 20;
 
 pub fn axis(en: &str, de: &str, quantity: QuantityKind, unit: &str) -> Axis {
@@ -142,11 +144,11 @@ fn interaction(input: &SceneInput, m: &RcMember, sec: &checks::Sec, kind: Entity
     let mut g = base(m, "interaction-my-n", titled(m, "M-N interaction", "M-N-Interaktion"), loc("Uniaxial bending capacity polygon with the design point and the utilisation ray from the origin.", "Biegetragfähigkeits-Polygon mit Bemessungspunkt und Ausnutzungsstrahl vom Ursprung."), vec![axis("Bending moment My", "Biegemoment My", QuantityKind::Moment, "kN·m"), axis("Axial force N (compression positive)", "Normalkraft N (Druck positiv)", QuantityKind::Force, "kN")], kind, path);
     g.series.push(Series::Polygon { id: "capacity".into(), label: loc("Capacity MRd-NRd", "Tragfähigkeit MRd-NRd"), ring: xy(&hull), fill: Fill { tone: Tone::Info, opacity: 0.2 }, hatch: None });
     g.series.push(Series::Scatter { id: "design-point".into(), label: loc("Design point", "Bemessungspunkt"), points: vec![ScatterPoint { at: Vec2::new(demand[0], demand[1]), tone, label: Some(loc("MEd, NEd", "MEd, NEd")) }] });
-    if demand[0].hypot(demand[1]) > 1e-9 {
+    if demand[0].hypot(demand[1]) > SHORTEST_RAY {
         g.series.push(Series::Ray { id: "ray".into(), label: loc("Utilisation ray", "Ausnutzungsstrahl"), origin: Vec2::ZERO, through: Vec2::new(demand[0], demand[1]), to_boundary: true, style: stroke(1.5, Dash::Dashed, tone) });
     }
     let bound_check = binding.map(|b| b.check_id);
-    g.markers.push(Marker { id: marker_id("design-marker", &bound_check), at: Vec2::new(demand[0], demand[1]), shape: MarkerShape::Diamond, tone, label: hit.map_or_else(|| loc("Design point", "Bemessungspunkt"), |h| loc(&format!("Design point, geometric ηu = {:.2}", h.utilisation), &format!("Bemessungspunkt, geometrisch ηu = {:.2}", h.utilisation))), utilisation: hit.map(|h| h.utilisation), bound_check, binding: None });
+    g.markers.push(Marker { id: marker_id("design-marker", &bound_check), at: Vec2::new(demand[0], demand[1]), shape: MarkerShape::Diamond, tone, label: hit.map_or_else(|| loc("Design point", "Bemessungspunkt"), |h| loc(&format!("Design point, geometric ηu = {:.2}", h.utilisation), &format!("Bemessungspunkt, geometrisch ηu = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", h.utilisation))))), utilisation: hit.map(|h| h.utilisation), bound_check, binding: None });
     g.table_twin = DataTable { columns: vec![column("MRd", "MRd", "kN·m", hull.iter().map(|p| p[0]).collect()), column("NRd", "NRd", "kN", hull.iter().map(|p| p[1]).collect())] };
     Some(g)
 }
@@ -228,7 +230,7 @@ fn deflection(input: &SceneInput, m: &RcMember, kind: EntityKind, path: &str) ->
     g.series.push(Series::Limit { id: "l250".into(), label: loc("L/250", "L/250"), axis: AxisRef::Y, value: limit, style: stroke(1.0, Dash::Dashed, Tone::Warning) });
     g.series.push(Series::Limit { id: "l500".into(), label: loc("L/500", "L/500"), axis: AxisRef::Y, value: limit / 2.0, style: stroke(1.0, Dash::Dotted, Tone::Info) });
     let at_peak = w.iter().position(|v| *v == peak).map_or(0.0, |i| xs[i]);
-    g.markers.push(Marker { id: "wmax".into(), at: Vec2::new(at_peak, peak), shape: MarkerShape::Triangle, tone, label: loc(&format!("wmax = {peak:.1} mm"), &format!("wmax = {peak:.1} mm")), utilisation: Some(stations.iter().map(|s| s.value).fold(0.0, f64::max)), bound_check: Some(check.id.clone()), binding: None });
+    g.markers.push(Marker { id: "wmax".into(), at: Vec2::new(at_peak, peak), shape: MarkerShape::Triangle, tone, label: loc(&format!("wmax = {peak:.1} mm"), &format!("wmax = {} mm", semio_s_plugin_norm_compliance::german_number(format_args!("{peak:.1}")))), utilisation: Some(stations.iter().map(|s| s.value).fold(0.0, f64::max)), bound_check: Some(check.id.clone()), binding: None });
     g.table_twin = DataTable { columns: vec![column("Position", "Lage", "m", xs), column("Deflection", "Durchbiegung", "mm", w)] };
     Some(g)
 }
@@ -237,12 +239,12 @@ fn fire(input: &SceneInput, m: &RcMember, sec: &checks::Sec, kind: EntityKind, p
     let fire = m.fire.as_ref()?;
     let minutes = fire_field::rating_minutes(fire.rating);
     let (outline, faces) = (m.outline(), fire_field::exposed_faces(m.kind));
-    let field = fire_field::solve_outline(&outline, faces, minutes, fire_field::MOISTURE_DEFAULT);
+    let field = fire_field::solve_outline(&outline, faces, minutes, fire_field::MOISTURE_DEFAULT)?;
     let contour = field.isotherm_ring(fire_field::LEVEL_500, 72);
     if contour.len() < 3 {
         return None;
     }
-    let zone = fire_field::zone_section(&outline, faces, &field, fire_field::zones());
+    let zone = fire_field::zone_section(&outline, faces, &field, fire_field::zones(), fire_field::zone_exponent_of(m.kind));
     let (depth, a_z) = (field.ring_depth(fire_field::LEVEL_500, 72), zone.damage.iter().copied().fold(0.0, f64::max));
     let tone = tone_of(&binding(input.report, &m.id, &["en1992.1-2."]));
     let ring = |points: &[(f64, f64)]| points.iter().map(|&(y, z)| Vec2::new(y, z)).collect::<Vec<_>>();
@@ -258,7 +260,7 @@ fn fire(input: &SceneInput, m: &RcMember, sec: &checks::Sec, kind: EntityKind, p
     g.series.push(Series::Scatter {
         id: "bars".into(),
         label: loc("Bars", "Stäbe"),
-        points: sec.bars.iter().zip(temperatures.iter().zip(&factors)).map(|(b, (t, k))| ScatterPoint { at: Vec2::new(b.y * 1e-3, b.z * 1e-3), tone: Tone::Neutral, label: Some(loc(&format!("{t:.0} °C, ks = {k:.2}"), &format!("{t:.0} °C, ks = {k:.2}"))) }).collect(),
+        points: sec.bars.iter().zip(temperatures.iter().zip(&factors)).map(|(b, (t, k))| ScatterPoint { at: Vec2::new(b.y * 1e-3, b.z * 1e-3), tone: Tone::Neutral, label: Some(loc(&format!("{t:.0} °C, ks = {k:.2}"), &format!("{t:.0} °C, ks = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{k:.2}"))))) }).collect(),
     });
     g.markers.push(Marker { id: "reference:axis-distance".into(), at: Vec2::new(0.0, z_bot + fire.axis_distance), shape: MarkerShape::Cross, tone: Tone::Info, label: loc(&format!("a = {} mm", mm(fire.axis_distance)), &format!("a = {} mm", mm(fire.axis_distance))), utilisation: None, bound_check: None, binding: Some(FieldBinding::new(format!("{path}.fire.axisDistance"), Affine { base: -z_bot, k: 1.0 }, "m")) });
     let column_of = |values: Vec<f64>| if values.is_empty() { vec![0.0] } else { values };
@@ -272,7 +274,7 @@ fn section_geometry(input: &SceneInput, m: &RcMember, sec: &checks::Sec, kind: E
     let ring = |points: &[(f64, f64)], scale: f64| points.iter().map(|&(y, z)| Vec2::new(y * scale, z * scale)).collect::<Vec<_>>();
     let outline = m.outline();
     let torsion = sec.torsion_section(checks::torsion_t_min_mm(m));
-    let crack = mechanics::crack_state(sec, m, &input.document.action_factors());
+    let crack = mechanics::crack_state(input.document, m);
     let mut d = base(m, "section-geometry", titled(m, "Section geometry", "Querschnittsgeometrie"), loc("The one general section every check reads: outline, torsion wall centre line (6.3.1), effective tension area A_c,eff (7.3.2) and the derived web width, effective depth and lever arm.", "Der eine allgemeine Querschnitt, den jeder Nachweis liest: Kontur, Wandmittellinie der Torsion (6.3.1), wirksame Zugfläche A_c,eff (7.3.2) sowie abgeleitete Stegbreite, Nutzhöhe und innerer Hebelarm."), vec![axis("Section width y", "Querschnittsbreite y", QuantityKind::Length, "m"), axis("Section height z", "Querschnittshöhe z", QuantityKind::Length, "m")], kind, path);
     d.series.push(Series::Polygon { id: "section".into(), label: loc("Section", "Querschnitt"), ring: ring(&outline, 1.0), fill: Fill { tone: Tone::Neutral, opacity: 0.1 }, hatch: None });
     if let Some(t) = torsion {
@@ -282,7 +284,7 @@ fn section_geometry(input: &SceneInput, m: &RcMember, sec: &checks::Sec, kind: E
         }
     }
     if let Some(c) = crack {
-        for (i, band) in sec.band(g.z_bot, g.z_bot + c.hc_eff * 1e3).iter().enumerate() {
+        for (i, band) in (if c.hogging { sec.band(g.z_top - c.hc_eff * 1e3, g.z_top) } else { sec.band(g.z_bot, g.z_bot + c.hc_eff * 1e3) }).iter().enumerate() {
             d.series.push(Series::Polygon { id: format!("ac-eff-{i}"), label: loc(&format!("Effective tension area, h_c,eff = {} mm", mm(c.hc_eff)), &format!("Wirksame Zugfläche, h_c,eff = {} mm", mm(c.hc_eff))), ring: ring(band, 1e-3), fill: Fill { tone: Tone::Warning, opacity: 0.3 }, hatch: Some(Hatch::Horizontal) });
         }
     }
@@ -304,8 +306,8 @@ fn section_geometry(input: &SceneInput, m: &RcMember, sec: &checks::Sec, kind: E
 fn materials(m: &RcMember, sec: &checks::Sec, kind: EntityKind, path: &str) -> Diagram2d {
     let concrete: Vec<[f64; 2]> = parabola_rectangle_curve(sec.c.fck, sec.fcd, 40);
     let yield_strain = 1000.0 * sec.fyd / sec.es;
-    let steel = [[0.0, 0.0], [yield_strain, sec.fyd], [sec.eps_ud, sec.k * sec.fyd]];
-    let mut g = base(m, "material-laws", titled(m, "Material laws", "Werkstoffgesetze"), loc("Design stress-strain laws of concrete (parabola-rectangle) and reinforcing steel (inclined top branch to k f_yd at the design strain).", "Bemessungs-Spannungs-Dehnungs-Linien von Beton (Parabel-Rechteck) und Betonstahl (geneigter oberer Ast bis k f_yd bei der Bemessungsdehnung)."), vec![axis("Strain", "Dehnung", QuantityKind::Dimensionless, "‰"), axis("Stress", "Spannung", QuantityKind::Stress, "MPa")], kind, path);
+    let steel = [[0.0, 0.0], [yield_strain, sec.fyd], [sec.eps_ud, checks::sigma_s(sec.fyd, sec.es, sec.k, sec.eps_ud / 0.9, true, sec.eps_ud)]];
+    let mut g = base(m, "material-laws", titled(m, "Material laws", "Werkstoffgesetze"), loc("Design stress-strain laws of concrete (parabola-rectangle) and reinforcing steel (inclined top branch towards k f_yd at ε_uk, ended at ε_ud = 0.9 ε_uk).", "Bemessungs-Spannungs-Dehnungs-Linien von Beton (Parabel-Rechteck) und Betonstahl (geneigter oberer Ast in Richtung k f_yd bei ε_uk, beendet bei ε_ud = 0,9 ε_uk)."), vec![axis("Strain", "Dehnung", QuantityKind::Dimensionless, "‰"), axis("Stress", "Spannung", QuantityKind::Stress, "MPa")], kind, path);
     g.series.push(Series::Polyline { id: "concrete".into(), label: loc("Concrete", "Beton"), points: xy(&concrete), style: stroke(2.0, Dash::Solid, Tone::Info) });
     g.series.push(Series::Polyline { id: "steel".into(), label: loc("Reinforcing steel", "Betonstahl"), points: xy(&steel), style: stroke(2.0, Dash::Dashed, Tone::Warning) });
     g.table_twin = DataTable { columns: vec![column("Concrete strain", "Betondehnung", "‰", concrete.iter().map(|p| p[0]).collect()), column("Concrete stress", "Betonspannung", "MPa", concrete.iter().map(|p| p[1]).collect())] };
@@ -336,14 +338,14 @@ pub fn diagrams(input: &SceneInput, layout: &Layout) -> Vec<Diagram2d> {
             out.extend(deflection(input, m, kind, &path));
             let width = if m.kind == model::MemberKind::FlatSlab { m.span } else { m.width };
             out.extend(fatigue_range::diagram(input.document, m, width, kind, &path));
-            out.extend(crack_pattern::diagram(input, m, &sec, kind, &path, pose.class));
+            out.extend(crack_pattern::diagram(input, m, kind, &path, pose.class));
         }
         out.extend(ledger::member(input, m, kind, &path));
         out.extend(bond::diagrams(input, m, kind, &path));
         out.extend(prestress_limit::diagram(input, m, kind, &path));
-        out.extend(torsion_interaction::diagram(input, m, &sec, kind, &path));
-        out.extend(second_order::diagram(input, m, &sec, kind, &path));
-        out.extend(crack_width_moment::diagram(input, m, &sec, kind, &path));
+        out.extend(torsion_interaction::diagram(input, m, kind, &path));
+        out.extend(second_order::diagram(input, m, kind, &path));
+        out.extend(crack_width_moment::diagram(input, m, kind, &path));
         out.push(section_geometry(input, m, &sec, kind, &path));
         out.push(signature::rc_section(m, &sec, kind, &path));
         out.extend(fire(input, m, &sec, kind, &path));
@@ -376,7 +378,7 @@ fn placements(document: &model::En1992Snapshot) -> Option<Diagram2d> {
             at: Vec2::new(p.x, p.y),
             shape: MarkerShape::Diamond,
             tone: Tone::Info,
-            label: loc(&format!("{} at ({:.2}, {:.2}) m, yaw {:.0} deg", p.id, p.x, p.y, p.yaw.to_degrees()), &format!("{} bei ({:.2}, {:.2}) m, Drehung {:.0} Grad", p.id, p.x, p.y, p.yaw.to_degrees())),
+            label: loc(&format!("{} at ({:.2}, {:.2}) m, yaw {:.0} deg", p.id, p.x, p.y, p.yaw.to_degrees()), &format!("{} bei ({}; {}) m, Drehung {:.0} Grad", p.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", p.x)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", p.y)), p.yaw.to_degrees())),
             utilisation: None,
             bound_check: None,
             binding: Some(FieldBinding { path: format!("placements[id={}].x", p.id), map: Affine::IDENTITY, unit: "m".into(), quantise: Some(Quantise::Round { step: 0.01 }) }),

@@ -32,7 +32,8 @@
       "ventSystemId": "same system 世界",
       "unoccupiedVentilation": null,
       "hourlyComfort": null,
-      "localThermalComfort": null
+      "localThermalComfort": null,
+      "mechanicalCooling": "present"
     },
     {
       "id": "same zone 世界",
@@ -58,7 +59,8 @@
       "ventSystemId": "missing system",
       "unoccupiedVentilation": null,
       "hourlyComfort": null,
-      "localThermalComfort": null
+      "localThermalComfort": null,
+      "mechanicalCooling": "absent"
     }
   ],
   "ventSystems": [

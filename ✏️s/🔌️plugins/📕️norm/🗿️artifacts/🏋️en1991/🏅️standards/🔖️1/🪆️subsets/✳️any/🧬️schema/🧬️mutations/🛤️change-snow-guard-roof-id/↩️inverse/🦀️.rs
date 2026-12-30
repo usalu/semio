@@ -3,7 +3,7 @@
 use crate::change_snow_guard_roof_id::ChangeSnowGuardRoofId;
 use semio_s_artifact_norm_en1991_model::En1991Snapshot;
 
-pub fn inverse<Op>(payload: &ChangeSnowGuardRoofId, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<crate::change_snow_guard_roof_id::ChangeSnowGuardRoofId> {
+pub fn inverse<Op>(payload: &ChangeSnowGuardRoofId, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<ChangeSnowGuardRoofId> {
     Ok(previous(payload, base).map(|restore| vec![Op::from(restore)]).unwrap_or_default())
 }
 

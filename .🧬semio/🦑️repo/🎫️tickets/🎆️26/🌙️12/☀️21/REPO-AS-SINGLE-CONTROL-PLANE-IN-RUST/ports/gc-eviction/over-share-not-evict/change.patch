@@ -1,0 +1,53 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts
+@@ -147,7 +147,7 @@
+  const quotas=splitMachineBudgetV1(effectiveTotalBytes,rows.map((row,index)=>({id:row.store.id,weight:row.store.weightBasisPoints,floor:row.store.floorBytes,demand:demands[index]!})),true);
+  const plans=rows.map((row,index):MachineStorePlanV1=>{
+   const quotaBytes=Math.max(row.store.floorBytes,Math.min(quotas.get(row.store.id)!,machineCapacityV1(row.store,row.envelope))),contentLimitBytes=limitOf(quotaBytes,row.store.headroomBasisPoints),excess=Math.max(0,row.used-contentLimitBytes),excessBytes=excess>declared.toleranceBytes?excess:0,evictBytes=row.store.protected?0:Math.min(excessBytes,row.evictable??row.used),blockedBytes=excessBytes-evictBytes,demandBytes=demands[index]!;
+-  const fit=row.envelope===null||row.store.protected?null:quotaBytes>=demandBytes?Math.max(alignUp(demandBytes,declared.alignBytes),alignDown(quotaBytes,declared.alignBytes)):alignDown(quotaBytes,declared.alignBytes),resizeToBytes=fit!==null&&row.envelope!==null&&row.envelope-fit>=declared.alignBytes?fit:null;
++  const fit=row.envelope===null||row.store.protected?null:quotaBytes>=demandBytes?Math.max(alignUp(demandBytes,declared.alignBytes),alignDown(quotaBytes,declared.alignBytes)):alignDown(quotaBytes,declared.alignBytes),resizeToBytes=fit!==null&&fit>=row.used&&row.envelope!==null&&row.envelope-fit>=declared.alignBytes?fit:null;
+   return Object.freeze({id:row.store.id,usedBytes:row.used,demandBytes,quotaBytes,contentLimitBytes,excessBytes,evictBytes,blockedBytes,envelopeBytes:row.envelope,resizeToBytes,state:blockedBytes>0?"blocked":evictBytes>0?"evict":"within"});
+  });
+  const usedBytes=rows.reduce((sum,row)=>sum+row.used,0),footprintBytes=rows.reduce((sum,row)=>sum+Math.max(row.allocated??row.envelope??row.used,row.used),0),evictBytes=plans.reduce((sum,plan)=>sum+plan.evictBytes,0),blockedBytes=plans.reduce((sum,plan)=>sum+plan.blockedBytes,0);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🎚️machine/🧪️tests/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🎚️machine/🧪️tests/🐍️.py
+@@ -113,7 +113,7 @@
+         resize = None
+         if env is not None and not s.get("protected"):
+             fit = max(ceil_div(demand, align) * align, quota // align * align) if quota >= demand else quota // align * align
+-            if env - fit >= align:
++            if fit >= used and env - fit >= align:
+                 resize = fit
+         out.append({"id": s["id"], "usedBytes": used, "demandBytes": demand, "quotaBytes": quota, "contentLimitBytes": limit, "excessBytes": excess, "evictBytes": evict, "blockedBytes": blocked, "envelopeBytes": env, "resizeToBytes": resize, "state": "blocked" if blocked > 0 else "evict" if evict > 0 else "within"})
+     footprint = sum((u["envelopeBytes"] if u["envelopeBytes"] is not None else u["usedBytes"]) for _, u, _ in rows)
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/📖️texts/🔣️.json
+@@ -40,11 +40,11 @@
+     "machine.pressure": { "en": "The host is {missing} below its free-space reserve of {reserve}: the budget shrinks to {effective}", "de": "Dem Rechner fehlen {missing} bis zur Reserve von {reserve} an freiem Platz: das Budget schrumpft auf {effective}" },
+     "machine.row": { "en": "{id}: {used} against a quota of {quota}{notes}", "de": "{id}: {used} bei einer Quote von {quota}{notes}" },
+     "machine.note.image": { "en": " (image {image})", "de": " (Image {image})" },
+-    "machine.note.evict": { "en": "; {bytes} to evict", "de": "; {bytes} zu entfernen" },
++    "machine.note.evict": { "en": "; {bytes} over this share", "de": "; {bytes} über diesem Anteil" },
+     "machine.note.blocked": { "en": "; {bytes} kept by holders or owners", "de": "; {bytes} von Haltern oder Verwaltern behalten" },
+     "machine.note.resize": { "en": "; an image of {bytes} would fit", "de": "; ein Image von {bytes} würde genügen" },
+-    "machine.over": { "en": "On disk {over} over the budget; {evict} to evict, {blocked} kept by holders or owners. Images shrink only when they are recreated.", "de": "Auf der Platte {over} über dem Budget; {evict} zu entfernen, {blocked} von Haltern oder Verwaltern behalten. Images schrumpfen erst bei ihrer Neuanlage." },
+-    "machine.within": { "en": "Within the budget; {evict} to evict, {blocked} kept by holders or owners.", "de": "Im Budget; {evict} zu entfernen, {blocked} von Haltern oder Verwaltern behalten." },
++    "machine.over": { "en": "On disk {over} over the budget; {evict} over the shares, {blocked} kept by holders or owners. Images shrink only when they are recreated.", "de": "Auf der Platte {over} über dem Budget; {evict} über den Anteilen, {blocked} von Haltern oder Verwaltern behalten. Images schrumpfen erst bei ihrer Neuanlage." },
++    "machine.within": { "en": "Within the budget; {evict} over the shares, {blocked} kept by holders or owners.", "de": "Im Budget; {evict} über den Anteilen, {blocked} von Haltern oder Verwaltern behalten." },
+     "machine.error.size": { "en": "Not a byte count: {value} (write an integer or a number with B, KiB, MiB, GiB or TiB)", "de": "Keine Bytezahl: {value} (eine ganze Zahl oder eine Zahl mit B, KiB, MiB, GiB oder TiB schreiben)" },
+     "machine.error.file": { "en": "The machine budget file {file} must be {\"version\":1,\"totalBytes\":<bytes or e.g. \"40GiB\">}", "de": "Die Rechner-Budget-Datei {file} muss {\"version\":1,\"totalBytes\":<Bytes oder z. B. \"40GiB\">} enthalten" },
+     "machine.error.floors": { "en": "The budget of {total} is below the floors of the stores ({floors})", "de": "Das Budget von {total} liegt unter den Untergrenzen der Speicher ({floors})" },
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🎚️machine/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🎚️machine/🧪️tests/🟦️.ts
+@@ -227,3 +227,11 @@
+   }
+  }finally{db.close();}
+ });
++
++test("no image is offered that is smaller than what lies in it, and an excess is not announced as an eviction",()=>{
++ const uses=declared.stores.map(store=>({id:store.id,usedBytes:store.id==="dependencies"?17*GIB:0,envelopeBytes:store.id==="dependencies"?27*GIB:null,evictableBytes:null})),plan=planMachineBudgetV1({totalBytes:40*GIB,hostFreeBytes:GIB,uses}),row=plan.stores.find(store=>store.id==="dependencies")!;
++ expect(row.quotaBytes).toBeLessThan(row.usedBytes);
++ expect(row.resizeToBytes).toBeNull();
++ expect(formatMachinePlanV1("en",plan,"argument").join("\n")).not.toContain("to evict");
++ expect(formatMachinePlanV1("de",plan,"argument").join("\n")).not.toContain("zu entfernen");
++});

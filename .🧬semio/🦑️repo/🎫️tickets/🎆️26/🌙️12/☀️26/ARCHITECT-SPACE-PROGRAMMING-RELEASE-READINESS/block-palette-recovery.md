@@ -1,0 +1,5 @@
+# BlockList palette recovery
+
+The live BlockList host imports `BlockPalette` and `PALETTE_DRAG_MIME` from the missing palette owner, passes its authored palette, exact selected step and `addBlock`, and consumes the same drag MIME when dropping. The React port exists. The genuine g1-m21 owner has both exports and matching props; its 4,595 bytes have SHA-256 `199ba5f750f2a8999331659fd9196f97b51ec9ddb0aa447c2f6e20a95cb8a612`. The file was fetched through the fleet gate, verified and exclusively created (`20261227T051624233Z-17224-nrk890`).
+
+The language-neutral `block-palette-cases.json` and focused `block-palette-check.test.ts` exercise the real React owner with jsdom and an independent SQLite order oracle. Server rendering checks authored order, separate consecutive groups, labels, enabled/disabled controls and empty palettes; mounted DOM dispatch checks addressed click/keyboard activation, repeat and composition rejection, disabled behavior and drag MIME/copy data. Two tests and 15 assertions passed (`20261227T051755077Z-35026-3ewedl`). This does not claim integrated browser or full release verification.

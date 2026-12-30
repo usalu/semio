@@ -179,6 +179,7 @@ pub enum KernelOutcome {
     Created(Result<u32, ProgramFault>),
     Preflighted(Result<(), ProgramFault>),
     Exchanged(Result<ExchangeOutcome, ProgramFault>),
+    QueryDeclined,
     ProductReplayMounted(Result<(), MountedProductReplayRequest>),
 }
 //#endregion

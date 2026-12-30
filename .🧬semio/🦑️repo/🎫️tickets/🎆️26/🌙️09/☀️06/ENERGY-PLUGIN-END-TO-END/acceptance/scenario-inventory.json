@@ -1,0 +1,34 @@
+[
+  {
+    "file": "05c-portable-weather.ts",
+    "id": "portable-weather"
+  },
+  {
+    "file": "70-weather.ts",
+    "id": "weather"
+  },
+  {
+    "file": "79-central-air.ts",
+    "id": "central-air"
+  },
+  {
+    "file": "79b-central-air-exchange.ts",
+    "id": "central-air-exchange"
+  },
+  {
+    "file": "82b-schedule-import.ts",
+    "id": "schedule-import"
+  },
+  {
+    "file": "90-weather.ts",
+    "id": "epw-import"
+  },
+  {
+    "file": "92c-zone-arrangement.ts",
+    "id": "zone-arrangement"
+  },
+  {
+    "file": "93c-schedule-lighting.ts",
+    "id": "schedule-lighting"
+  }
+]

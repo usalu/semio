@@ -1,0 +1,33 @@
+import { test, expect } from "bun:test";
+import { createHash } from "node:crypto";
+import { CheckoutRowTableV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/📦️row-table/🟦️.ts";
+import { bimCandidateLedgerV1,publishBimCandidateReceiptV1 } from "./bim-candidate-ledger.ts";
+import fixture from "./bim-candidate-ledger.vectors.json";
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { withCheckoutSnapshotV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
+const sha=(x:string)=>createHash("sha256").update(x).digest("hex");
+const rows=(items:any[])=>CheckoutRowTableV1.from(items.map(row=>row.kind==="file"?{kind:"file",path:row.path,sha256:sha(row.content),bytes:Buffer.byteLength(row.content),executable:row.executable}:row)).sort();
+const make=()=>{const entries=fixture.changes.map(row=>({path:row.path,op:row.op,base:row.base===null?null:sha(row.base),after:row.op==="write"?sha(row.after!):null,area:"fixture"}));return {stage:{version:1,id:"fixture",lane:"fixture",title:"fixture",bases:{},deletes:[]},entries,bytes:new Map(fixture.changes.filter(x=>x.op==="write").map(x=>[x.path,new TextEncoder().encode(x.after!)]))} as any;};
+test("preserves links and mode while applying exact net changes",async()=>{const baseline=rows(fixture.baseline),before=baseline.text(),expected=rows(fixture.expected);const result=await bimCandidateLedgerV1(baseline,make());expect(result).toEqual({digest:fixture.digest,entries:fixture.entries});expect(result.digest).toBe(sha(expected.text()));expect(baseline.text()).toBe(before);});
+test("rejects stale preimages, tampering, duplicate changes and link traversal",async()=>{for(const modify of [(x:any)=>x.entries[0].base="0".repeat(64),(x:any)=>x.bytes.set("a/old",new Uint8Array([0])),(x:any)=>x.entries.push(x.entries[0]),(x:any)=>{x.entries.push({path:"link/child",op:"write",base:null,after:sha("x"),area:"x"});x.bytes.set("link/child",new TextEncoder().encode("x"));}]){const x=make();modify(x);await expect(bimCandidateLedgerV1(rows(fixture.baseline),x)).rejects.toThrow();}const controller=new AbortController();controller.abort();await expect(bimCandidateLedgerV1(rows(fixture.baseline),make(),controller.signal)).rejects.toThrow();});
+
+test("refuses an ancestor file even when a sibling sorts between it and its child",async()=>{const b=rows([{kind:"file",path:"a",content:"a",executable:false},{kind:"file",path:"a-b",content:"b",executable:false}]);const x={stage:{},entries:[{path:"a/x",op:"write",base:null,after:sha("x"),area:"x"}],bytes:new Map([["a/x",new TextEncoder().encode("x")]])} as any;await expect(bimCandidateLedgerV1(b,x)).rejects.toThrow();});
+
+test("native expectedDigest admits the derived checkout and refuses a mismatch",async()=>{const generated=join(import.meta.dirname,"🗑️generated");await mkdir(generated,{recursive:true});const root=await mkdtemp(join(generated,"cl-")),workspace=join(root,"w");await mkdir(join(workspace,"a"),{recursive:true});await mkdir(join(workspace,"z"),{recursive:true});await writeFile(join(workspace,"a","old"),"new");await writeFile(join(workspace,"z","new"),"added");const base=rows(fixture.baseline.filter(x=>x.kind!=="link").map(x=>({...x,executable:false})));const expected=await bimCandidateLedgerV1(base,make());const request={workspace,state:join(root,"state"),entries:expected.entries,settle:false as const,environment:{...process.env,SEMIO_LAND_CACHE:root},expectedDigest:expected.digest};try{await withCheckoutSnapshotV1(request,async snapshot=>{expect(snapshot.digest).toBe(expected.digest);});let called=false;await expect(withCheckoutSnapshotV1({...request,expectedDigest:"0".repeat(64),fresh:true},async()=>{called=true;})).rejects.toThrow();expect(called).toBe(false);}finally{await rm(root,{recursive:true,force:true});}},30000);
+
+test("publishes only a complete new candidate receipt when cancelled and duplicate writers refuse",async()=>{
+ const generated=join(import.meta.dirname,"🗑️generated"),root=await mkdtemp(join(generated,"cr-"));
+ const output=join(root,"receipt.json"),signal=new AbortController().signal;
+ try{
+  await expect(publishBimCandidateReceiptV1(output,{digest:fixture.digest},AbortSignal.abort())).rejects.toThrow();
+  expect(await readdir(root)).toEqual([]);
+  const results=await Promise.allSettled([
+   publishBimCandidateReceiptV1(output,{digest:fixture.digest},signal),
+   publishBimCandidateReceiptV1(output,{digest:fixture.digest},signal),
+  ]);
+  expect(results.map(result=>result.status).sort()).toEqual(["fulfilled","rejected"]);
+  expect(JSON.parse(await readFile(output,"utf8"))).toEqual({digest:fixture.digest});
+  expect(await readdir(root)).toEqual(["receipt.json"]);
+ }finally{await rm(root,{recursive:true,force:true});}
+});

@@ -1,0 +1,3 @@
+# Warden export retry
+
+Descriptor receipt 20261228T074859404Z-11754-f4915t reported an unavailable `coveredUnadmittedWardenClaimsV1` export and automatically retried. At live inspection, framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts:629 directly exports that function; its caller 🛡️warden/🔁️loop/🟦️.ts:21 imports it from the exact parent module and calls it at line 683. The grant-covers-life test also imports and exercises it. The live trees have converged for this name; this observation does not establish which bytes an already held implementation or capture contains, or that the retry will complete. No edit, build or job intervention occurred.

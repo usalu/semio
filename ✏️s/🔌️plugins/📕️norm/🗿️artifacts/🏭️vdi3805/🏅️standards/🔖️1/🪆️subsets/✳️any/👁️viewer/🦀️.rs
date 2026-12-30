@@ -34,7 +34,9 @@ semio_s_plugin_norm_app_surface::norm_viewer_commands!(semio_s_artifact_norm_vdi
 
 semio_s_plugin_norm_app_surface::norm_owned_view_tool_job_factory!(Vdi3805ViewBoundedCommandJobFactory, Vdi3805Viewer);
 
-semio_s_plugin_norm_app_surface::norm_viewer_surface!(Vdi3805Viewer, Vdi3805ViewCommand, owner = "norm", variant = "vdi3805", report = |d: &Vdi3805Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest| semio_s_plugin_norm_app_surface::PaintedReport::settled(semio_s_artifact_norm_vdi3805_inferences::live::report(d, request)), scene = |d: &Vdi3805Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, _| semio_s_artifact_norm_vdi3805_scene::live_scene_of(d, r), diagrams = |d: &Vdi3805Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, focus: Option<&str>| semio_s_plugin_norm_structural_scene::projection::memo_diagrams("vdi3805", d, r, focus.unwrap_or("\u{0}"), || semio_s_artifact_norm_vdi3805_scene::diagrams(d, r, focus)).to_vec());
+semio_s_plugin_norm_app_surface::norm_viewer_surface!(Vdi3805Viewer, Vdi3805ViewCommand, owner = "norm", variant = "vdi3805", report = |d: &Vdi3805Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest| semio_s_plugin_norm_app_surface::PaintedReport::settled(semio_s_artifact_norm_vdi3805_inferences::live::report(d, request)), scene = |d: &Vdi3805Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, _| semio_s_artifact_norm_vdi3805_scene::live_scene_of(d, r), diagrams = |d: &Vdi3805Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, focus: Option<&str>| semio_s_plugin_norm_structural_scene::projection::memo_diagrams("vdi3805", d, r, focus.unwrap_or("\u{0}"), || semio_s_artifact_norm_vdi3805_scene::diagrams(d, r, focus)).to_vec(), signature = signature_window);
+#[cfg(test)]
+semio_s_plugin_norm_app_surface::norm_viewer_selection_law!(Vdi3805Viewer, cases = crate::handcrafted::selection_cases::cases);
 //#endregion 🔖️Command
 
 //#region 🔖️Viewer
@@ -77,7 +79,7 @@ impl ArtifactViewer for Vdi3805Viewer {
     semio_plugin::bounded_first_step_tool_proofs! {
         owner: semio_plugin::ViewerApp<Vdi3805Viewer>,
         owner_file: "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs",
-        controller: "s.norm.vdi3805@1/*#viewer",
+        controller: "s.norm-product-data.vdi3805@1/*#viewer",
         artifact_schema: "semio.norm.vdi3805/v1",
         factory: "Vdi3805ViewBoundedCommandJobFactory",
         factory_type: Vdi3805ViewBoundedCommandJobFactory,
@@ -86,7 +88,7 @@ impl ArtifactViewer for Vdi3805Viewer {
     }
 
     fn interaction_topology(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<semio_plugin::InteractionTopology, semio_framework_value::ValueError> {
-        Ok(semio_s_plugin_norm_app_surface::viewer_interaction_topology::<Self>(doc.snapshot))
+        Ok(crate::handcrafted::projection::with_rows(semio_s_plugin_norm_app_surface::viewer_interaction_topology::<Self>(doc.snapshot), <Self as semio_s_plugin_norm_app_surface::NormViewerSurface>::INTERACTION_DOMAIN, doc.snapshot))
     }
 
     fn command_id(command: &Self::Command) -> &'static str {
@@ -132,26 +134,23 @@ impl ArtifactViewer for Vdi3805Viewer {
         interaction: &InteractionView<'_>,
         _cx: &mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
-        match Surface::View.role_of(body_key) {
-            Some(role) => {
-                let request = semio_s_plugin_norm_compliance::LiveRequest::painting(view_state.window_id.as_deref());
-                let report = semio_s_plugin_norm_app_surface::PaintedReport::settled(semio_s_artifact_norm_vdi3805_inferences::live::report(doc.snapshot, &request));
-                let picked = interaction.selection(&semio_s_plugin_norm_app_surface::interaction_domain_id(crate::handcrafted::VARIANT)).ids.clone();
-                crate::handcrafted::render(role, &HandcraftedContext { surface: Surface::View, document: doc.snapshot, report: &report, picked: &picked, locale: view_state.locale, windows: &semio_plugin::TreeWindows::for_body(view_state, body_key) }).map(|built| Some(semio_plugin::built_to_component_tree(built))).map_err(Into::into)
-            }
-            None => semio_s_plugin_norm_app_surface::render_norm_viewer::<Self>(body_key, doc, cfg, view_state, transient, interaction),
-        }
+        semio_s_plugin_norm_app_surface::render_norm_viewer::<Self>(body_key, doc, cfg, view_state, transient, interaction)
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         let request = semio_s_plugin_norm_compliance::LiveRequest::painting(view_state.window_id.as_deref());
         match body_key {
             viewport::BODY_VIEWPORT => viewport::render(doc.snapshot, &request, view_state.locale).map(semio_plugin::built_to_component_tree),
-            key if StandardWindows::viewer("vdi3805").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::PaintedReport::settled(semio_s_artifact_norm_vdi3805_inferences::live::report(doc.snapshot, &request)), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale).map(semio_plugin::built_to_component_tree),
-            key if Surface::View.role_of(key).is_some() => crate::handcrafted::render(Surface::View.role_of(key).unwrap_or_default(), &HandcraftedContext { surface: Surface::View, document: doc.snapshot, report: &semio_s_plugin_norm_app_surface::PaintedReport::settled(semio_s_artifact_norm_vdi3805_inferences::live::report(doc.snapshot, &request)), picked: &[], locale: view_state.locale, windows: &semio_plugin::TreeWindows::for_body(view_state, key) }).map(semio_plugin::built_to_component_tree),
-            _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
+            key if StandardWindows::viewer("vdi3805").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::PaintedReport::settled(semio_s_artifact_norm_vdi3805_inferences::live::report(doc.snapshot, &request)), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, None).map(semio_plugin::built_to_component_tree),
+            _ => semio_s_plugin_norm_app_surface::render_unselected_signature::<Self>(body_key, doc.snapshot, view_state).unwrap_or_else(|| semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}")))),
         }
     }
+}
+
+/// 🖐️ A signature window of the viewer for the picked product; `None` for any other body.
+fn signature_window(body_key: &str, document: &Vdi3805Snapshot, frame: &semio_s_plugin_norm_app_surface::NormViewerFrame, view_state: &semio_plugin::ViewModel) -> Option<semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode>> {
+    let role = Surface::View.role_of(body_key)?;
+    Some(crate::handcrafted::render(role, &HandcraftedContext { surface: Surface::View, document, report: &frame.report, picked: &frame.picked, locale: view_state.locale, windows: &semio_plugin::TreeWindows::for_body(view_state, body_key) }))
 }
 //#endregion 🔖️Viewer
 

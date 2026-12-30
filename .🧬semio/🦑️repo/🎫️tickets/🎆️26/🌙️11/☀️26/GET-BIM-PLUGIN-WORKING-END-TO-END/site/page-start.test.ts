@@ -31,3 +31,24 @@ for (const row of cases) test(row.name, async () => {
     expect(notice.children.map((child: any) => child.tag)).not.toContain("button");
   }
 });
+
+/** 🗃️ A web storage whose keys are its own properties, as in a browser. */
+const storage = (rows: Record<string, string>) => Object.defineProperties({ ...rows } as any, Object.fromEntries(Object.entries({
+  getItem(this: any, key: string) { return Object.hasOwn(this, key) ? this[key] : null; }, setItem(this: any, key: string, value: string) { this[key] = String(value); }, removeItem(this: any, key: string) { delete this[key]; },
+}).map(([name, value]) => [name, { value, enumerable: false }])));
+
+test("a visit without a store sets the remembered documents aside, and the next one with a store has them back", async () => {
+  const config = JSON.stringify({ version: 1, preferences: { "os.config.theme": "dark", "os.config.local-folders": "bindings" } });
+  const localStorage = storage({ "semio.os.config": config, "semio.lastDocument.bim": "kept", other: "1" }), sessionStorage = storage({ "semio.site.reloaded": "1", "semio.lastDocument.bim": "kept" });
+  const visit = (controlled: boolean) => run({ navigator: { languages: ["en"], serviceWorker: controlled ? { controller: {}, ready: Promise.resolve(), addEventListener() {}, register: async () => ({}) } : undefined }, document: { body: node("body"), createElement: node }, location: { reload() {} }, console: { error() {} },
+    setTimeout: (resolve: () => void) => queueMicrotask(resolve), fetch: async () => ({ status: 204 }), localStorage, sessionStorage }, async () => {});
+  await visit(false);
+  expect(["semio.lastDocument.bim" in localStorage, "semio.lastDocument.bim" in sessionStorage, localStorage.other]).toEqual([false, false, "1"]);
+  expect(JSON.parse(localStorage["semio.os.config"]).preferences).toEqual({ "os.config.theme": "dark" });
+  localStorage["semio.lastDocument.bim"] = "volatile";
+  await visit(false);
+  await visit(true);
+  expect(localStorage["semio.lastDocument.bim"]).toBe("kept");
+  expect(JSON.parse(localStorage["semio.os.config"])).toEqual(JSON.parse(config));
+  expect("semio.site.remembered" in localStorage).toBe(false);
+});

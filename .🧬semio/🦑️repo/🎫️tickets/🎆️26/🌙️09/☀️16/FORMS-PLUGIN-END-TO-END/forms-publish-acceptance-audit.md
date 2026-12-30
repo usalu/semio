@@ -1,0 +1,7 @@
+# Forms release acceptance audit
+
+The publisher stages a preview, runs Forms journeys against it, and passes the preview receipt to the final publisher. The inherited journey path could previously send those journeys to another origin; inherited published-route mappings could also remap requests. The publication child now forces the journey path to the preview root and clears those mappings. The general journey runner still accepts its own explicit origin and route settings.
+
+Language-neutral route vectors cover absolute, protocol-relative and relative inherited overrides. JSDOM independently resolves the resulting links. The new test failed on the missing boundary before implementation in run 20261226T214754624Z-68607-wuk2q0. The complete focused acceptance suite passed six tests and 52 assertions in run 20261226T214825766Z-2444-uz5aqj. No Chromium journey was launched in this change, and the change does not add a general browser navigation firewall.
+
+The helper chooses the stable Forms distribution path and verifies required inputs before packing; its preview receipt establishes the bytes tested and staged, not the current source identity of that build. The separate distribution witness compiler records and checks input and output hashes, but is a different owner from the selected Forms BuildScript. Binding the actual release to current source remains a release orchestration verification task.

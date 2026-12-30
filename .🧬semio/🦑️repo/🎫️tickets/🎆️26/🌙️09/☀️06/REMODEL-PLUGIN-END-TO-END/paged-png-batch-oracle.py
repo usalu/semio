@@ -1,0 +1,6 @@
+import json,pathlib,struct,zlib
+root=pathlib.Path.cwd();base=root/'🧰️framework/🔨️modules/🔲️pixels/📷️png/✍️encode/🎟️work';law=json.loads((base/'🧪️tests/🧫️owned-paged.json').read_text())['batch'];path=root/'.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️06/REMODEL-PLUGIN-END-TO-END/🗑️generated/28/paged-png-batch-hunk/actual.png';data=path.read_bytes();assert data[:8]==b'\x89PNG\r\n\x1a\n';pos=8;chunks=[]
+while pos<len(data):
+ n=struct.unpack_from('>I',data,pos)[0];kind=data[pos+4:pos+8];payload=data[pos+8:pos+8+n];crc=struct.unpack_from('>I',data,pos+8+n)[0];assert zlib.crc32(kind+payload)&0xffffffff==crc;chunks.append((kind,payload));pos+=n+12
+assert pos==len(data) and [k for k,_ in chunks]==[b'IHDR',b'IDAT',b'IEND'];w,h,depth,color,_,_,_=struct.unpack('>IIBBBBB',chunks[0][1]);assert (w,h,depth,color)==(law['width'],law['height'],8,6)
+raw=zlib.decompress(chunks[1][1]);stride=w*4+1;assert len(raw)==h*stride;pixels=b''.join(raw[y*stride+1:(y+1)*stride] for y in range(h));assert all(raw[y*stride]==0 for y in range(h));expected=bytes((i*law['patternMultiplier'])%256 for i in range(w*h*4));assert pixels==expected;assert len(data)==law['encodedBytes'];print('actual extracted PNG framing, big-endian lengths, CRC, zlib and every RGBA byte match independent stdlib')

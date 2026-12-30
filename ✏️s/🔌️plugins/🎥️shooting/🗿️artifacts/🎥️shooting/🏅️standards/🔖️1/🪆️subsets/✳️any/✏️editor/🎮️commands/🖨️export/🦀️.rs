@@ -82,25 +82,25 @@ fn render_request(json: &str, delivery: Delivery) -> DslValue {
 fn export(all: bool, delivery: Delivery, doc: &ArtifactView<'_, ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
     let snapshot = doc.snapshot;
     let config = cfg.snapshot;
-    if let Some(asset) = crate::active_asset(doc.snapshot) {
-        let shots: Vec<&ShootingShot> = if all { snapshot.shots.iter().collect() } else { crate::active_shot(doc.snapshot).into_iter().collect() };
-        let extension = |shot: &ShootingShot| match delivery {
-            Delivery::Sheets => "pdf",
-            Delivery::Drawings => "dxf",
-            _ if shot.format == "png" => "png",
-            _ => "svg",
-        };
-        let names = export_file_names(&shots.iter().map(|shot| (shot.label.as_str(), shot.id.as_str(), extension(shot))).collect::<Vec<_>>());
-        let items: Vec<IconRenderExportItem> = shots
-            .iter()
-            .zip(names)
-            .map(|(shot, filename)| IconRenderExportItem { filename, request: render_request(&shooting_icon_render_request_json(doc.snapshot, shot, asset, &config.camera, config.center_model), delivery) })
-            .collect();
-        if !items.is_empty() {
-            return Ok(Emit::effect(Effect::IconRenderExport { items }));
-        }
+    let shots: Vec<&ShootingShot> = if all { snapshot.shots.iter().collect() } else { crate::active_shot(snapshot).into_iter().collect() };
+    let extension = |shot: &ShootingShot| match delivery {
+        Delivery::Sheets => "pdf",
+        Delivery::Drawings => "dxf",
+        _ if shot.format == "png" => "png",
+        _ => "svg",
+    };
+    let requests: Vec<_> = shots.into_iter().filter_map(|shot| {
+        let request = shooting_icon_render_request_json(snapshot, shot, &config.camera, config.center_model)?;
+        Some((shot, request))
+    }).collect();
+    let names = export_file_names(&requests.iter().map(|(shot, _)| (shot.label.as_str(), shot.id.as_str(), extension(shot))).collect::<Vec<_>>());
+    let items = requests.into_iter().zip(names).map(|((_, request), filename)| IconRenderExportItem {
+        filename, request: render_request(&request, delivery),
+    }).collect::<Vec<_>>();
+    if items.is_empty() {
+        return Err(Fault::new(FaultOrigin::App, FaultCode::new("shooting.export.nothing-to-export"), "Choose a shot with a model or an explicit source selection before exporting."));
     }
-    Err(Fault::new(FaultOrigin::App, FaultCode::new("shooting.export.nothing-to-export"), if all { "Choose an asset with at least one shot before exporting." } else { "Choose an asset and a shot before exporting." }))
+    Ok(Emit::effect(Effect::IconRenderExport { items }))
 }
 //#endregion 🔖️Export
 

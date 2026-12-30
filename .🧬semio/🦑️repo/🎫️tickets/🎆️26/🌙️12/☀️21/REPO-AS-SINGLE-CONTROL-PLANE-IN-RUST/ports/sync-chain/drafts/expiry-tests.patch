@@ -1,0 +1,677 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🎲️model.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🎲️model.py
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🎲️model.py
+@@ -0,0 +1,615 @@
++"""🎲️ Model test of the expiry of delete rows: machines play the same random schedule with and without `forget`; all must reach the same live tree and no deleted path may return. Every condition removed once must be found, or the test proves nothing."""
++import copy
++import importlib.util
++import json
++import pathlib
++import itertools
++import random
++import sys
++import time
++
++_spec = importlib.util.spec_from_file_location("oracle", pathlib.Path(__file__).parent / "🐍️.py")
++oracle = importlib.util.module_from_spec(_spec)
++_spec.loader.exec_module(oracle)
++
++PATHS = ("p0", "p1", "p2", "p3")
++MACHINES = ("a", "b", "c")
++FRESH, INTERVAL, STEPS = 150, 5, 160
++DEFAULT_SEEDS, LONG_SEEDS, SEARCH = 1000, 20000, 6000
++KNOWN = {"lag-ignored": 12261, "silent-ignored": 361, "fold-early": 207, "restart-folds-pending": 2700, "readers-ignored": "unapplied-delete", "no-late-net": 134, "jump-keeps-rows": 95, "held-round-ignored": 1, "jump-keeps-holds": 420, "jump-discards-changed": 95, "retired-new-path": 34, "join-publishes": 134, "held-put-unknown": 18238, "held-put-any-age": 10896}
++FIXED = {
++    10896: (
++        ('write', 0, 'p0', 50, 0, 1),
++        ('round', 1, 'p0', 50, 0, 1),
++        ('backup', 3, 'p3', 50, 0, 1),
++        ('delete', 0, 'p0', 50, 0, 1),
++        ('round', 5, 'p0', 50, 0, 1),
++        ('issue', 0, 'p0', 50, 0, 1),
++        ('write', 1, 'p0', 50, 0, 1),
++        ('hold', 5, 'p3', 50, 0, 1),
++        ('stray', 5, 'p2', 50, 0, 1),
++        ('round', 1, 'p2', 50, 0, 1),
++        ('delete', 5, 'p0', 50, 0, 1),
++    ),
++    "unapplied-delete": (
++        ('write', 0, 'p1', 50, 0, 1),
++        ('publish', 0, 'p1', 50, 0, 1),
++        ('round', 0, 'p1', 50, 0, 1),
++        ('round', 0, 'p1', 50, 0, 1),
++        ('delete', 0, 'p1', 50, 0, 1),
++        ('publish', 0, 'p1', 50, 0, 1),
++        ('sync', 0, 'p1', 50, 0, 1),
++        ('sync', 1, 'p1', 50, 0, 1),
++        ('sync', 2, 'p1', 50, 0, 1),
++        ('attest', 0, 'p1', 50, 0, 1),
++        ('attest', 1, 'p1', 50, 0, 1),
++        ('attest', 2, 'p1', 50, 0, 1),
++        ('issue', 0, 'p1', 50, 0, 1),
++        ('sync', 1, 'p1', 50, 0, 1),
++        ('publish', 1, 'p1', 50, 0, 1),
++    ),
++    18238: (
++        ('write', 5, 'p1', 50, 0, 1),
++        ('write', 2, 'p3', 50, 0, 1),
++        ('hold', 0, 'p2', 50, 0, 1),
++        ('publish', 2, 'p1', 50, 0, 1),
++        ('delete', 2, 'p3', 50, 0, 1),
++        ('round', 2, 'p3', 50, 0, 1),
++        ('write', 2, 'p3', 50, 0, 1),
++        ('round', 4, 'p0', 50, 0, 1),
++        ('retire', 3, 'p1', 50, 0, 1),
++        ('round', 0, 'p2', 50, 0, 1),
++        ('issue', 1, 'p3', 50, 0, 1),
++        ('backup', 4, 'p1', 50, 0, 1),
++        ('stray', 5, 'p1', 50, 0, 1),
++        ('lift', 0, 'p1', 50, 0, 1),
++        ('join', 0, 'p2', 50, 0, 1),
++        ('delete', 4, 'p1', 50, 0, 1),
++    ),
++}
++MUTATIONS = {
++    "lag-ignored": "`through` is the oldest attested clock, whatever each member read",
++    "silent-ignored": "a member without a fresh attestation does not hold forgetting back",
++    "fold-early": "a `forget` folds before the own cursors reached its cursors",
++    "restart-folds-pending": "after a crash a pending `forget` folds without its cursors",
++    "readers-ignored": "a delete row goes although the file, the queue or the register still reads it",
++    "no-late-net": "an event at or before the mark without a row is admitted",
++    "jump-keeps-rows": "a jump keeps the rows the snapshot lacks",
++    "held-round-ignored": "a delete row goes although a held put of its path waits",
++    "jump-keeps-holds": "a jump keeps the holds of paths the snapshot lacks",
++    "jump-discards-changed": "a jump removes a changed file without publishing it or keeping a copy",
++    "retired-new-path": "a retired sender's put without a row is admitted as a new path",
++    "join-publishes": "a joining machine publishes every file the head does not know",
++    "held-put-unknown": "a path whose only trace is a waiting held put counts as unknown to the late rule",
++    "held-put-any-age": "any waiting held put, also a newer one, makes the path known to the late rule",
++}
++WEIGHTS = (("write", 14), ("delete", 10), ("publish", 14), ("round", 12), ("sync", 14), ("peek", 6), ("apply", 8), ("attest", 6), ("issue", 14), ("snapshot", 4), ("reclaim", 4), ("away", 2), ("back", 4), ("retire", 1), ("lift", 2), ("crash", 3), ("hold", 3), ("release", 2), ("backup", 2), ("join", 1), ("stray", 1), ("cut", 3))
++
++
++def hlc_of(ms, counter, origin):
++    return f"{ms:013d}-{counter:06d}-{origin}"
++
++
++def position(index):
++    return {"segment": 0, "bytes": index}
++
++
++class Machine:
++    """🖥️ One replica: its state, its disk and what it attested."""
++
++    def __init__(self, name):
++        self.name = name
++        self.clock = (0, 0)
++        self.cursors, self.head, self.register, self.disk = {}, {}, {}, {}
++        self.forgotten, self.pending = "", []
++        self.attestation, self.online = None, True
++        self.held, self.lost = {}, set()
++        self.kept, self.holding, self.saved = [], 0, None
++
++
++class World:
++    """🌍️ The store (journals, retirements, the newest snapshot) and the machines."""
++
++    def __init__(self, forgetting, mutation):
++        self.forgetting, self.mutation = forgetting, mutation
++        self.now = 1000
++        self.machines = {name: Machine(name) for name in MACHINES}
++        self.journals = {name: [] for name in MACHINES}
++        self.base = {name: 0 for name in MACHINES}
++        self.retired = {}
++        self.snapshot = None
++        self.serial = 0
++        self.forgot = 0
++        self.written, self.removed = set(), set()
++        self.backups = []
++        self.seen = {"jumpedBehindMark": 0, "lifted": 0, "joinedWithOldFiles": 0, "crashedWithPending": 0, "heldReleased": 0}
++
++    def tick(self, machine):
++        ms = max(self.now, machine.clock[0])
++        machine.clock = (ms, 0 if ms > machine.clock[0] else machine.clock[1] + 1)
++        return hlc_of(*machine.clock, machine.name)
++
++    def merge(self, machine, hlc):
++        if hlc:
++            ms, counter, _ = hlc.split("-")
++            machine.clock = max(machine.clock, (int(ms), int(counter)))
++
++    def retired_since(self, origin, hlc):
++        for since, until in self.retired.get(origin, ()):
++            if hlc > since and (until is None or hlc < until):
++                return since
++        return None
++
++    def is_retired(self, origin):
++        return any(until is None for _, until in self.retired.get(origin, ()))
++
++    def append(self, machine, event):
++        journal = self.journals[machine.name]
++        assert oracle.append_admitted(journal[-1]["hlc"] if journal else "", event["hlc"]), "an origin appended behind its own head"
++        caught_up = machine.cursors.get(machine.name, 0) == len(journal)
++        journal.append(event)
++        if event["operation"] == "forget":
++            self.seen["forgets"] = self.seen.get("forgets", 0) + 1
++        if caught_up:
++            machine.cursors[machine.name] = len(journal)
++
++    def admits(self, origin, event, has_row, forgotten, read_before=False):
++        since = self.retired_since(origin, event["hlc"])
++        if self.mutation == "retired-new-path" and since is not None and not has_row:
++            since = None
++        mark = "" if self.mutation == "no-late-net" else forgotten
++        return oracle.late_verdict(event["operation"], event["hlc"], has_row, read_before, since, mark) == "ordinary"
++
++    def write(self, name, path):
++        machine = self.machines[name]
++        self.serial += 1
++        if path in machine.disk:
++            self.removed.add(machine.disk[path][0])
++        self.written.add(self.serial)
++        machine.disk[path] = (self.serial, self.now)
++        machine.held.pop(path, None)
++
++    def delete(self, name, path):
++        file = self.machines[name].disk.pop(path, None)
++        if file:
++            self.removed.add(file[0])
++
++    def publish(self, name):
++        machine = self.machines[name]
++        if not machine.online:
++            return
++        retired = self.is_retired(name)
++        for path in sorted(set(machine.disk) | set(machine.register)):
++            head, row, file = machine.head.get(path), machine.register.get(path), machine.disk.get(path)
++            if head != row or (path in machine.held and file and machine.held[path] == file[0]):
++                continue
++            live = row is not None and row["operation"] == "put"
++            if file and not (live and row["content"] == file[0]):
++                event = {"operation": "put", "path": path, "content": file[0], "base": row["content"] if live else None}
++            elif live and not file and not retired:
++                event = {"operation": "delete", "path": path, "content": None, "base": row["content"]}
++            else:
++                continue
++            if retired and (row is not None or self.mutation != "retired-new-path"):
++                continue
++            event["hlc"] = self.tick(machine)
++            self.append(machine, event)
++            if not retired:
++                machine.head[path] = machine.register[path] = {"operation": event["operation"], "hlc": event["hlc"], "content": event["content"]}
++
++    def jump(self, machine):
++        snapshot = self.snapshot
++        if machine.head and snapshot["forgotten"] > machine.forgotten:
++            self.seen["jumpedBehindMark"] += 1
++        for path in sorted(set(machine.head) | set(machine.register)):
++            if path in snapshot["rows"]:
++                continue
++            row, seen = machine.register.get(path), machine.head.get(path)
++            if self.mutation == "jump-keeps-rows":
++                continue
++            if row is not None:
++                file = machine.disk.get(path)
++                state = "absent" if not file else "same" if file[0] == row["content"] else "changed"
++                verdict = oracle.jump_verdict(row["operation"], row["hlc"], False, True, snapshot["forgotten"], state)
++                if verdict == "keep":
++                    continue
++                if verdict == "lost":
++                    machine.lost.add(machine.disk.pop(path)[0])
++                if verdict == "publish" and self.mutation == "jump-discards-changed":
++                    del machine.disk[path]
++                del machine.register[path]
++            if seen is not None and seen["hlc"] <= snapshot["forgotten"]:
++                del machine.head[path]
++        if self.mutation != "jump-keeps-holds":
++            machine.kept = [(origin, event) for origin, event in machine.kept if event["path"] in snapshot["rows"] or event["hlc"] > snapshot["forgotten"]]
++        for path, row in snapshot["rows"].items():
++            if path not in machine.head or row["hlc"] > machine.head[path]["hlc"]:
++                machine.head[path] = dict(row)
++        for origin, index in snapshot["cursors"].items():
++            machine.cursors[origin] = max(machine.cursors.get(origin, 0), index)
++        machine.forgotten = max(machine.forgotten, snapshot["forgotten"])
++        self.merge(machine, snapshot["hlc"])
++        self.merge(machine, snapshot["forgotten"])
++
++    def sync(self, name, limit, order=0, only=None):
++        machine = self.machines[name]
++        if not machine.online:
++            return
++        if any(machine.cursors.get(origin, 0) < self.base[origin] for origin in self.journals):
++            self.jump(machine)
++        origins = sorted(self.journals)
++        random.Random(order).shuffle(origins)
++        if only is not None:
++            issued = [origin for origin in origins if any(event["operation"] == "forget" for event in self.journals[origin][machine.cursors.get(origin, 0):])]
++            origins = (issued or origins)[:only]
++        for origin in origins:
++            start = machine.cursors.get(origin, 0)
++            batch = self.journals[origin][start:start + limit]
++            for event in batch:
++                self.merge(machine, event["hlc"])
++                if event["operation"] == "forget":
++                    machine.pending.append({"through": event["through"], "cursors": event["cursors"]})
++                    continue
++                path = event["path"]
++                held = bool(machine.holding) and origin != machine.name and event["operation"] == "put"
++                machine.holding -= held
++                waiting = self.mutation != "held-put-unknown" and any(other["path"] == path and (other["hlc"] < event["hlc"] or self.mutation == "held-put-any-age") for _, other in machine.kept)
++                if not self.admits(origin, event, path in machine.head or path in machine.register or waiting, machine.forgotten):
++                    continue
++                if held:
++                    machine.kept.append((origin, event))
++                    continue
++                if path not in machine.head or event["hlc"] > machine.head[path]["hlc"]:
++                    machine.head[path] = {"operation": event["operation"], "hlc": event["hlc"], "content": event["content"]}
++            if batch:
++                machine.cursors[origin] = start + len(batch)
++            self.fold(machine)
++
++    def hold(self, name):
++        self.machines[name].holding = 1
++
++    def release(self, name):
++        machine = self.machines[name]
++        kept, machine.kept = machine.kept, []
++        for origin, event in kept:
++            path = event["path"]
++            self.seen["heldReleased"] += 1
++            if self.admits(origin, event, path in machine.head or path in machine.register, machine.forgotten, True) and (path not in machine.head or event["hlc"] > machine.head[path]["hlc"]):
++                machine.head[path] = {"operation": event["operation"], "hlc": event["hlc"], "content": event["content"]}
++
++    def fold(self, machine):
++        """🪦️ The run without forgetting reads the same `forget` events and folds none, so both runs read and issue alike."""
++        if not self.forgetting:
++            machine.pending = []
++            return
++        own = {origin: position(index) for origin, index in machine.cursors.items()}
++        if self.mutation == "fold-early":
++            for forget in machine.pending:
++                machine.forgotten = max(machine.forgotten, forget["through"])
++            machine.pending = []
++        else:
++            machine.forgotten, machine.pending = oracle.fold_forgets(machine.forgotten, machine.pending, own, set(self.journals))
++        self.merge(machine, machine.forgotten)
++        before = self.live(machine)
++        for path in sorted(set(machine.head) | set(machine.register)):
++            head, row = machine.head.get(path), machine.register.get(path)
++            seen = head or row
++            readers = self.mutation != "readers-ignored"
++            facts = {"operation": seen["operation"], "hlc": seen["hlc"], "present": readers and path in machine.disk, "queued": readers and head != row and row is not None, "inOpenSet": False, "inHeldRound": False, "pendingEntry": False, "registerLive": readers and row is not None and row["operation"] == "put"}
++            facts["inHeldRound"] = self.mutation != "held-round-ignored" and any(event["path"] == path for _, event in machine.kept)
++            if oracle.row_goes(facts, machine.forgotten):
++                machine.head.pop(path, None)
++                machine.register.pop(path, None)
++                self.forgot += 1
++        assert self.mutation or self.live(machine) == before, "forgetting changed the live paths"
++
++    def live(self, machine):
++        return {path: row["content"] for path, row in machine.head.items() if row["operation"] == "put"}
++
++    def apply(self, name):
++        machine = self.machines[name]
++        for path in sorted(set(machine.head) | set(machine.register)):
++            head, row, file = machine.head.get(path), machine.register.get(path), machine.disk.get(path)
++            if head is None or head == row:
++                continue
++            recorded = row["content"] if row and row["operation"] == "put" else None
++            if file and machine.held.get(path) == file[0]:
++                machine.lost.add(machine.disk.pop(path)[0])
++                del machine.held[path]
++                file, recorded = None, None
++            if (file[0] if file else None) == recorded:
++                if head["operation"] == "put":
++                    machine.disk[path] = (head["content"], int(head["hlc"].split("-")[0]))
++                else:
++                    machine.disk.pop(path, None)
++            machine.register[path] = dict(head)
++
++    def attest(self, name):
++        machine = self.machines[name]
++        if machine.online:
++            machine.attestation = {"wallMs": self.now, "hlc": hlc_of(*machine.clock, name), "cursors": {origin: position(index) for origin, index in machine.cursors.items()}, "forgets": True}
++
++    def issue(self, name):
++        machine = self.machines[name]
++        if not machine.online or self.is_retired(name):
++            return
++        origins = [{"id": origin, "retired": self.is_retired(origin), "end": position(len(journal)) if journal else None, "attestation": self.machines[origin].attestation if origin in self.machines else None} for origin, journal in sorted(self.journals.items())]
++        if self.mutation == "silent-ignored":
++            origins = [o for o in origins if o["retired"] or (o["attestation"] and self.now - o["attestation"]["wallMs"] <= FRESH)]
++        _, read, _ = oracle.forgettable(self.now, FRESH, origins, {})
++        last = {origin: self.journals[origin][index - 1]["hlc"] if index > self.base[origin] else None for origin, (_, index) in read.items()}
++        through, read, _ = oracle.forgettable(self.now, FRESH, origins, last)
++        cursors = {origin: position(index) for origin, (_, index) in read.items()}
++        if self.mutation == "lag-ignored":
++            clocks = [o["attestation"]["hlc"] for o in origins if not o["retired"] and o["attestation"]]
++            through = min(clocks) if clocks else None
++            cursors = {origin: position(index) for origin, index in machine.cursors.items()}
++        seen = [event["through"] for journal in self.journals.values() for event in journal if event["operation"] == "forget"]
++        newest = max((int(event["hlc"].split("-")[0]) for journal in self.journals.values() for event in journal if event["operation"] == "forget"), default=None)
++        droppable = sum(1 for journal in self.journals.values() for event in journal if through and event["operation"] == "delete" and event["hlc"] <= through)
++        if oracle.may_issue(through, max([machine.forgotten, *seen]), newest, self.now, droppable, INTERVAL, 1) == "issue":
++            self.append(machine, {"operation": "forget", "hlc": self.tick(machine), "through": through, "cursors": cursors})
++
++    def write_snapshot(self):
++        previous = self.snapshot or {"rows": {}, "cursors": {}, "forgotten": "", "hlc": ""}
++        rows, forgotten, newest, pending = copy.deepcopy(previous["rows"]), previous["forgotten"], previous["hlc"], []
++        cursors = dict(previous["cursors"])
++        for origin, journal in sorted(self.journals.items()):
++            for event in journal[cursors.get(origin, 0):]:
++                newest = max(newest, event["hlc"])
++                if event["operation"] == "forget":
++                    pending.append(event)
++                elif self.admits(origin, event, event["path"] in rows, previous["forgotten"]) and (event["path"] not in rows or event["hlc"] > rows[event["path"]]["hlc"]):
++                    rows[event["path"]] = {"operation": event["operation"], "hlc": event["hlc"], "content": event["content"]}
++            cursors[origin] = len(journal)
++        forgotten = max([forgotten, *(event["through"] for event in pending)]) if self.forgetting else ""
++        rows = {path: row for path, row in rows.items() if not (row["operation"] == "delete" and row["hlc"] <= forgotten)}
++        self.snapshot = {"rows": rows, "cursors": cursors, "forgotten": forgotten, "hlc": newest}
++
++    def reclaim(self, share):
++        if self.snapshot:
++            for origin, index in self.snapshot["cursors"].items():
++                self.base[origin] = max(self.base[origin], int(index * share))
++
++    def save(self, name):
++        machine = self.machines[name]
++        machine.saved = json.dumps({"cursors": machine.cursors, "head": machine.head, "register": machine.register, "forgotten": machine.forgotten, "pending": machine.pending, "kept": machine.kept})
++
++    def crash(self, name):
++        """💥️ Memory is lost: the state is the last saved one, the disk and the store stay."""
++        machine = self.machines[name]
++        if not machine.online or machine.saved is None:
++            return
++        for key, value in json.loads(machine.saved).items():
++            setattr(machine, key, value)
++        if machine.pending:
++            self.seen["crashedWithPending"] += 1
++        machine.clock = (0, 0)
++        journal = self.journals[name]
++        if journal:
++            self.merge(machine, journal[-1]["hlc"])
++        self.merge(machine, machine.forgotten)
++        if self.mutation == "restart-folds-pending" and self.forgetting:
++            for forget in machine.pending:
++                machine.forgotten = max(machine.forgotten, forget["through"])
++            machine.pending = []
++
++    def stray(self, source):
++        """🕳️ A new origin whose clock is far behind publishes an old file before it has read anything."""
++        if not self.backups or "s" in self.journals:
++            return
++        old = self.backups[0]
++        if not old:
++            return
++        path = min(old)
++        content, written = old[path]
++        self.journals["s"], self.base["s"] = [{"operation": "put", "path": path, "content": content, "base": None, "hlc": hlc_of(written, 0, "s")}], 0
++        self.retired["s"] = [[hlc_of(self.now, 0, "s"), None]]
++        self.seen["strayWrites"] = self.seen.get("strayWrites", 0) + 1
++
++    def retire(self, name):
++        working = [each for each in self.machines if not self.is_retired(each)]
++        if not self.is_retired(name) and len(working) > 1:
++            self.retired.setdefault(name, []).append([hlc_of(self.now, 0, name), None])
++
++    def lift(self, name):
++        if not self.is_retired(name) or not self.machines[name].online:
++            return
++        self.retired[name][-1][1] = hlc_of(self.now, 0, name)
++        self.seen["lifted"] += 1
++        self.sync(name, 10_000)
++        machine = self.machines[name]
++        for path in sorted(set(machine.disk) | set(machine.head)):
++            head, file = machine.head.get(path), machine.disk.get(path)
++            wanted = head["content"] if head and head["operation"] == "put" else None
++            if file and file[0] != wanted:
++                machine.lost.add(file[0])
++                del machine.disk[path]
++            if wanted is not None:
++                machine.disk[path] = (wanted, int(head["hlc"].split("-")[0]))
++            if head:
++                machine.register[path] = dict(head)
++        self.save(name)
++
++    def backup(self, source):
++        old = self.machines[source]
++        self.backups.append({path: file for path, file in old.disk.items() if path in old.register and old.register[path]["content"] == file[0]})
++
++    def join(self, source):
++        if len(self.machines) >= 5 or not self.backups:
++            return
++        name = "j" + str(len(self.machines))
++        machine = self.machines[name] = Machine(name)
++        machine.disk = dict(self.backups[0])
++        self.seen["joinedWithOldFiles"] += 1
++        self.journals[name], self.base[name] = [], 0
++        if any(self.base.values()):
++            self.jump(machine)
++        self.sync(name, 10_000)
++        for path, file in sorted(machine.disk.items()):
++            head = machine.head.get(path)
++            if head is None:
++                self.seen["joinedWithOldRowless"] = self.seen.get("joinedWithOldRowless", 0) + 1
++                if self.mutation != "join-publishes" and oracle.local_verdict(True, file[1], machine.forgotten) == "hold":
++                    machine.held[path] = file[0]
++            elif head["operation"] == "put":
++                machine.disk[path] = (head["content"], int(head["hlc"].split("-")[0]))
++            else:
++                del machine.disk[path]
++        machine.register = copy.deepcopy(machine.head)
++        self.apply(name)
++        self.save(name)
++        for path, head in machine.head.items():
++            if head["operation"] == "put":
++                machine.disk[path] = (head["content"], int(head["hlc"].split("-")[0]))
++
++    def quiesce(self):
++        for name, machine in sorted(self.machines.items()):
++            machine.online, machine.holding = True, 0
++        for name in sorted(self.machines):
++            self.now += 1
++            self.lift(name)
++        for _ in range(6):
++            for name in sorted(self.machines):
++                self.now += 1
++                self.release(name)
++                self.sync(name, 10_000)
++                self.apply(name)
++                self.publish(name)
++        for name in sorted(self.machines):
++            self.sync(name, 10_000)
++            self.apply(name)
++
++    def faults(self):
++        found = []
++        trees = {name: self.live(machine) for name, machine in self.machines.items()}
++        first = trees[min(trees)]
++        for name, machine in sorted(self.machines.items()):
++            disk = {path: file[0] for path, file in machine.disk.items() if machine.held.get(path) != file[0]}
++            if trees[name] != first:
++                found.append(f"{name} has another live tree")
++            if disk != trees[name]:
++                found.append(f"{name} disk differs from its live tree")
++        deleted = {(event["path"], event["base"]) for journal in self.journals.values() for event in journal if event["operation"] == "delete"}
++        for name, tree in sorted(trees.items()):
++            found += [f"{name} brought back {path}" for path, content in tree.items() if (path, content) in deleted]
++        kept = {file[0] for machine in self.machines.values() for file in machine.disk.values()}
++        kept |= {content for machine in self.machines.values() for content in machine.lost}
++        kept |= {event.get("content") for journal in self.journals.values() for event in journal}
++        found += [f"local content {content} is gone without a copy" for content in sorted(self.written - self.removed - kept)]
++        return found, first
++
++
++def schedule(seed, length):
++    """🎲️ The same actions for both runs: every random choice is made here."""
++    dice = random.Random(seed)
++    names, weights = zip(*WEIGHTS)
++    steps = []
++    for _ in range(length):
++        kind = dice.choices(names, weights)[0]
++        steps.append((kind, dice.randrange(6), dice.choice(PATHS), dice.choice((1, 2, 3, 50)), dice.randrange(1 << 30), dice.choice((1,) * 15 + (200,))))
++    return steps
++
++
++def step(world, kind, pick, path, limit, order):
++    names = sorted(world.machines)
++    name = names[pick % len(names)]
++    if kind in ("write", "delete"):
++        getattr(world, kind)(name, path)
++    elif kind == "sync":
++        world.sync(name, limit, order)
++    elif kind == "peek":
++        world.sync(name, 10_000, order, only=1)
++        if world.machines[name].online:
++            world.save(name)
++    elif kind == "cut":
++        if world.machines[name].online:
++            world.sync(name, 10_000, order, only=1)
++            world.save(name)
++            world.crash(name)
++    elif kind == "round":
++        for each in names:
++            world.sync(each, 10_000, order)
++            world.apply(each)
++            world.publish(each)
++            world.save(each)
++            world.attest(each)
++    elif kind in ("away", "back"):
++        world.machines[name].online = kind == "back"
++    elif kind == "snapshot":
++        world.write_snapshot()
++    elif kind == "reclaim":
++        world.reclaim((order % 100 + 1) / 100)
++    else:
++        getattr(world, kind)(name)
++    if kind in ("apply", "publish") and world.machines[name].online:
++        world.save(name)
++
++
++def run(steps, forgetting, mutation):
++    world = World(forgetting, mutation)
++    for kind, pick, path, limit, order, delay in steps:
++        world.now += delay
++        step(world, kind, pick, path, limit, order)
++    world.quiesce()
++    return world
++
++
++def judge(seed, mutation):
++    steps = schedule(seed, STEPS)
++    with_forget, without = run(steps, True, mutation), run(steps, False, mutation)
++    found, tree = with_forget.faults()
++    reference_faults, reference = without.faults()
++    if tree != reference:
++        found.append("the live tree differs from the run without forgetting")
++    return found, reference_faults, with_forget
++
++
++def fixed(seed, mutation=None):
++    """📌️ A schedule that once differed or that no random one reached, cut down to what shows it: the live tree of both runs and the winning event on every machine."""
++    with_forget, without = run(FIXED[seed], True, mutation), run(FIXED[seed], False, mutation)
++    found, tree = with_forget.faults()
++    reference_faults, reference = without.faults()
++    if tree != reference:
++        found.append("the live tree differs from the run without forgetting")
++    if len({json.dumps({path: row for path, row in machine.head.items() if row["operation"] == "put"}, sort_keys=True) for machine in with_forget.machines.values()}) > 1:
++        found.append("machines hold different winning puts")
++    return found + reference_faults
++
++
++def search(mutation):
++    """🔎️ The first schedule that shows the broken rule: the fixed case, the one found before, else a new search."""
++    if KNOWN[mutation] in FIXED and fixed(KNOWN[mutation], mutation):
++        return {"seed": KNOWN[mutation], "fault": fixed(KNOWN[mutation], mutation)[0]}
++    for seed in itertools.chain((KNOWN[mutation],), range(SEARCH)):
++        try:
++            found, reference, _ = judge(seed, mutation)
++        except AssertionError as error:
++            found, reference = [str(error)], []
++        added = [fault for fault in found if fault not in reference]
++        if added or (found and mutation == "retired-new-path"):
++            return {"seed": seed, "fault": (added or found)[0]}
++    return None
++
++
++def main():
++    long = "--long" in sys.argv
++    seeds = LONG_SEEDS if long else DEFAULT_SEEDS
++    started, wrong, forgot, seen, republished = time.monotonic(), [], 0, {}, []
++    for seed in range(seeds):
++        found, reference, world = judge(seed, None)
++        forgot += world.forgot
++        for key, value in world.seen.items():
++            seen[key] = seen.get(key, 0) + value
++        if reference and all(" brought back " in fault for fault in reference) and set(found) <= set(reference):
++            republished.append(seed)
++        elif found or reference:
++            wrong.append({"seed": seed, "forgetting": found[:3], "reference": reference[:3]})
++    caught = {name: search(name) for name in MUTATIONS}
++    wrong += [{"seed": seed, "fixed": fixed(seed)[:3]} for seed in FIXED if fixed(seed)]
++    print(json.dumps({"seeds": seeds, "rowsForgotten": forgot, "situations": seen, "wrong": wrong[:5], "wrongSeeds": len(wrong), "republishedAfterCrashWithAndWithoutForgetting": republished[:5], "mutations": caught, "seconds": round(time.monotonic() - started, 1)}))
++    sys.exit(1 if wrong or not all(caught.values()) or forgot == 0 else 0)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🟦️.ts
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🟦️.ts
+@@ -0,0 +1,52 @@
++/** 🧪️ The shared vectors of the expiry of delete rows against the schema, the TypeScript rule, the Python oracle and the model. */
++import {expect,test} from "bun:test";
++import Ajv from "ajv";
++import {join} from "node:path";
++import {testPythonV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
++import schema from "../🧬️schema/🔣️.json" with {type:"json"};
++import fixture from "./🔣️.json" with {type:"json"};
++import {appendAdmitsV1,foldForgetsV1,forgettableV1,jumpVerdictV1,lateVerdictV1,localVerdictV1,mayIssueV1,rowGoesV1} from "../🟦️.ts";
++
++const ajv=new Ajv({strict:true,allowUnionTypes:true}),python=testPythonV1();
++const validator=(name:string)=>ajv.compile({$schema:schema.$schema,definitions:schema.definitions,$ref:`#/definitions/${name}`});
++const rules:Record<string,(input:any)=>unknown>={
++ append:input=>appendAdmitsV1(input.head,input.hlc),
++ forgettable:input=>forgettableV1(input.now,input.freshMilliseconds,input.origins,input.lastBefore),
++ issue:mayIssueV1,
++ fold:input=>foldForgetsV1(input,input.cursors,input.origins),
++ rows:input=>input.rows.filter((row:any)=>!rowGoesV1(row,input.forgotten)).map((row:any)=>row.path),
++ jump:jumpVerdictV1,
++ late:lateVerdictV1,
++ local:localVerdictV1
++};
++
++test("the vectors satisfy the closed schema and every listed case has one",()=>{
++ const validate=validator("Vectors");
++ expect(validate(fixture),JSON.stringify(validate.errors?.[0])).toBe(true);
++ expect(fixture.cases.filter(name=>!fixture.vectors.some(vector=>vector.case===name))).toEqual([]);
++});
++
++test("every vector is judged as written",()=>{
++ expect(fixture.vectors.filter(vector=>!Bun.deepEquals(rules[vector.rule]!(vector.input),vector.expected,true)).map(vector=>vector.name)).toEqual([]);
++});
++
++test("the states, events, pacing and texts satisfy their schema",()=>{
++ const state=validator("ForgetState"),event=validator("ForgetEvent");
++ for(const vector of fixture.vectors.filter(item=>item.rule==="fold")){
++  const {forgotten,pending}=vector.input as any;
++  expect(state({forgotten,pending}),JSON.stringify(state.errors?.[0])).toBe(true);
++  for(const forget of pending)expect(event({version:1,hlc:"0000000000099-000000-a",operation:"forget",...forget}),JSON.stringify(event.errors?.[0])).toBe(true);
++ }
++ expect(validator("Pacing")(schema.definitions.Pacing.const)).toBe(true);
++ expect(Object.values(schema.definitions.Texts.const).every(text=>text.en.length>0&&text.de.length>0)).toBe(true);
++});
++
++test.skipIf(python===null)("the Python oracle agrees with every vector",()=>{
++ const result=Bun.spawnSync([python!,"-I",join(import.meta.dirname,"🐍️.py")],{stdout:"pipe",stderr:"pipe"});
++ expect(result.exitCode,result.stdout.toString()+result.stderr.toString()).toBe(0);
++});
++
++test.skipIf(python===null)("the model machines converge with and without forgetting and every removed condition is found",()=>{
++ const result=Bun.spawnSync([python!,"-B",join(import.meta.dirname,"🎲️model.py")],{stdout:"pipe",stderr:"pipe"});
++ expect(result.exitCode,result.stdout.toString()+result.stderr.toString()).toBe(0);
++});

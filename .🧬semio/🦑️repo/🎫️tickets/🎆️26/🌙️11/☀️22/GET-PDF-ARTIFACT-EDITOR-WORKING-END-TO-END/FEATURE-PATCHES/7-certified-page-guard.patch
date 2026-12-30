@@ -1,0 +1,31 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🔏️signature/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🔏️signature/🦀️.rs
+@@ -75,6 +75,7 @@
+ 
+ fn is_form_object(value: &PdfObject, new: bool) -> bool {
+     let Some(entries) = value.as_dict() else { return false };
++    if matches!(name(entries, "Type"), Some("Page" | "Pages" | "Catalog")) { return false; }
+     get(entries, "FT").is_some() || get(entries, "Fields").is_some() || name(entries, "Subtype") == Some("Widget")
+         || new && matches!(value, PdfObject::Stream { .. }) && name(entries, "Subtype") == Some("Form")
+ }
+@@ -143,3 +144,20 @@
+         path.pop();
+     }
+ }
++
++#[cfg(test)]
++mod permission_tests {
++    use super::*;
++
++    /// 🔏️ A page that carries form keys is still a page: a certification that allows form filling does not allow changing it.
++    #[test]
++    fn a_page_posing_as_a_field_stays_certified() {
++        let entry = |key: &str, value: PdfObject| PdfDictEntry { key: key.into(), value };
++        let object = |kind: Option<&str>, extra: PdfDictEntry| PdfObject::Dict(kind.map(|kind| entry("Type", PdfObject::Name(kind.into()))).into_iter().chain([entry("FT", PdfObject::Name("Tx".into())), extra]).collect());
++        for kind in ["Page", "Pages", "Catalog"] {
++            let before = object(Some(kind), entry("Rotate", PdfObject::Int(0)));
++            assert!(!permits(2, Some(&before), &object(Some(kind), entry("Rotate", PdfObject::Int(90)))), "{kind}");
++        }
++        assert!(permits(2, Some(&object(None, entry("Ff", PdfObject::Int(0)))), &object(None, entry("Ff", PdfObject::Int(1)))));
++    }
++}

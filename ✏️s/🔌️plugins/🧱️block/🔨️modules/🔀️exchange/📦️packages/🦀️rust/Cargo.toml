@@ -15,7 +15,14 @@ workspace = true
 [lib]
 path = "../../🦀️.rs"
 
+[features]
+brep_source = ["dep:semio-framework-job", "dep:semio-framework-value", "dep:semio-framework-replication-mutation", "dep:semio-s-plugin-block-hubs"]
+
 [dependencies]
+semio-framework-job = { path = "../../../../../../../🧰️framework/🔨️modules/🧵️job/📦️packages/🦀️rust", optional = true }
+semio-framework-value = { workspace = true, optional = true }
+semio-framework-replication-mutation = { path = "../../../../../../../🧰️framework/🔨️modules/📡️replication/🎮️mutation/📦️packages/🦀️rust", optional = true }
+semio-s-plugin-block-hubs = { path = "../../../../🌉️hubs/📦️packages/🦀️rust", features = ["brep"], optional = true }
 semio-framework-replication = { path = "../../../../../../../🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust" }
 semio-framework = { workspace = true }
 semio-framework-io-base64 = { path = "../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
@@ -26,4 +33,5 @@ semio-s-plugin-puzzle-assembly = { path = "../../../../../🧩️puzzle/🔨️m
 semio-ui-locale = { path = "../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+semio-framework-job = { path = "../../../../../../../🧰️framework/🔨️modules/🧵️job/📦️packages/🦀️rust", features = ["testkit"] }
 serde_json = { workspace = true }

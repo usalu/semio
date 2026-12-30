@@ -1,0 +1,23 @@
+import {createPatch} from "diff";
+const capture="🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/📥️capture/🟦️.ts";
+const cargo="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🟦️.ts";
+const draft=".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️24/GET-DWG-ARTIFACT-EDITOR-PRODUCTION-READY/cargo-preparation-progress-filter.ts";
+const oldCapture=await Bun.file(capture).text(), oldCargo=await Bun.file(cargo).text();
+let a=oldCapture,b=oldCargo;
+function replace(text:string,from:string,to:string):string {const i=text.indexOf(from);if(i<0||text.indexOf(from,i+from.length)>=0)throw Error("Expected one anchor: "+from.slice(0,100));return text.slice(0,i)+to+text.slice(i+from.length);}
+a=replace(a,"createAdmissionWaitRelayV1,stripAdmissionWaitRecordsV1","createAdmissionWaitRelayV1,stripAdmissionWaitRecordsV1,admissionWaitEdgeOfLineV1");
+a=replace(a,"export type OwnedCommandCaptureOptionsV1=Readonly<{control:ResourceLeaseControl;","export type OwnedCommandCaptureOptionsV1=Readonly<{stderrProgress?:OwnedCommandOutputSinkV1;control:ResourceLeaseControl;");
+a=replace(a,"type Options=Readonly<{input?:","type Options=Readonly<{stderrProgress?:OwnedCommandOutputSinkV1;input?:");
+a=replace(a,"...(options.onSpawn?{onSpawn:options.onSpawn}:{}),","...(options.onSpawn?{onSpawn:options.onSpawn}:{}),...(options.stderrProgress?{stderrProgress:options.stderrProgress}:{}),");
+a=replace(a,"  if(conversation){\n   const remaining=control?.remainingMilliseconds(),resident=conversation.resident;","  if(options.stderrProgress&&(!separated||!control||!output||output.overflow===\"elide\"||conversation||typeof options.stderrProgress.write!==\"function\"))throw Error(\"Bounded separated capture and original control required for progress\");\n  if(conversation){\n   const remaining=control?.remainingMilliseconds(),resident=conversation.resident;");
+const filter=(await Bun.file(draft).text()).replace("export function createHeldProgressFilter","function createCaptureProgressFilter");
+a=replace(a,"async function captureOwnedCommandLiveV1(",filter+"\nasync function captureOwnedCommandLiveV1(");
+a=replace(a," const progress=async()=>{if(closed||!options.control)return;"," const teeFilter=options.stderrProgress?createCaptureProgressFilter(line=>admissionWaitEdgeOfLineV1(line)!==undefined,options.output!.maximumBytes):undefined;let teeWork:Promise<void>=Promise.resolve();\n const tee=(text:string,final=false)=>{if(!teeFilter||!options.stderrProgress||!options.control)return;const visible=teeFilter.push(text)+(final?teeFilter.finish():\"\");if(!visible)return;const output=child.stderr;output?.pause();teeWork=teeWork.then(()=>writeOwnedCommandOutputV1(options.stderrProgress!,visible,options.control!));void teeWork.then(()=>{if(!failed)output?.resume();},stop);};\n const progress=async()=>{if(closed||!options.control)return;");
+a=replace(a,"else{append(text,stream);if(stream===\"stdout\")offer(text);}}catch(error){stop(error);}};","else{append(text,stream);if(stream===\"stdout\")offer(text);else tee(text);}}catch(error){stop(error);}};");
+a=replace(a,"else{append(text,stream);if(stream===\"stdout\")offer(text);}if(stream===\"stdout\")flushChannel();","else{append(text,stream);if(stream===\"stdout\")offer(text);else tee(text,true);}if(stream===\"stdout\")flushChannel();");
+a=replace(a,"try{await inputPublication;await auxiliaryPublication;}catch(error){stop(error);}","try{await inputPublication;await auxiliaryPublication;await teeWork;}catch(error){stop(error);}");
+b=replace(b,"output:{maximumBytes:16777216,maximumLines:65536}}));","output:{maximumBytes:16777216,maximumLines:65536},stderrProgress:process.stderr}));");
+b=replace(b," if(result.status===0&&result.signal===null&&result.stderr)process.stderr.write(result.stderr);\n","");
+const p=createPatch(capture,oldCapture,a,"live","held")+createPatch(cargo,oldCargo,b,"live","held");
+await Bun.write(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️24/GET-DWG-ARTIFACT-EDITOR-PRODUCTION-READY/cargo-preparation-progress-held.patch",p);
+console.log("Draft patch generated; not applied, not integrated or compiled");

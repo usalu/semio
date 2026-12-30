@@ -110,3 +110,19 @@ No. Read in the source of today; the installed native program is of 22 December,
 - `repo cache cas status` on the hub runs the TypeScript text today (seen: it loads the build implementation). The native reader steps aside as long as its built-in rules differ from the checkout's.
 - What the Rust half adds: the second figure (content next to space taken) in the native status, and a report of freed bytes in blocks instead of content.
 - One wrong figure until then: the native clean-up's report says more bytes freed than the disk got back, by the factor of the compression.
+
+## Memory and time on the loaded hub (30 December, 07:00 to 07:10; `compressed-memory.ts`)
+
+80 MB of real blobs from the hub's store, load 65 to 70. "Extra" is the peak above the process before the first write. One run each unless a range is given.
+
+| Setting (batch pieces, batches in flight, workers) | 8 uploads at once | 32 at once | about 60 at once |
+|---|---|---|---|
+| 16, 4, 2 (as staged) | 97 to 161 MB | 231 MB | not run |
+| 16, 4, 1 | 75 to 166 MB | 188 MB | not run |
+| **4, 2, 1 (proposed)** | 51 MB | 125 MB | 83 MB |
+| 2, 2, 1 | 45 MB | 157 MB | not run |
+| plain, 4 at once | 2 MB | | |
+
+- **CPU:** 48 to 59 MB per CPU second with checksum and reading back. The 106 MB (06:45) was the encoder alone.
+- **By the clock:** 10 to 47 MB/s against 117 plain (one run). The encoder alone got 11 MB/s of clock time while using 99 MB per CPU second: the processor is crowded.
+- A first measurement was taken for a hang; it was this slowness and a limit of 50 s that was too short.

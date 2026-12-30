@@ -1,0 +1,27 @@
+[
+  {
+    "id": "blank page",
+    "count": 0,
+    "picture": true
+  },
+  {
+    "id": "painted empty groups skipped",
+    "count": 1,
+    "picture": true
+  },
+  {
+    "id": "last paint operation within exact budget",
+    "count": 20000,
+    "picture": true
+  },
+  {
+    "id": "last paint operation beyond budget",
+    "count": 20001,
+    "picture": false
+  },
+  {
+    "id": "long synthetic page falls back without raster",
+    "count": 24000,
+    "picture": false
+  }
+]

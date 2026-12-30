@@ -59,6 +59,7 @@ pub enum ShootingMutation {
     SetShotAutoFit(crate::standards::v1::subsets::any::schema::mutations::set_shot_auto_fit::SetShotAutoFit),
     SetShotSheet(crate::standards::v1::subsets::any::schema::mutations::set_shot_sheet::SetShotSheet),
     SetShotSection(crate::standards::v1::subsets::any::schema::mutations::set_shot_section::SetShotSection),
+    SetShotSources(crate::standards::v1::subsets::any::schema::mutations::set_shot_sources::SetShotSources),
 }
 dsl::artifact_persisted_tagged_field_value_operation!(ShootingMutation, include_str!("../../🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio"), "mutation");
 
@@ -105,6 +106,7 @@ pub const KINDS: &[&str] = &[
     "set-shot-auto-fit",
     "set-shot-sheet",
     "set-shot-section",
+    "set-shot-sources",
 ];
 //#endregion 🔖️Operations
 

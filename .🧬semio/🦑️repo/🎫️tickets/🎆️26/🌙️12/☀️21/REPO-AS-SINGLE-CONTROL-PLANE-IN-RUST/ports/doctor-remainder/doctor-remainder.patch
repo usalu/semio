@@ -1,0 +1,49 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🔎️probes/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🔎️probes/🦀️.rs
+@@ -382,11 +382,16 @@
+     newest
+ }
+ 
++/// 🩹️ Whether the directory holds both halves of a published image: its receipt and a backing.
++fn published_image(directory: &Path) -> bool {
++    directory.join("image.json").is_file() && ["fixed.dmg", "fixed.dir"].iter().any(|backing| directory.join(backing).exists())
++}
++
+ /// 🖼️ The partitions whose published image a graph read needs and this machine lacks: the graph partition and every essential one outside the short root, in authored order.
+ fn missing_graph_images(ctx: &Ctx) -> Vec<Json> {
+     BUDGET.g("partitions").entries().iter()
+         .filter(|(id, row)| (id == "graph" || row.g("essential").as_bool() == Some(true)) && row.g("placement").as_str() != Some("short-root"))
+-        .filter(|(_, row)| !partition_directory(&ctx.root, row.g("directory").s()).join("image.json").is_file())
++        .filter(|(_, row)| !published_image(&partition_directory(&ctx.root, row.g("directory").s())))
+         .map(|(id, _)| Json::str(id.as_str())).collect()
+ }
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧪️tests/🔎️probes/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧪️tests/🔎️probes/🦀️.rs
+@@ -320,9 +320,14 @@
+     assert_eq!(expected, ["graph", "leases"]);
+     assert_eq!(missing(&root), expected);
+     write(&partition_of(&root, "leases").join("image.json"), "{}", 0);
++    assert_eq!(missing(&root), expected, "a receipt without a backing is no published image");
++    write(&partition_of(&root, "leases").join("fixed.dmg"), "", 0);
+     expected.retain(|id| id != "leases");
+     assert_eq!(missing(&root), expected);
+-    for id in &expected { write(&partition_of(&root, id).join("image.json"), "{}", 0); }
++    for id in &expected {
++        write(&partition_of(&root, id).join("image.json"), "{}", 0);
++        write(&partition_of(&root, id).join("fixed.dmg"), "", 0);
++    }
+     assert!(matches!(graph_probe(&context(&root), &input()), Ok(Outcome::Unavailable(_))));
+ }
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧬️schema/🔣️.json
+@@ -1802,7 +1802,7 @@
+           "minimum": 0
+         },
+         "missingImages": {
+-          "description": "EN: The partitions whose published image a graph read needs and this machine lacks (the graph partition and every essential one); empty when every needed image is published. DE: Die Partitionen, deren veröffentlichtes Image ein Graph-Lesen braucht und die diese Maschine nicht hat (die Graph-Partition und jede unverzichtbare); leer, wenn jedes benötigte Image veröffentlicht ist.",
++          "description": "EN: The partitions whose published image (receipt and backing) a graph read needs and this machine lacks (the graph partition and every essential one); empty when every needed image is published. DE: Die Partitionen, deren veröffentlichtes Image (Beleg und Speicherdatei) ein Graph-Lesen braucht und die diese Maschine nicht hat (die Graph-Partition und jede unverzichtbare); leer, wenn jedes benötigte Image veröffentlicht ist.",
+           "type": "array",
+           "items": {
+             "type": "string",

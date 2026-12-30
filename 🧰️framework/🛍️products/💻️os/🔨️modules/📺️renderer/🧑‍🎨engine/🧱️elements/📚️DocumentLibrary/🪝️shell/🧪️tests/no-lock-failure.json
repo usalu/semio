@@ -1,0 +1,12 @@
+[
+  {
+    "locale": "en",
+    "message": "“Untitled” could not be saved as a file.",
+    "storedMessage": "The drawing could not be saved as a file."
+  },
+  {
+    "locale": "de",
+    "message": "„Unbenannt“ konnte nicht als Datei gespeichert werden.",
+    "storedMessage": "Die Zeichnung konnte nicht als Datei gespeichert werden."
+  }
+]

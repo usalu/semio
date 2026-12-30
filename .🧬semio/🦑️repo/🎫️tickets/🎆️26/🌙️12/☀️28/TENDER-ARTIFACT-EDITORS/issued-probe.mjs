@@ -1,0 +1,4 @@
+import {readFileSync}from'node:fs';import{resolve}from'node:path';import{pathToFileURL}from'node:url';
+const base=resolve('✏️s/🔌️plugins/📑️tender');const {writeGaebBid,readXml,mergePrices}=await import(pathToFileURL(resolve(base,'formats/xml.ts')).href);
+const source=JSON.parse(readFileSync(resolve(base,'formats/tests/tender.json'),'utf8'));const bid=readXml(writeGaebBid(source,{name:'Bidder',street:'Street',postalCode:'8000',city:'Zürich'}));
+for(const [kind,patch] of [['description',{description:'Different material specification'}],['title',{title:'Different work'}],['code',{code:'01.0099'}],['quantity',{quantity:2.6}],['unit',{unit:'kg'}]]){const changed={...source,items:source.items.map((row,i)=>i===1?{...row,...patch}:row)};try{const result=mergePrices(changed,bid);console.log(kind,'ACCEPTED',result.items[1].title,result.items[1].description,result.items[1].price)}catch(e){console.log(kind,'REJECTED',e.message)}}

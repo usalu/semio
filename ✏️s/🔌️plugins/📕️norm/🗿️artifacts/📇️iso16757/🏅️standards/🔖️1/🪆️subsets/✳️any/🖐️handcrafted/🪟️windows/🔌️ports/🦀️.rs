@@ -1,9 +1,9 @@
 //! 🔌️ ISO 16757 connection ports: the ports of the geometry object of the selected product with medium, type, position and facing direction (ISO 16757-2); the editor updates a port by its position and direction components, every port has a table twin and a sentence for the screen reader.
 
 use super::super::projection::{self, PortRow};
-use super::super::{Context, DOMAIN, PORTS};
+use super::super::{elided, info_row, Context, DOMAIN, PORTS};
 use semio_plugin::{tree_group, ui_node_list, BuiltNode, UiAssemblyResult};
-use semio_s_plugin_norm_app_surface::handcrafted_panels::{info_row, number_input_row, number_text, Panel};
+use semio_s_plugin_norm_app_surface::handcrafted_panels::{number_input_row, number_text, Panel};
 use semio_s_plugin_norm_app_surface::chrome;
 use semio_ui_locale::Locale;
 
@@ -16,7 +16,9 @@ fn sentence(object: &str, rows: &[PortRow], locale: Locale) -> String {
         return format!("{object}: {}", chrome("no connection ports.", "keine Anschlüsse.", locale));
     }
     let list = rows.iter().map(|port| format!("{} ({}, {}) {} {} m, {} {}", port.id, projection::medium_word(&port.medium, locale), projection::port_type_word(&port.port_type, locale), chrome("at", "bei", locale), point(port.position, locale), chrome("facing", "gerichtet", locale), projection::facing(port.direction))).collect::<Vec<_>>().join("; ");
-    format!("{object}: {} {}. {list}.", rows.len(), chrome("connection ports", "Anschlüsse", locale))
+    let counted = format!("{object}: {}.", projection::counted(rows.len(), ("connection port", "Anschluss"), ("connection ports", "Anschlüsse"), locale));
+    let whole = format!("{counted} {list}.");
+    if elided(&whole) == whole { whole } else { format!("{counted} {}", chrome("The table below lists every port.", "Die Tabelle unten nennt jeden Anschluss.", locale)) }
 }
 
 fn direction_path(object: &str, port: &str, index: usize) -> String {
@@ -36,7 +38,7 @@ fn port_group(port: &PortRow, context: &Context<'_, '_>, ns: &str) -> UiAssembly
     } else {
         children.push(info_row(&format!("{id}.position"), &format!("{} [m]", chrome("Position", "Position", locale)), Some(point(port.position, locale)))?);
     }
-    tree_group(id, label.as_str(), false, ui_node_list(children.into_iter().map(Ok))?)
+    tree_group(id, elided(&label).as_str(), false, ui_node_list(children.into_iter().map(Ok))?)
 }
 
 /// 🔌️ The body of the connection ports window.
@@ -44,7 +46,7 @@ pub fn render(context: &Context<'_, '_>) -> UiAssemblyResult<BuiltNode> {
     let ns = context.surface.body_key(PORTS);
     let locale = context.locale;
     let focus = projection::focus_from_picks(context.document, context.picked);
-    let geometry = focus.product.as_deref().and_then(|product| projection::geometry_of(context.document, product)).unwrap_or_default();
+    let geometry = focus.geometry.unwrap_or_default();
     let rows = projection::port_rows(context.document, &geometry);
     let text = if geometry.is_empty() { chrome("The selected product has no geometry object.", "Das gewählte Produkt hat kein Geometrieobjekt.", locale) } else { sentence(&geometry, &rows, locale) };
     Panel::new(&ns, context.windows, context.surface.controller(), DOMAIN)?

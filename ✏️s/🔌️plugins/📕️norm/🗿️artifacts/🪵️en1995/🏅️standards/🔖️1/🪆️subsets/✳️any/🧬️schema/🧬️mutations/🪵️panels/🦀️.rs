@@ -11,6 +11,10 @@ extern crate semio_framework_value_derive as value_derive;
 //#region 🪢️Mounts
 #[path = "../🧱️change-panel-strength-class/🦀️.rs"]
 pub mod change_panel_strength_class;
+#[path = "../🧱️change-panel-service-class/🦀️.rs"]
+pub mod change_panel_service_class;
+#[path = "../🧱️change-panel-load-duration/🦀️.rs"]
+pub mod change_panel_load_duration;
 #[path = "../🧱️change-panel-span/🦀️.rs"]
 pub mod change_panel_span;
 #[path = "../🧱️change-panel-width/🦀️.rs"]

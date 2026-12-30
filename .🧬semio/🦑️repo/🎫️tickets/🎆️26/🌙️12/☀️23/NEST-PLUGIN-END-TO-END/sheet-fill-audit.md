@@ -1,0 +1,9 @@
+# Sheet fill review
+
+The direct unit path is `repo test-rust semio_s_artifact_nest_2d::editor::nest2d::tools::nest::job::publication_tests::sheet_fill_batches_share_one_guard_and_reject_peer_changes`. This path was derived from the crate manifest and module tree; it was not run in this read-only audit.
+
+`sheet_fill_conflicts` in the 2D editor nest job (:682-700) requires ordered ChangeCopyStates batches, unique waiting-to-placed keys and a packing source on the first batch. It tests each batch against the same head using ColdMutation::diff. The mutation checks stock, IDs and finite geometry but does not check pairwise overlap or full-layout geometry. The producer uses the nester best result, but the revalidation boundary itself cannot independently reject overlapping or out-of-bounds proposals; test that boundary with malformed, validly encoded batches before deciding whether trust of a local producer is sufficient.
+
+The sheet job (:735-843) renders committed rows plus best additions, publishes progressively and sends bounded operation chunks, and rebind (:851-864) resets all solver work on a changed document. Holding any gesture pauses it (:866-869), while a pin command can author an exposed candidate through the normal guarded copy-state mutation. The run is configured to start from committed rows, not a separate previous run's uncommitted candidate. Reconfiguration only rebinds identity; the fill solver consumes document rules and no config.
+
+The common action route falls back to synchronous `operations::fill_remaining` when another run is active or no window exists (dispatch :807-823), so not every Fill invocation uses this progressive job. Exact behavior of switching, cancellation and pending old outbox tick delivery during a rebind needs mounted host testing; this read-only review did not establish a defect there.

@@ -54,19 +54,13 @@ fn idf_reads_back_what_it_wrote() {
     }
 }
 
-macro_rules! bim_export {
-    ($file:literal) => {
-        include_str!(concat!("../../../../../../../../../../🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️energy/", $file))
-    };
-}
-
 /// 🚪️ The `.energy` text and the JSON document of the BIM energy export open and become EnergyPlus files without refusal.
 #[test]
 fn the_bim_energy_export_opens_and_exports_to_energyplus() {
     for (id, text, document) in [
-        ("room", bim_export!("🏠️room/🗣️.dsl.semio"), bim_export!("🏠️room/🔋️model.json")),
-        ("pair", bim_export!("🏘️pair/🗣️.dsl.semio"), bim_export!("🏘️pair/🔋️model.json")),
-        ("stack", bim_export!("🧱️stack/🗣️.dsl.semio"), bim_export!("🧱️stack/🔋️model.json")),
+        ("room", include_str!("../../../../../../../../../../🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️energy/🏠️room/🗣️.dsl.semio"), include_str!("../../../../../../../../../../🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️energy/🏠️room/🔋️model.json")),
+        ("pair", include_str!("../../../../../../../../../../🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️energy/🏘️pair/🗣️.dsl.semio"), include_str!("../../../../../../../../../../🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️energy/🏘️pair/🔋️model.json")),
+        ("stack", include_str!("../../../../../../../../../../🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️energy/🧱️stack/🗣️.dsl.semio"), include_str!("../../../../../../../../../../🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️energy/🧱️stack/🔋️model.json")),
     ] {
         let opened = any::deserialize_bytes(text.as_bytes()).expect(id).value;
         assert_eq!(native(&any::deserialize_bytes(document.as_bytes()).expect(id).value), native(&opened), "{id}: both carriers hold one model");

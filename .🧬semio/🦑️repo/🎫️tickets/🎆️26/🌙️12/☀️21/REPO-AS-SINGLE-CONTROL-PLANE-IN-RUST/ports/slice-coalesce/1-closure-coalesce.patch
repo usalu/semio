@@ -1,0 +1,289 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🚪️admission/🧺️coalesce/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🚪️admission/🧺️coalesce/🟦️.ts
+@@ -1,20 +1,24 @@
+-import {buildGraphScopeKeyV1,readBuildGraphSelectionV1,type BuildGraphSelectionV1} from "../🟦️.ts";
++import {buildGraphScopeKeyV1,readBuildGraphSelectionV1,selectionTaskRowsV1,type BuildGraphSelectionV1} from "../🟦️.ts";
+ 
+-/** 🧺️ Merges dependency-following task selections within the bound; owner-only selections share only an identical selection.
++/** 🔒️ Whether a selection reads its own tasks only, without what they depend on. */
++const direct=(selection:BuildGraphSelectionV1):boolean=>selection.kind==="tasks"&&selection.excludeDependencies===true;
++
++/** 🧺️ Merges dependency-following selections of one kind (closure roots, or task lists) within the bound; owner-only selections share only an identical selection.
+  * @see ../🧺️coalesce/🧪️tests/🟦️.ts */
+ export function coalesceBuildGraphSelectionsV1(current:BuildGraphSelectionV1,added:BuildGraphSelectionV1,maximumTasks:number):BuildGraphSelectionV1|undefined{
+- if(current.kind!=="tasks"||added.kind!=="tasks"||(current.excludeDependencies===true)!==(added.excludeDependencies===true))return undefined;
+- if(current.excludeDependencies===true&&buildGraphScopeKeyV1(current)!==buildGraphScopeKeyV1(added))return undefined;
+- const tasks=new Map([...current.tasks,...added.tasks].map(task=>[JSON.stringify(task),task]));
+- if(tasks.size>maximumTasks)return undefined;
+- return readBuildGraphSelectionV1({kind:"tasks",tasks:[...tasks.values()],...current.excludeDependencies===true?{excludeDependencies:true}:{}});
++ const held=selectionTaskRowsV1(current),asked=selectionTaskRowsV1(added);
++ if(held===undefined||asked===undefined||current.kind!==added.kind||direct(current)!==direct(added))return undefined;
++ if(direct(current)&&buildGraphScopeKeyV1(current)!==buildGraphScopeKeyV1(added))return undefined;
++ const tasks=[...new Map([...held,...asked].map(task=>[JSON.stringify(task),task])).values()];
++ if(tasks.length>maximumTasks)return undefined;
++ return readBuildGraphSelectionV1(current.kind==="closure"?{kind:"closure",roots:tasks}:{kind:"tasks",tasks,...direct(current)?{excludeDependencies:true}:{}});
+ }
+ 
+-/** 🛡️ Whether a read serves another: owner-only selections require exact identity, while dependency-following task selections may cover subsets; other selections cover only themselves.
++/** 🛡️ Whether a read serves another: owner-only selections require exact identity, while dependency-following selections of one kind may cover subsets; other selections cover only themselves.
+  * @see ../🧺️coalesce/🧪️tests/🟦️.ts */
+ export function buildGraphSelectionCoversV1(group:BuildGraphSelectionV1,one:BuildGraphSelectionV1):boolean{
+- if(group.kind!=="tasks"||one.kind!=="tasks")return buildGraphScopeKeyV1(group)===buildGraphScopeKeyV1(one);
+- if(group.excludeDependencies===true||one.excludeDependencies===true)return buildGraphScopeKeyV1(group)===buildGraphScopeKeyV1(one);
+- const listed=new Set(group.tasks.map(task=>JSON.stringify(task)));
+- return one.tasks.every(task=>listed.has(JSON.stringify(task)));
++ const held=selectionTaskRowsV1(group),asked=selectionTaskRowsV1(one);
++ if(held===undefined||asked===undefined||group.kind!==one.kind||direct(group)||direct(one))return buildGraphScopeKeyV1(group)===buildGraphScopeKeyV1(one);
++ const listed=new Set(held.map(task=>JSON.stringify(task)));
++ return asked.every(task=>listed.has(JSON.stringify(task)));
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🚪️admission/🧺️coalesce/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🚪️admission/🧺️coalesce/🧪️tests/🟦️.ts
+@@ -26,3 +26,13 @@
+   expect(new Set((union as {tasks:{project:string;target:string}[]}).tasks.map(task=>task.project+":"+task.target))).toEqual(oracle);
+  }
+ });
++
++test("the closure of a merged run selection contains both roots and equals plain set arithmetic",()=>{
++ const tasks=["a:test","b:build","c:lint","d:test"].map(id=>({project:id.split(":")[0]!,target:id.split(":")[1]!}));
++ for(const left of tasks)for(const right of tasks){
++  const a=readBuildGraphSelectionV1({kind:"closure",roots:[left]}),b=readBuildGraphSelectionV1({kind:"closure",roots:[right]}),union=coalesceBuildGraphSelectionsV1(a,b,16)!;
++  expect(buildGraphSelectionCoversV1(union,a)&&buildGraphSelectionCoversV1(union,b)).toBe(true);
++  expect(coalesceBuildGraphSelectionsV1(b,a,16)).toEqual(union);
++  expect(new Set((union as {roots:{project:string;target:string}[]}).roots.map(task=>task.project+":"+task.target))).toEqual(new Set([left,right].map(task=>task.project+":"+task.target)));
++ }
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🚪️admission/🧺️coalesce/🧪️tests/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🚪️admission/🧺️coalesce/🧪️tests/🔣️.json
+@@ -280,6 +280,118 @@
+     ],
+     "excludeDependencies": true
+    }
++  },
++  {
++   "name": "the closures of two run invocations merge",
++   "current": {
++    "kind": "closure",
++    "roots": [
++     {
++      "project": "a",
++      "target": "test"
++     }
++    ]
++   },
++   "added": {
++    "kind": "closure",
++    "roots": [
++     {
++      "project": "b",
++      "target": "build"
++     }
++    ]
++   },
++   "maximumTasks": 16,
++   "union": {
++    "kind": "closure",
++    "roots": [
++     {
++      "project": "a",
++      "target": "test"
++     },
++     {
++      "project": "b",
++      "target": "build"
++     }
++    ]
++   }
++  },
++  {
++   "name": "the same closure twice is one root",
++   "current": {
++    "kind": "closure",
++    "roots": [
++     {
++      "project": "a",
++      "target": "test"
++     }
++    ]
++   },
++   "added": {
++    "kind": "closure",
++    "roots": [
++     {
++      "project": "a",
++      "target": "test"
++     }
++    ]
++   },
++   "maximumTasks": 16,
++   "union": {
++    "kind": "closure",
++    "roots": [
++     {
++      "project": "a",
++      "target": "test"
++     }
++    ]
++   }
++  },
++  {
++   "name": "a closure never merges with a task list",
++   "current": {
++    "kind": "closure",
++    "roots": [
++     {
++      "project": "a",
++      "target": "test"
++     }
++    ]
++   },
++   "added": {
++    "kind": "tasks",
++    "tasks": [
++     {
++      "project": "b",
++      "target": "test"
++     }
++    ]
++   },
++   "maximumTasks": 16,
++   "union": null
++  },
++  {
++   "name": "the union of closures is bounded",
++   "current": {
++    "kind": "closure",
++    "roots": [
++     {
++      "project": "a",
++      "target": "test"
++     }
++    ]
++   },
++   "added": {
++    "kind": "closure",
++    "roots": [
++     {
++      "project": "b",
++      "target": "test"
++     }
++    ]
++   },
++   "maximumTasks": 1,
++   "union": null
+   }
+  ],
+  "covers": [
+@@ -492,6 +604,77 @@
+     "excludeDependencies": true
+    },
+    "covers": false
++  },
++  {
++   "name": "a closure contains the closure of each of its roots",
++   "group": {
++    "kind": "closure",
++    "roots": [
++     {
++      "project": "a",
++      "target": "test"
++     },
++     {
++      "project": "b",
++      "target": "build"
++     }
++    ]
++   },
++   "one": {
++    "kind": "closure",
++    "roots": [
++     {
++      "project": "b",
++      "target": "build"
++     }
++    ]
++   },
++   "covers": true
++  },
++  {
++   "name": "a closure does not contain a root it lacks",
++   "group": {
++    "kind": "closure",
++    "roots": [
++     {
++      "project": "a",
++      "target": "test"
++     }
++    ]
++   },
++   "one": {
++    "kind": "closure",
++    "roots": [
++     {
++      "project": "b",
++      "target": "test"
++     }
++    ]
++   },
++   "covers": false
++  },
++  {
++   "name": "a closure does not serve a direct read",
++   "group": {
++    "kind": "closure",
++    "roots": [
++     {
++      "project": "a",
++      "target": "test"
++     }
++    ]
++   },
++   "one": {
++    "kind": "tasks",
++    "tasks": [
++     {
++      "project": "a",
++      "target": "test"
++     }
++    ],
++    "excludeDependencies": true
++   },
++   "covers": false
+   }
+  ]
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs
+@@ -473,7 +473,7 @@
+     if(detail?.sliceReport!==undefined){for(const client of clients)if(client.wantsReport?.())client.onProgress?.(milliseconds,detail);return;}
+     mine.last=[milliseconds,detail];for(const client of[...clients])client.onProgress?.(milliseconds,detail,observed);
+    };
+-   mine.promise=gather(selection?.kind==="tasks"?coalesce.gatherMilliseconds:0,controller.signal).then(()=>execute(mine.request,{rank:()=>mine.priority,signal:controller.signal,onProgress:lead,wantsReport:()=>[...clients].some(client=>client.wantsReport?.()),spawned:()=>{mine.open=false;}}));
++   mine.promise=gather(selection?.kind==="tasks"||selection?.kind==="closure"?coalesce.gatherMilliseconds:0,controller.signal).then(()=>execute(mine.request,{rank:()=>mine.priority,signal:controller.signal,onProgress:lead,wantsReport:()=>[...clients].some(client=>client.wantsReport?.()),spawned:()=>{mine.open=false;}}));
+    pending++;
+    const clear=()=>{pending--;if(sharing.get(id)===mine)sharing.delete(id);};
+    mine.promise.then(clear,clear);sharing.set(id,mine);load=mine;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🧺️slice-coalesce/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🧺️slice-coalesce/🔣️.json
+@@ -49,8 +49,8 @@
+       "ts"
+      ],
+      "selection": {
+-      "kind": "tasks",
+-      "tasks": [
++      "kind": "closure",
++      "roots": [
+        {
+         "project": "a",
+         "target": "dev"
+@@ -184,8 +184,8 @@
+       "late member"
+      ],
+      "selection": {
+-      "kind": "tasks",
+-      "tasks": [
++      "kind": "closure",
++      "roots": [
+        {
+         "project": "a",
+         "target": "test"

@@ -1,0 +1,76 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "document",
+    "first",
+    "second",
+    "staleHeldExpected",
+    "secondCrashExpected",
+    "archiveCases"
+  ],
+  "properties": {
+    "document": {
+      "type": "string",
+      "minLength": 1
+    },
+    "first": {
+      "$ref": "#/definitions/frame"
+    },
+    "second": {
+      "$ref": "#/definitions/frame"
+    },
+    "staleHeldExpected": {
+      "$ref": "#/definitions/frames"
+    },
+    "secondCrashExpected": {
+      "$ref": "#/definitions/frames"
+    },
+    "archiveCases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "covered",
+          "remaining"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "covered": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "remaining": {
+            "$ref": "#/definitions/frames"
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "frame": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 255
+      }
+    },
+    "frames": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/frame"
+      }
+    }
+  }
+}

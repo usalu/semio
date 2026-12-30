@@ -102,17 +102,79 @@ export function simplify(points: Ring, closed: boolean, tolerance: number): Vec[
   return [...first, ...second.slice(1, -1)];
 }
 
+/** 🗂️ The edges of rings (from `from[k]` to `to[k]`, each vertex once as a `to`) listed in equal horizontal bands, so a query near one height visits the edges that reach it only. */
+type Banded = { readonly from: Vec[]; readonly to: Vec[]; readonly first: number; readonly per: number; readonly bands: number[][]; readonly stamp: Int32Array };
+
+const BANDED = new WeakMap<readonly Ring[], Banded>();
+const EDGES_PER_BAND = 4;
+const MOST_BANDS = 256;
+let visit = 0;
+
+function banded(rings: readonly Ring[]): Banded {
+  let made = BANDED.get(rings);
+  if (made !== undefined) return made;
+  const from: Vec[] = [];
+  const to: Vec[] = [];
+  let low = Infinity;
+  let high = -Infinity;
+  for (const ring of rings)
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      from.push(ring[j]!);
+      to.push(ring[i]!);
+      if (ring[i]!.y < low) low = ring[i]!.y;
+      if (ring[i]!.y > high) high = ring[i]!.y;
+    }
+  const count = high > low ? Math.max(1, Math.min(MOST_BANDS, Math.floor(from.length / EDGES_PER_BAND))) : 1;
+  made = { from, to, first: low, per: high > low ? (high - low) / count : 1, bands: Array.from({ length: count }, () => []), stamp: new Int32Array(from.length) };
+  for (let k = 0; k < from.length; k++) {
+    const [y0, y1] = from[k]!.y < to[k]!.y ? [from[k]!.y, to[k]!.y] : [to[k]!.y, from[k]!.y];
+    for (let band = bandOf(made, y0), last = bandOf(made, y1); band <= last; band++) made.bands[band]!.push(k);
+  }
+  BANDED.set(rings, made);
+  return made;
+}
+
+const bandOf = (edges: Banded, y: number): number => {
+  const at = Math.floor((y - edges.first) / edges.per);
+  return at > 0 ? (at < edges.bands.length ? at : edges.bands.length - 1) : 0;
+};
+
+/** 🚶️ Calls `each` once for every edge that reaches a height between `low` and `high`, and for a few beside them. */
+function near(edges: Banded, low: number, high: number, each: (a: Vec, b: Vec) => void): void {
+  const first = bandOf(edges, low);
+  const last = bandOf(edges, high);
+  if (first === last) {
+    for (const k of edges.bands[first]!) each(edges.from[k]!, edges.to[k]!);
+    return;
+  }
+  visit = visit === 0x7fffffff ? 1 : visit + 1;
+  for (let band = first; band <= last; band++)
+    for (const k of edges.bands[band]!) {
+      if (edges.stamp[k] === visit) continue;
+      edges.stamp[k] = visit;
+      each(edges.from[k]!, edges.to[k]!);
+    }
+}
+
+/** 📏️ {@link distanceToSegment} `<= limit`, the rounded length only computed when the squares cannot decide. */
+function reaches(p: Vec, a: Vec, b: Vec, limit: number): boolean {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const l2 = dx * dx + dy * dy;
+  const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2));
+  const ex = p.x - (a.x + dx * t);
+  const ey = p.y - (a.y + dy * t);
+  return ex * ex + ey * ey <= limit * limit * (1 + 1e-9) && portable.hypot(ex, ey) <= limit;
+}
+
 function pointInRings(p: Vec, rings: readonly Ring[], eps: number): boolean {
   let inside = false;
-  for (const ring of rings) {
-    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-      const a = ring[i]!;
-      const b = ring[j]!;
-      if (p.x >= Math.min(a.x, b.x) - eps && p.x <= Math.max(a.x, b.x) + eps && p.y >= Math.min(a.y, b.y) - eps && p.y <= Math.max(a.y, b.y) + eps && distanceToSegment(p, a, b) <= eps) return false;
-      if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
-    }
-  }
-  return inside;
+  let edge = false;
+  near(banded(rings), p.y - eps, p.y + eps, (b, a) => {
+    if (p.x >= (a.x < b.x ? a.x : b.x) - eps && p.x <= (a.x < b.x ? b.x : a.x) + eps && p.y >= (a.y < b.y ? a.y : b.y) - eps && p.y <= (a.y < b.y ? b.y : a.y) + eps && reaches(p, a, b, eps)) edge = true;
+    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+  });
+  return !edge && inside;
 }
 
 /** 🎯️ Whether a point lies inside the rings (even-odd; on an edge counts as outside). */
@@ -126,19 +188,16 @@ function crossings(a: Vec, b: Vec, occluder: Occluder): number[] {
   if (maxX < occluder.box.minX || minX > occluder.box.maxX || maxY < occluder.box.minY || minY > occluder.box.maxY) return [];
   const out: number[] = [];
   const d1 = sub(b, a);
-  for (const ring of occluder.rings)
-    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-      const c = ring[j]!;
-      const r = ring[i]!;
-      if (Math.max(c.x, r.x) < minX || Math.min(c.x, r.x) > maxX || Math.max(c.y, r.y) < minY || Math.min(c.y, r.y) > maxY) continue;
-      const d2 = sub(r, c);
-      const denom = d1.x * d2.y - d1.y * d2.x;
-      if (Math.abs(denom) < 1e-12) continue;
-      const ca = sub(c, a);
-      const t = (ca.x * d2.y - ca.y * d2.x) / denom;
-      const u = (ca.x * d1.y - ca.y * d1.x) / denom;
-      if (t > 1e-9 && t < 1 - 1e-9 && u >= 0 && u <= 1) out.push(t);
-    }
+  near(banded(occluder.rings), minY, maxY, (c, r) => {
+    if ((c.x < minX && r.x < minX) || (c.x > maxX && r.x > maxX) || (c.y < minY && r.y < minY) || (c.y > maxY && r.y > maxY)) return;
+    const d2 = sub(r, c);
+    const denom = d1.x * d2.y - d1.y * d2.x;
+    if (Math.abs(denom) < 1e-12) return;
+    const ca = sub(c, a);
+    const t = (ca.x * d2.y - ca.y * d2.x) / denom;
+    const u = (ca.x * d1.y - ca.y * d1.x) / denom;
+    if (t > 1e-9 && t < 1 - 1e-9 && u >= 0 && u <= 1) out.push(t);
+  });
   return out;
 }
 
@@ -161,7 +220,18 @@ export function boundaryRuns(runs: readonly Run[], own: Occluder, mates: readonl
       const l = portable.hypot(d.x, d.y);
       if (l === 0) continue;
       const u = { x: d.x / l, y: d.y / l };
-      const cuts = surfaces.flatMap((o) => [...crossings(a, b, o), ...o.rings.flatMap((ring) => ring.flatMap((v) => (distanceToSegment(v, a, b) <= probe ? [((v.x - a.x) * u.x + (v.y - a.y) * u.y) / l] : [])))]).filter((t) => t > 0 && t < 1);
+      const [left, right] = a.x < b.x ? [a.x - probe, b.x + probe] : [b.x - probe, a.x + probe];
+      const [bottom, top] = a.y < b.y ? [a.y - probe, b.y + probe] : [b.y - probe, a.y + probe];
+      const cuts: number[] = [];
+      for (const o of surfaces) {
+        if (o.box.minX > right || o.box.maxX < left || o.box.minY > top || o.box.maxY < bottom) continue;
+        for (const t of crossings(a, b, o)) if (t > 0 && t < 1) cuts.push(t);
+        near(banded(o.rings), bottom, top, (_, v) => {
+          if (v.x < left || v.x > right || v.y < bottom || v.y > top || !reaches(v, a, b, probe)) return;
+          const t = ((v.x - a.x) * u.x + (v.y - a.y) * u.y) / l;
+          if (t > 0 && t < 1) cuts.push(t);
+        });
+      }
       const ts = [0, ...cuts.sort((x, y) => x - y), 1];
       for (let k = 0; k + 1 < ts.length; k++) {
         const t0 = ts[k]!;

@@ -23,7 +23,7 @@ impl<Op> protocol::MutationKind<En1999Snapshot, Op> for ChangeMemberRestrainedLt
     };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native("Change Laterally restrained of the member", "Bauteil: Gegen Kippen gehalten ändern")
+        semio_ui_locale::LocalizedLabel::native("Change Restrained against lateral-torsional buckling of the member", "Bauteil: Gegen Biegedrillknicken gehalten ändern")
     }
 }
 

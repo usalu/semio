@@ -35,10 +35,11 @@
     },
     "newMaterialConversionFactor": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
-          "en": "Conversion factor η (0 = 1.0)",
-          "de": "Umrechnungsfaktor η (0 = 1,0)"
+          "en": "Conversion factor η (1.0 = no reduction)",
+          "de": "Umrechnungsfaktor η (1,0 = keine Abminderung)"
         },
         "widget": "stepper",
         "precision": 3,

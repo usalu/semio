@@ -169,3 +169,36 @@ fn a_schedule_lies_over_the_drawing_is_picked_before_it_and_draws_no_view_of_the
     let list = layout.viewports.iter().find(|placed| placed.viewport == "a-list").expect("the schedule is placed");
     assert_eq!(pick(layout, [list.window.x + 1.0, list.window.y + 1.0], 0.0).map(|placed| placed.viewport.as_str()), Some("a-list"));
 }
+
+#[test]
+fn retained_sheet_artwork_composes_the_current_utility_selection_and_preview_in_order() {
+    use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::sheet::{compose_artwork, static_artwork};
+
+    let vector: serde_json::Value = serde_json::from_str(include_str!("🧫️artwork.json")).expect("sheet artwork vector");
+    let model = house_with_sheets();
+    let inference = inferred(&model);
+    let layout = inference.sheet_layouts.get("sh-plans");
+    let labels = &BimLabels::NATIVE_EN;
+    let artwork = static_artwork(layout, &inference, labels);
+    for frame in vector["frames"].as_array().expect("frames") {
+        let utility = frame["utility"].as_str().expect("utility");
+        let selection: Vec<String> = serde_json::from_value(frame["selection"].clone()).expect("selection");
+        let overlay: Vec<_> = frame["overlay"].as_array().expect("overlay").iter().map(|mark| {
+            let id = mark.as_str().expect("mark");
+            text_record(id, (1.0, 2.0), id, 0.2, INK)
+        }).collect();
+        let actual: serde_json::Value = serde_json::from_str(&compose_artwork(&artwork, layout, &selection, utility, &overlay)).expect("composed artwork");
+        let mut expected = records(layout, &inference, &selection, utility, labels);
+        expected.extend(overlay);
+        let prefix: Vec<String> = serde_json::from_value(vector["prefix"].clone()).expect("prefix");
+        assert_eq!(&ids(&expected)[..prefix.len()], prefix.as_slice());
+        let expected = serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&expected)).expect("record array");
+        assert_eq!(actual, expected);
+    }
+    for labels in [&BimLabels::NATIVE_EN, &BimLabels::NATIVE_DE] {
+        let empty = static_artwork(None, &inference, labels);
+        let actual = compose_artwork(&empty, None, &[], "select", &[]);
+        let expected = semio_framework_pack_json::to_json_string(&records(None, &inference, &[], "select", labels));
+        assert_eq!(actual, expected);
+    }
+}

@@ -271,7 +271,7 @@ async fn invalid_snapshot_import_keeps_the_live_board_and_its_history() {
 /// ✉️ A Block catalog becomes one undoable edit, and its kind places with authored geometry.
 #[semio_framework_async_macros::async_test]
 async fn portable_block2d_catalog_merges_and_undoes_in_the_editor() {
-    let source = semio_framework_pack_json::from_json_str(fixture_text!("../../../../🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("portable catalog fixture");
+    let source: Value = semio_framework_pack_json::from_json_str(fixture_text!("../../../../🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("portable catalog fixture");
     let case = &source["catalogTransfer"];
     let catalog = &case["catalog"];
     let file = case["filename"].as_str().expect("filename");
@@ -342,7 +342,7 @@ async fn portable_block2d_catalog_merges_and_undoes_in_the_editor() {
 /// 🧩 Imports and revises overlapping catalog rules without modifying another catalog.
 #[semio_framework_async_macros::async_test]
 async fn portable_block2d_catalog_rules_are_owned_and_reconciled() {
-    let source = semio_framework_pack_json::from_json_str(fixture_text!("../../../../🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("catalog fixture");
+    let source: Value = semio_framework_pack_json::from_json_str(fixture_text!("../../../../🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("catalog fixture");
     let case = &source["catalogOwnership"];
     let mut app = app_with_registry();
     let import = |app: &mut _, catalog: &Value| {

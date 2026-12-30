@@ -31,6 +31,7 @@
     },
     "newMinRadius": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Minimum radius of gyration i_min",

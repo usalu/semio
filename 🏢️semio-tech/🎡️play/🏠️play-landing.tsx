@@ -5,7 +5,7 @@
 // #endregion 🧲️Header
 
 import * as React from "react";
-import { useUiCallback as useCallback, useUiMemo as useMemo, useUiState as useState } from "@semio-tech/ui-react/runtime";
+import { useUiCallback as useCallback, useUiEffect as useEffect, useUiMemo as useMemo, useUiState as useState } from "@semio-tech/ui-react/runtime";
 import {
   CardGridCell,
   LayeredOverview,
@@ -29,7 +29,7 @@ import {
   type LayeredDirection,
   type LayeredPane,
 } from "@semio-tech/ui-react";
-import { createBrowserStoragePort, type ShellLocale } from "@semio-tech/framework";
+import { createBrowserStoragePort, type IntroductionDefinition, type ShellLocale } from "@semio-tech/framework";
 import { PlayCard } from "./⚛️play-card.tsx";
 import { PLAY_PANES, playIntroduction, SEMIO_TECH_PLAY_LOGO_SVG, type PlayPaneSpec } from "./🪧️brand.ts";
 
@@ -97,6 +97,21 @@ function playGrid(columns: number) {
  * introduction never fights a wasm boot, every later one a 35 s plugin-load budget; a pristine shell untouched for two minutes is released. */
 const PLAY_LIFECYCLE = { budget: 4, warmStartMs: 4_000, warmIntervalMs: 35_000, suspendIdleMs: 2 * 60_000 } as const;
 
+/** 🏷️ What differs between the sites built on this landing. */
+export type PlayProduct = {
+  readonly name: Readonly<Record<ShellLocale, string>>;
+  readonly logoSvg: string;
+  readonly introduction: (locale: ShellLocale) => IntroductionDefinition;
+  readonly appCount?: (locale: ShellLocale, count: number) => string;
+  readonly gridLabel?: (locale: ShellLocale) => string;
+  readonly poster?: (pane: PlayPaneSpec) => string | undefined;
+  readonly tagline?: (pane: PlayPaneSpec, locale: ShellLocale) => string;
+  readonly footer?: (locale: ShellLocale) => React.ReactNode;
+  readonly lifecycle: (mobile: boolean) => Readonly<{ budget: number; warmOnOverview?: boolean; warmStartMs: number; warmIntervalMs: number; suspendIdleMs: number }>;
+};
+
+const PLAY_PRODUCT: PlayProduct = { name: { en: "semio Play", de: "semio Play" }, logoSvg: SEMIO_TECH_PLAY_LOGO_SVG, introduction: playIntroduction, lifecycle: () => PLAY_LIFECYCLE };
+
 /** 📏️ When swiping, the cards and the neighbour hints stay below the navbar, which lies over the top of the overview. */
 const PLAY_INSETS = { top: "var(--navbar-band-height)" } as const;
 
@@ -106,8 +121,9 @@ const playPaneShortLabel = (pane: (typeof PLAY_PANES)[number]): string => pane.b
 const PLAY_SPECS = new Map(PLAY_PANES.map((pane) => [pane.id, pane]));
 
 /** 🃏️ An app's card, in its own cell of the card grid (when swiping, the overview centres it on its page itself). */
-function renderPlayCard(page: LayeredPane, state: LayeredCardState, cells: ReturnType<typeof playGrid>["cells"]) {
-  const card = <PlayCard pane={PLAY_SPECS.get(page.id)!} onClick={state.open} />;
+function renderPlayCard(page: LayeredPane, state: LayeredCardState, cells: ReturnType<typeof playGrid>["cells"], product: PlayProduct, locale: ShellLocale) {
+  const pane = PLAY_SPECS.get(page.id)!;
+  const card = <PlayCard pane={pane} tagline={product.tagline?.(pane, locale)} onClick={state.open} />;
   if (state.mode === "swipe") return card;
   const cell = cells[page.id]!;
   return (
@@ -119,8 +135,8 @@ function renderPlayCard(page: LayeredPane, state: LayeredCardState, cells: Retur
 //#endregion 🎡️PlayPages
 
 //#region 🎡️PlayLanding
-export function PlayLanding({locale, renderPane}: {readonly locale: ShellLocale; readonly renderPane: (pane: PlayPaneSpec, opened: boolean, locale: ShellLocale) => React.ReactNode}) {
-  const pages: readonly LayeredPane[] = useMemo(() => PLAY_PANES.map(pane => ({id:pane.id,label:pane.label,shortLabel:playPaneShortLabel(pane),icon:pane.icon,capturePoster:capturePosterFromCanvases,render:({opened}:{opened:boolean})=>renderPane(pane,opened,locale) })), [locale, renderPane]);
+export function PlayLanding({locale, renderPane, product = PLAY_PRODUCT}: {readonly locale: ShellLocale; readonly renderPane: (pane: PlayPaneSpec, opened: boolean, locale: ShellLocale) => React.ReactNode; readonly product?: PlayProduct}) {
+  const pages: readonly LayeredPane[] = useMemo(() => PLAY_PANES.map(pane => ({id:pane.id,label:pane.label,shortLabel:playPaneShortLabel(pane),icon:pane.icon,poster:product.poster?.(pane),capturePoster:capturePosterFromCanvases,render:({opened}:{opened:boolean})=>renderPane(pane,opened,locale) })), [locale, renderPane, product]);
   const viewportMobile = useMediaQuery(UI_MOBILE_MEDIA_QUERY);
   const wide = useMediaQuery("(min-width: 90rem)");
   const desktop = useMediaQuery("(min-width: 64rem)");
@@ -128,12 +144,23 @@ export function PlayLanding({locale, renderPane}: {readonly locale: ShellLocale;
   const availableColumns = extraWide ? 8 : wide ? 6 : desktop ? 4 : 3;
   const columns = viewportMobile ? PLAY_GRID.columns : Math.min(availableColumns, PLAY_GRID.columns);
   const grid = useMemo(() => playGrid(columns), [columns]);
-  const renderCard = useCallback((page: LayeredPane, card: LayeredCardState) => renderPlayCard(page, card, grid.cells), [grid]);
+  const renderCard = useCallback((page: LayeredPane, card: LayeredCardState) => renderPlayCard(page, card, grid.cells, product, locale), [grid, product, locale]);
   const surfaceChrome = useMemo(() => {
     const device: "mobile" | "tablet" | "desktop" = viewportMobile ? "mobile" : !desktop || readStoredUiChromeLayout(playStorage) === "tablet" ? "tablet" : "desktop";
     return { appearance: readStoredUiChromeAppearance(playStorage), device, driver: readStoredUiDriver(playStorage) };
   }, [desktop, viewportMobile]);
   useElementsSurfaceChrome(surfaceChrome);
+
+  const [footer, setFooter] = useState<HTMLElement | null>(null);
+  const [footerHeight, setFooterHeight] = useState(0);
+  useEffect(() => {
+    if (!footer) return;
+    const observer = new ResizeObserver(() => setFooterHeight(footer.offsetHeight));
+    observer.observe(footer);
+    return () => observer.disconnect();
+  }, [footer]);
+  const insets = useMemo(() => (footerHeight ? { ...PLAY_INSETS, bottom: `${footerHeight}px` } : PLAY_INSETS), [footerHeight]);
+  const overlayStyle = useMemo(() => (footerHeight ? { ...grid.style, paddingBlockEnd: `${footerHeight}px` } : grid.style), [grid, footerHeight]);
 
   const [introductionStep, setIntroductionStep] = useState(0);
   const [introductionDismissed, setIntroductionDismissed] = useState(false);
@@ -148,13 +175,13 @@ export function PlayLanding({locale, renderPane}: {readonly locale: ShellLocale;
   const down = useLabelFormatter(playLandingUiLabel("play.landing.neighbourDown"));
   const labels = useMemo(
     () => ({
-      grid: gridLabel,
+      grid: product.gridLabel?.(locale) ?? gridLabel,
       overview: overviewLabel,
       waiting: (page: LayeredPane) => waitingLabel({ label: page.label }),
       failed: (page: LayeredPane) => failedLabel({ label: page.label }),
       neighbour: (page: LayeredPane, direction: LayeredDirection) => ({ up, left, right, down })[direction]({ label: page.label }),
     }),
-    [gridLabel, overviewLabel, waitingLabel, failedLabel, up, left, right, down],
+    [product, locale, gridLabel, overviewLabel, waitingLabel, failedLabel, up, left, right, down],
   );
   const dismissIntroduction = useCallback((id: string | null) => id !== null && setIntroductionDismissed(true), []);
 
@@ -162,24 +189,24 @@ export function PlayLanding({locale, renderPane}: {readonly locale: ShellLocale;
     opened ? null : (
       <>
         {introductionDismissed ? null : (
-          <UIIntroduction introduction={playIntroduction(locale)} stepIndex={introductionStep} completedInteractionIndices={[]} onStepIndexChange={setIntroductionStep} onDismiss={() => setIntroductionDismissed(true)} />
+          <UIIntroduction introduction={product.introduction(locale)} stepIndex={introductionStep} completedInteractionIndices={[]} onStepIndexChange={setIntroductionStep} onDismiss={() => setIntroductionDismissed(true)} />
         )}
         {revealed ? null : (
           <div className="pointer-events-none absolute inset-x-0 top-0 z-40">
             <Navbar
-              label="semio Play"
+              label={product.name[locale]}
               items={[
                 {
                   key: "logoAndTitle",
                   centered: true,
                   content: (
                     <div className="flex min-w-0 shrink-0 items-center gap-single">
-                      <ShellBrandLogo svg={SEMIO_TECH_PLAY_LOGO_SVG} className="size-workbench shrink-0" />
+                      <ShellBrandLogo svg={product.logoSvg} className="size-workbench shrink-0" />
                       <span data-slot="app-name" className="px-single text-sm font-semibold text-foreground">
-                        semio Play
+                        {product.name[locale]}
                       </span>
                       <span data-slot="play-app-count" className="text-xs text-muted-foreground">
-                        {appCountLabel}
+                        {product.appCount?.(locale, PLAY_PANES.length) ?? appCountLabel}
                       </span>
                     </div>
                   ),
@@ -189,6 +216,11 @@ export function PlayLanding({locale, renderPane}: {readonly locale: ShellLocale;
             />
           </div>
         )}
+        {product.footer ? (
+          <footer ref={setFooter} className="absolute inset-x-0 bottom-0 z-40">
+            {product.footer(locale)}
+          </footer>
+        ) : null}
       </>
     );
 
@@ -198,11 +230,11 @@ export function PlayLanding({locale, renderPane}: {readonly locale: ShellLocale;
       cells={grid.cells}
       renderCard={renderCard}
       overlayClassName="grid items-stretch"
-      overlayStyle={grid.style}
+      overlayStyle={overlayStyle}
       renderChrome={renderChrome}
       mode={viewportMobile ? "swipe" : "strip"}
-      insets={PLAY_INSETS}
-      lifecycle={PLAY_LIFECYCLE}
+      insets={insets}
+      lifecycle={product.lifecycle(viewportMobile)}
       labels={labels}
       onOpenedIdChange={dismissIntroduction}
     />

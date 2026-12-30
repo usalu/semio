@@ -70,8 +70,8 @@
           "de": "Luftkreislauf"
         },
         "description": {
-          "en": "Air loop the outdoor air system feeds, by id.",
-          "de": "Luftkreislauf, den das Außenluftsystem versorgt, per ID."
+          "en": "Air loop the outdoor air system feeds, by id. Remove the central-air design first; each loop accepts one outdoor-air system.",
+          "de": "Luftkreislauf, den das Außenluftsystem versorgt, per ID. Entfernen Sie zuerst die zentrale Lüftungsauslegung; jeder Luftkreislauf erlaubt ein Außenluftsystem."
         },
         "ref": {
           "kind": "airLoop"
@@ -170,7 +170,7 @@
       "duplicate": {
         "level": "fatal",
         "code": "mutation.duplicate-id",
-        "message": "An object with this identity already exists."
+        "message": "The outdoor-air system identity or its air loop is already in use."
       },
       "missing": {
         "level": "error",
@@ -186,6 +186,11 @@
         "level": "error",
         "code": "mutation.target-missing",
         "message": "The original referenced entity does not exist."
+      },
+      "referenced": {
+        "level": "error",
+        "code": "mutation.target-referenced",
+        "message": "Remove the central-air design before adding an outdoor-air system."
       }
     },
     "validationBeforeRank": true,
@@ -198,6 +203,10 @@
           "AirLoops"
         ],
         "target": "input"
+      },
+      {
+        "input": "air_loop_id",
+        "kind": "absent-air-loop-dependencies"
       }
     ],
     "defaultRank": "append",

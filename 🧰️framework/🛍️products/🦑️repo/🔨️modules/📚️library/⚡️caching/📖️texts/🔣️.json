@@ -3075,6 +3075,10 @@
       "en": "Closed Cargo manifest closure required",
       "de": "Geschlossener Cargo-Manifestabschluss erforderlich"
     },
+    "cargo.unreadable-cargo-manifest": {
+      "en": "Cargo manifest unreadable: {path}: {cause}",
+      "de": "Cargo-Manifest nicht lesbar: {path}: {cause}"
+    },
     "cargo.bounded-cargo-manifest-required": {
       "en": "Bounded Cargo manifest required: {path}",
       "de": "Begrenztes Cargo-Manifest erforderlich: {path}"

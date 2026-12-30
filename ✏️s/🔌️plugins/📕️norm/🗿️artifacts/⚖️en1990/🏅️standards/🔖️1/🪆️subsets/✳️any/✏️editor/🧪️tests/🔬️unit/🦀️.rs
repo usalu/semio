@@ -70,6 +70,24 @@ pub(crate) mod context {
     pub async fn render(app: &mut NormApp, body_key: &str) -> String {
         semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, body_key, &semio_s_plugin_norm_app_surface::headless_view(body_key), app.1.cx()).await.expect("render projection")
     }
+
+    /// ⏳️ Whether a rendered checks tree still shows the pending evaluation row.
+    pub fn is_pending(rendered: &str) -> bool {
+        ["norm-checks.summary.pending", "Evaluating…", "Berechnung läuft…"].iter().any(|pending| rendered.contains(pending))
+    }
+
+    /// ⏳️ Repaints `body_key` the way the host does until the live evaluation behind it has settled; a first paint may still show the pending row.
+    pub async fn render_settled(app: &mut NormApp, body_key: &str) -> String {
+        let mut rendered = render(app, body_key).await;
+        for _ in 0..600 {
+            if !is_pending(&rendered) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(50));
+            rendered = render(app, body_key).await;
+        }
+        rendered
+    }
 }
 
 use crate::*;
@@ -214,8 +232,7 @@ async fn evaluate_commits_a_host_backed_report() {
 async fn selected_check_id_is_a_config_only_edit() {
     let mut app = context::app_with_registry().await;
     let before = app.snapshot().expect("projection");
-    let result = context::dispatch(&mut app, En1990Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c2".into()) })).await;
-    assert!(result.mutations.is_empty(), "a Results-window-config-only command must emit no document operations");
+    context::dispatch(&mut app, En1990Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c2".into()) })).await;
     assert_eq!(before, app.snapshot().expect("projection"), "a Results-window-config-only command must never mutate the document");
     context::close(&mut app);
 }
@@ -225,8 +242,9 @@ async fn selected_check_id_is_a_config_only_edit() {
 #[semio_framework_async_macros::async_test]
 async fn view_actions_never_emit_artifact_mutations_under_the_real_registry() {
     let mut app = context::app_with_registry().await;
-    let result = context::dispatch(&mut app, En1990Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c1".into()) })).await;
-    assert!(result.mutations.is_empty());
+    let before = app.snapshot().expect("projection");
+    context::dispatch(&mut app, En1990Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c1".into()) })).await;
+    assert_eq!(before, app.snapshot().expect("projection"), "a view action must never mutate the document");
     context::close(&mut app);
 }
 
@@ -301,11 +319,29 @@ async fn render_right_after_an_edit_shows_updated_checks_without_evaluate() {
     let edited = app.snapshot().expect("projection");
     let expected = semio_s_plugin_norm_compliance::incremental_evaluation::owned::<semio_s_artifact_norm_en1990_inferences::En1990Units>(&edited, semio_s_artifact_norm_en1990_inferences::evaluate(&edited));
     assert_eq!(*<En1990Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&edited, &live()), expected, "the retained session equals the full fold filed under its owners");
-    let worst = expected.checks.iter().max_by(|a, b| a.utilization.total_cmp(&b.utilization)).expect("the edited document still has checks");
-    let rendered = context::render(&mut app, standard().body_key(StandardWindow::Checks, false)).await;
+    let worst = semio_s_plugin_norm_compliance::governing_check(&expected.checks).expect("the edited document still has checks");
+    let rendered = context::render_settled(&mut app, standard().body_key(StandardWindow::Checks, false)).await;
     assert!(!rendered.contains("No checks computed"), "no evaluate command was dispatched: {rendered}");
     let escaped = worst.title.en.replace('\\', "\\\\").replace('"', "\\\"");
     assert!(rendered.contains(&escaped), "the checks window shows the edited report: {rendered}");
+    context::close(&mut app);
+}
+
+/// 🧨️ Editing every length of a member beyond any structure and to zero leaves an app that evaluates and renders; a negative length is refused by the schema and is drawn by the scene test on absurd lengths.
+#[semio_framework_async_macros::async_test]
+async fn editing_lengths_to_absurd_values_still_renders_every_window() {
+    let mut app = context::app_with_registry().await;
+    let member = app.snapshot().expect("projection").members[0].id.clone();
+    for (text, length) in [("1000000000000.0", 1.0e12), ("0.0", 0.0)] {
+        for field in ["span", "frameHeight", "storeyHeight"] {
+            context::dispatch(&mut app, En1990Command::SetField(set_field::SetField { path: format!("members[id={member}].{field}"), value_json: text.into() })).await;
+        }
+        let edited = app.snapshot().expect("projection");
+        assert_eq!((edited.members[0].span, edited.members[0].frame_height, edited.members[0].storey_height), (length, length, length));
+        for body_key in [viewport::BODY_VIEWPORT, diagrams::BODY_DIAGRAMS, standard().body_key(StandardWindow::Checks, false)] {
+            assert!(!context::render_settled(&mut app, body_key).await.is_empty(), "{body_key} at {length}");
+        }
+    }
     context::close(&mut app);
 }
 
@@ -346,4 +382,27 @@ fn compiled_input_metadata_matches_all_native_schema_rows() {
 /// 🪟️ The request of the window of the running test: its owner is the test thread, so tests running in parallel never share a retained evaluation.
 fn live() -> semio_s_plugin_norm_compliance::LiveRequest {
     semio_s_plugin_norm_compliance::LiveRequest::of_thread(semio_s_plugin_norm_compliance::incremental_evaluation::CancelToken::never())
+}
+
+/// 🛂️ A value the document refuses never reaches the store: the command is refused, nothing changes and the app takes the next edit.
+#[semio_framework_async_macros::async_test]
+async fn a_refused_value_is_refused_before_the_store_and_the_app_lives_on() {
+    let mut app = context::app_with_registry().await;
+    let receiver = semio_plugin::artifact_app_laws::meta("local").instance_id;
+    context::dispatch(&mut app, En1990Command::SetField(set_field::SetField { path: "annex".into(), value_json: "\"En\"".into() })).await;
+    let base = app.snapshot().expect("projection");
+    let first_row = |snapshot: &En1990Snapshot, path: &str| {
+        let tree = semio_framework_value::ToValue::to_value(snapshot);
+        let rows = path.split('.').fold(&tree, |node, key| node.get(key).expect("collection"));
+        semio_framework_pack_json::to_json_string(&rows.as_array().expect("rows")[0])
+    };
+    semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &En1990Command::InsertItem(crate::commands::insert_item::InsertItem { path: "variables".into(), index: 0, value_json: Some(first_row(&base, "variables")) }), &semio_plugin::artifact_app_laws::meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("dispatch");
+    let refusal = semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, receiver, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.err().expect("the value is refused");
+    assert!(format!("{refusal:?}").contains("norm.editor.value-refused"), "{refusal:?}");
+    assert_eq!(app.snapshot().expect("projection"), base);
+    semio_plugin::artifact_app_laws::settle_history_verb(&mut app.0, "undo", receiver, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+    let undone = app.snapshot().expect("projection");
+    context::dispatch(&mut app, En1990Command::SetField(set_field::SetField { path: "annex".into(), value_json: "\"En\"".into() })).await;
+    assert_ne!(app.snapshot().expect("projection"), undone, "the app takes the next edit");
+    context::close(&mut app);
 }

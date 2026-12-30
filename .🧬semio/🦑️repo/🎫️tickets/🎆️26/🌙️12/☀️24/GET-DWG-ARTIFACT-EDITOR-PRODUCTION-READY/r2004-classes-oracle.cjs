@@ -1,0 +1,11 @@
+const fs = require('node:fs');
+const f = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+const b = [], put = (v,n) => { for(let i=n-1;i>=0;i--) b.push((v>>>i)&1); }, rc=v=>put(v,8), rs=v=>{rc(v&255);rc(v>>>8)}, rl=v=>{rs(v&65535);rs(v>>>16)}, bs=v=>{if(v===0)put(2,2);else if(v===256)put(3,2);else if(v<=255){put(1,2);rc(v)}else{put(0,2);rs(v)}}, bl=v=>{if(v===0)put(2,2);else if(v<=255){put(1,2);rc(v)}else{put(0,2);rl(v)}};
+const strings = [[67,97,102,233], [87,105,100,103,101,116], [87,73,68,71,69,84]];
+const c=f.classes[0]; const decoder=new TextDecoder('windows-1252',{fatal:true});
+[c.applicationName,c.cppClassName,c.dxfName].forEach((v,i)=>{if(decoder.decode(Uint8Array.from(strings[i]))!==v)throw Error('codepage')});
+bs(c.number);rc(0);rc(0);put(1,1);bs(c.number);bs(c.proxyFlags);for(const s of strings){bs(s.length);s.forEach(rc)}put(c.wasZombie?1:0,1);bs(c.itemClassId);bl(c.objectCount);bs(c.dwgVersion);bs(c.maintenanceVersion);c.reservedValues.forEach(bl);while(b.length%8)b.push(0);
+const payload=[];for(let i=0;i<b.length;i+=8)payload.push(b.slice(i,i+8).reduce((a,v)=>a*2+v,0));
+const n=payload.length, out=[141,161,196,184,196,169,248,197,192,220,244,95,231,207,182,138,n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255,...payload];
+let crc=0xc0c1;for(const x of out.slice(16)){crc^=x;for(let i=0;i<8;i++)crc=crc&1?(crc>>>1)^0xa001:crc>>>1}out.push(crc&255,crc>>>8,114,94,59,71,59,86,7,58,63,35,11,160,24,48,73,117,...Array(8).fill(0));
+if(JSON.stringify(out)!==JSON.stringify(f.bytes))throw Error('section mismatch');console.log('verified');

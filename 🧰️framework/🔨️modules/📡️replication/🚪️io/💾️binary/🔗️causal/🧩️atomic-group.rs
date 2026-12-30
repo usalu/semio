@@ -358,4 +358,35 @@ impl ByteReadSource for VerifiedAtomicBackbone<'_> {
     }
 }
 
+impl semio_framework_replication_wire_core::RetainedWireByteSource for VerifiedAtomicBackbone<'_> {
+    fn original_source_identity(&self) -> semio_framework_replication_wire_core::OriginalWireSourceIdentity {
+        semio_framework_replication_wire_core::OriginalWireSourceIdentity { address: self.pieces.as_ptr() as usize, extent: self.extent, range_start: 0, authority: None }
+    }
+    fn byte_at(&self, index: usize) -> Option<u8> { ByteReadSource::byte_at(self, index) }
+}
+
 fn refusal(reason: &'static str) -> ValueError { ValueError::literal(ValueRefusalKind::InvalidValue, reason) }
+
+#[cfg(test)]
+mod verified_source_tests {
+    use super::*;
+    use semio_framework_replication_wire_core::RetainedWireByteSource;
+    #[test]
+    fn verified_group_lends_stable_original_bytes() {
+        let law: serde_json::Value = serde_json::from_str(include_str!("verified-source.json")).unwrap();
+        let bytes: Vec<u8> = law["payload"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect();
+        let mut part = vec![0; ATOMIC_BACKBONE_HEADER_BYTES];
+        part.extend_from_slice(&bytes);
+        let mut pieces: [Option<CausalPayload>; PARTS] = std::array::from_fn(|_| None);
+        pieces[0] = Some(CausalPayload::try_from_slice(&part).unwrap());
+        let first = VerifiedAtomicBackbone { extent: bytes.len(), pieces: &pieces };
+        let second = VerifiedAtomicBackbone { extent: bytes.len(), pieces: &pieces };
+        assert_eq!(first.original_source_identity(), second.original_source_identity());
+        assert_eq!((0..bytes.len()).map(|index| RetainedWireByteSource::byte_at(&first, index).unwrap()).collect::<Vec<_>>(), bytes);
+        assert_eq!(RetainedWireByteSource::byte_at(&first, bytes.len()), None);
+    }
+}
+
+#[path = "prepared-header.rs"]
+pub mod prepared_header;
+

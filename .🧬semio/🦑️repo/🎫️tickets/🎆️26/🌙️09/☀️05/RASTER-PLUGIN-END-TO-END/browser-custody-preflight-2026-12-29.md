@@ -1,0 +1,9 @@
+# Real-browser custody preflight
+
+Run only against an isolated localhost origin and disposable browser profile after the native build permits a browser slot. Serve a test entry compiled from the actual browser Store and lock-permit modules; import `openIndexedRecordStoreV1` from `🏪️store/🌐️browser-store/🗄️indexed-db/🟦️.ts` and `createBrowserStoreV1` from its parent. Do not substitute `memoryRecordStoreV1` or a lock double. Two pages in the **same browser context** share an origin, IndexedDB and Web Locks; isolated contexts would not establish a shared storage partition.
+
+1. Generate a unique test document key, open the real IndexedDB adapter in both pages, and require `navigator.locks` plus the real permit implementation. Page A acquires the document permit and creates a durable reservation. Page B attempts the same identity and must observe the actual contention/refusal without creating a second reservation. Check the persisted reservation through the real Store, not a harness counter.
+2. Retire A's generation while its operation is pending. Require B's attempt to remain excluded until A's real permit and reservation are released; then permit B to acquire and persist a new generation. Deliver A's delayed completion and assert it cannot overwrite or release B's generation. Verify B's durable record from a fresh page using the same profile.
+3. Close all actual handles and verify the test database can be deleted. Retain the browser, Store receipt and exact source-cut identities and report each observed transition. A timeout, unavailable Web Locks, unresolved reservation, or inaccessible generation identity is an incomplete proof, not a pass.
+
+The normal library integration was still underway at planning time. The fixture entry must bind its final public permit and reservation APIs after that landing; no stable integration API or browser run is claimed here.

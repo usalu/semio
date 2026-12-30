@@ -1,0 +1,21 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import Ajv from "ajv";
+
+const root = process.argv[2];
+assert.ok(root);
+const load = async (path: string) => JSON.parse(await readFile(join(root, path), "utf8"));
+const ajv = new Ajv({ strict: true });
+const transient = ajv.compile(await load("🫧️transient/🔣️.json"));
+const operation = ajv.compile(await load("🫧️transient/🧬️schema/🧬️mutations/🏁️set-solve/🧬️schema/🔣️.json"));
+assert.ok(transient({ payloadJson: "previous", pendingJson: "partial" }));
+assert.ok(transient({ payloadJson: "complete", pendingJson: "" }));
+assert.ok(!transient({ pendingJson: "partial" }));
+assert.ok(!transient({ payloadJson: "previous" }));
+assert.ok(operation({ pendingJson: "partial" }));
+assert.ok(operation({ payloadJson: "complete", pendingJson: "" }));
+assert.ok(!operation({ payloadJson: "incomplete" }));
+assert.ok(!operation({ payloadJson: null, pendingJson: "" }));
+assert.ok(!operation({ pendingJson: "", forgedOrigin: true }));
+console.log("Nine Grid3D transient and operation schema cases passed");

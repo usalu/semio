@@ -1,0 +1,33 @@
+[package]
+workspace = "../../../../../../../../../../.."
+name = "semio-renderer-wgpu-native-archive"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Native bounded archive and byte-reference staging"
+
+[package.metadata.semio]
+role = "framework"
+id = "os-renderer-wgpu-native-archive"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-os-channel-archive = { path = "../../../../../../../📡️spr/🧵️channel/📦️archive/📦️packages/🦀️rust" }
+semio-framework-io-base64 = { path = "../../../../../../../../../../🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
+semio-framework-pack-json = { path = "../../../../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+semio-framework-deflate = { path = "../../../../../../../../../../🔨️modules/🗜️deflate/📦️packages/🦀️rust" }
+semio-framework-blob-port = { path = "../../../../../../../../../../🔨️modules/🫙️blob-port/📦️packages/🦀️rust" }
+semio-framework-replication-mutation = { path = "../../../../../../../../../../🔨️modules/📡️replication/🎮️mutation/📦️packages/🦀️rust" }
+semio-framework-blob-folder = { path = "../../../../../../../../../../🔨️modules/📁️filesystem/🫙️blob-folder/📦️packages/🦀️rust" }
+serde = { version = "1.0.219", features = ["derive"] }
+serde_json = "1.0.140"

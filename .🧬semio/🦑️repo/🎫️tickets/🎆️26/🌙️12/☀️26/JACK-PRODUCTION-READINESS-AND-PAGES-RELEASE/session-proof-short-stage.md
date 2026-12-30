@@ -1,0 +1,5 @@
+# Short session proof stage
+
+The ku stage replaces the long-path ks candidate. Its longest absolute file path is 249 UTF-16 code units. The new session producer is 🌐️static-site/📤️.ts (SHA-256 48d459bb2b08d4fe4581824c118f1ede61566803554eab297878a971954cb9e1); its short test and neutral fixture hash to f0dd22be3963af3c81c80a6f0ee601a19cfe46504b97c5ea6605b5963f76f752 and 20f388a609e10157c19989553787009e09a99478ddfe9fa159bef392314c730b respectively. Old source and test are staged as deletions using Repo base blobs. The registry script and site borrower point to the new producer. The site borrower is exactly the jx staged version plus two import-path substitutions, while its base metadata records the actual live source. It must be composed with jx or reconciled over its landing.
+
+Light Repo Bun run 20261228T042955407Z-56818-4dlgz5 passed four extracted route tests and 46 assertions. All relocated relative imports exist in live source except the separate ka proof owner, which has not landed. No full integration build ran. The historical ks stage evidence is retained; its three overlong working files were removed after pinning the successor.

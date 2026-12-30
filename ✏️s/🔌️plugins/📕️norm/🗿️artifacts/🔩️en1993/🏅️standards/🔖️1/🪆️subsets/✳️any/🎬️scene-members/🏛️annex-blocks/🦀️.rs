@@ -11,6 +11,9 @@ const TROUGHS: usize = 5;
 const TROUGH_DEPTH_RATIO: f64 = 0.8;
 const WEB_OFFSET: f64 = 1.0;
 
+/// 🛢️ The most ring stiffeners the scene draws for one silo; the checks use the spacing, not the drawn rings.
+const RINGS_DRAWN: usize = 200;
+
 fn rings(input: &SceneInput, layout: &Layout, out: &mut Out) {
     let d = input.document;
     for silo in d.silo_shells.iter().filter(|s| s.ring_spacing > 1e-6 && s.ring_area > 0.0 && s.radius > 1e-6 && s.depth > 1e-6 && s.thickness > 1e-6) {
@@ -22,7 +25,8 @@ fn rings(input: &SceneInput, layout: &Layout, out: &mut Out) {
         let thickness = silo.ring_area / height;
         let inner = silo.radius + silo.thickness / 2.0;
         let count = ((silo.depth - 1e-9) / silo.ring_spacing).floor() as usize;
-        for k in 1..=count {
+        let rest = left_out(count, RINGS_DRAWN, ("rings", "Ringsteifen"));
+        for k in 1..=count.min(RINGS_DRAWN) {
             let z = k as f64 * silo.ring_spacing;
             out.push(
                 Spec {
@@ -33,7 +37,7 @@ fn rings(input: &SceneInput, layout: &Layout, out: &mut Out) {
                     role: MaterialRole::Steel,
                     binding: binding(input.report, &[silo.id.as_str()]),
                     name: loc(&format!("Ring stiffener {k} of {}", silo.id), &format!("Ringsteife {k} von {}", silo.id)),
-                    detail: loc(&format!("z = {z:.2} m, A_r = {:.0} mm², spacing {:.2} m", silo.ring_area * 1e6, silo.ring_spacing), &format!("z = {z:.2} m, A_r = {:.0} mm², Abstand {:.2} m", silo.ring_area * 1e6, silo.ring_spacing)),
+                    detail: loc(&format!("z = {z:.2} m, A_r = {:.0} mm², spacing {:.2} m{}", silo.ring_area * 1e6, silo.ring_spacing, rest.0), &format!("z = {} m, A_r = {:.0} mm², Abstand {} m{}", semio_s_plugin_norm_compliance::german_number(format_args!("{z:.2}")), silo.ring_area * 1e6, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", silo.ring_spacing)), rest.1)),
                     layer: LAYER_SHELLS,
                     handles: Vec::new(),
                     deformation: None,
@@ -73,7 +77,7 @@ fn corrugated_webs(input: &SceneInput, layout: &Layout, out: &mut Out) {
                 role: MaterialRole::Steel,
                 binding: binding(input.report, &[panel.id.as_str()]),
                 name: loc(&format!("Corrugated web of {}", panel.id), &format!("Trapezsteg von {}", panel.id)),
-                detail: loc(&format!("a0 {:.0}, a1 {:.0}, d {:.0} mm, t {:.1} mm, h_w {:.2} m; {WAVES} waves shown", panel.corrugation_flat * 1e3, panel.corrugation_projection * 1e3, panel.corrugation_depth * 1e3, panel.thickness * 1e3, panel.web_height), &format!("a0 {:.0}, a1 {:.0}, d {:.0} mm, t {:.1} mm, h_w {:.2} m; {WAVES} Wellen dargestellt", panel.corrugation_flat * 1e3, panel.corrugation_projection * 1e3, panel.corrugation_depth * 1e3, panel.thickness * 1e3, panel.web_height)),
+                detail: loc(&format!("a0 {:.0}, a1 {:.0}, d {:.0} mm, t {:.1} mm, h_w {:.2} m; {WAVES} waves shown", panel.corrugation_flat * 1e3, panel.corrugation_projection * 1e3, panel.corrugation_depth * 1e3, panel.thickness * 1e3, panel.web_height), &format!("a0 {:.0}, a1 {:.0}, d {:.0} mm, t {} mm, h_w {} m; {WAVES} Wellen dargestellt", panel.corrugation_flat * 1e3, panel.corrugation_projection * 1e3, panel.corrugation_depth * 1e3, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", panel.thickness * 1e3)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", panel.web_height)))),
                 layer: LAYER_PLATES,
                 handles: Vec::new(),
                 deformation: None,
@@ -116,7 +120,7 @@ fn decks(input: &SceneInput, layout: &Layout, out: &mut Out) {
                 role: MaterialRole::Steel,
                 binding: binding(input.report, &[bf.id.as_str()]),
                 name: loc(&format!("Deck plate of {}", bf.id), &format!("Fahrbahnblech von {}", bf.id)),
-                detail: loc(&format!("t = {:.0} mm, cross beam spacing {:.2} m, {TROUGHS} troughs at {:.0} mm", bf.deck_thickness * 1e3, length, bf.trough_spacing * 1e3), &format!("t = {:.0} mm, Querträgerabstand {:.2} m, {TROUGHS} Tröge im Abstand {:.0} mm", bf.deck_thickness * 1e3, length, bf.trough_spacing * 1e3)),
+                detail: loc(&format!("t = {:.0} mm, cross beam spacing {:.2} m, {TROUGHS} troughs at {:.0} mm", bf.deck_thickness * 1e3, length, bf.trough_spacing * 1e3), &format!("t = {:.0} mm, Querträgerabstand {} m, {TROUGHS} Tröge im Abstand {:.0} mm", bf.deck_thickness * 1e3, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", length)), bf.trough_spacing * 1e3)),
                 layer: LAYER_PLATES,
                 handles: super::handles::ids(d, layout, &bf.id),
                 deformation: None,
@@ -134,7 +138,7 @@ fn decks(input: &SceneInput, layout: &Layout, out: &mut Out) {
                     role: MaterialRole::Steel,
                     binding: binding(input.report, &[bf.id.as_str()]),
                     name: loc(&format!("Trough {} of {}", i + 1, bf.id), &format!("Trog {} von {}", i + 1, bf.id)),
-                    detail: loc(&format!("width {:.0} mm, wall {:.1} mm (depth illustrative)", bf.trough_width * 1e3, wall * 1e3), &format!("Breite {:.0} mm, Wand {:.1} mm (Tiefe veranschaulichend)", bf.trough_width * 1e3, wall * 1e3)),
+                    detail: loc(&format!("width {:.0} mm, wall {:.1} mm (depth illustrative)", bf.trough_width * 1e3, wall * 1e3), &format!("Breite {:.0} mm, Wand {} mm (Tiefe veranschaulichend)", bf.trough_width * 1e3, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", wall * 1e3)))),
                     layer: LAYER_PLATES,
                     handles: Vec::new(),
                     deformation: None,

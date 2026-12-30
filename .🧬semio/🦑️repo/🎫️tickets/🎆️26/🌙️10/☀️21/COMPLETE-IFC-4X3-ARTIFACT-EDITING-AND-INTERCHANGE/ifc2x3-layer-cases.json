@@ -1,0 +1,1 @@
+[{"id":"ceiling","accept":true},{"id":"shared","accept":true},{"id":"ambiguous","accept":false},{"id":"bad-direction","accept":false},{"id":"bad-layer","accept":false},{"id":"zero-layer","accept":false},{"id":"tiny-layer","accept":true},{"id":"negative-tiny","accept":false},{"id":"unknown-unit","accept":true},{"id":"ambiguous-unit","accept":true},{"id":"stale","accept":false}]

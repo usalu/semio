@@ -17,6 +17,7 @@ pub trait MembershipPath:RowBranchPath where Self::Row:EntityRow+SnapshotProject
  fn destination(_: &Self::Payload)->Option<usize>{None}
  fn item_key(v:Self::Item)->u32;
  fn valid_member(_:Self::Item)->bool{true}
+ fn guard_air_design()->bool{false}
  fn references()->&'static[ReferenceCollection]{&[]}
  fn reference_key(_:RetainedCloneRef<'_,Self::Payload>)->Result<RetainedCloneRef<'_,u32>,ValueError>{Err(invalid())}
  fn read(r:&Self::Row)->&SealedShared<Self::Values>;
@@ -27,7 +28,7 @@ pub trait MembershipPath:RowBranchPath where Self::Row:EntityRow+SnapshotProject
 pub struct MembershipPreparation<S:MembershipPath> where S::Row:EntityRow+SnapshotProjection<Output=Box<S::Row>>{
  original:Bound,input:Bound,body:Option<usize>,lookup:Option<Box<RetainedEntityLookup<S::Row>>>,row:Option<Box<RetainedOwnedProjection<S::Row>>>,reference:Option<Box<ReferenceLookup>>,tail:Option<Box<RowTail<S>>>,
  values:Held<Builder<S>>,raw:Held<S::Values>,replacement:Held<SealedShared<S::Values>>,displaced:Held<SealedShared<S::Values>>,
- rank:Option<usize>,scan:usize,found:Option<usize>,ordered:Option<usize>,selected:Option<MembershipInverse<S::Item>>,copied:usize,reference_index:usize,reference_found:bool,outcome:Option<RowOutcome>,source_target:bool,phase:u8,closing:bool,flight:Flight,
+ rank:Option<usize>,scan:usize,guard_index:usize,found:Option<usize>,ordered:Option<usize>,selected:Option<MembershipInverse<S::Item>>,copied:usize,reference_index:usize,reference_found:bool,outcome:Option<RowOutcome>,source_target:bool,phase:u8,closing:bool,flight:Flight,
 }
 impl<S:MembershipPath> MembershipPreparation<S> where S::Row:EntityRow+SnapshotProjection<Output=Box<S::Row>>{
  fn old(&self)->Result<&S::Values,ValueError>{Ok(S::read(self.row.as_ref().ok_or_else(invalid)?.borrow()?.get()).get())}
@@ -40,7 +41,7 @@ impl<S:MembershipPath> MembershipPreparation<S> where S::Row:EntityRow+SnapshotP
 crate::custody::std_cursor!([S:MembershipPath] MembershipPreparation<S>,[S::Row:EntityRow+SnapshotProjection<Output=Box<S::Row>>],|s|s.begin_close());
 impl<S:MembershipPath> RowFieldPreparation for MembershipPreparation<S> where S::Row:EntityRow+SnapshotProjection<Output=Box<S::Row>>{
  type Input=S::Payload;type Inverse=MembershipInverse<S::Item>;
- fn new()->Self{Self{original:Default::default(),input:Default::default(),body:None,lookup:None,row:None,reference:None,tail:None,values:Default::default(),raw:Default::default(),replacement:Default::default(),displaced:Default::default(),rank:None,scan:0,found:None,ordered:None,selected:None,copied:0,reference_index:0,reference_found:false,outcome:None,source_target:false,phase:0,closing:false,flight:Default::default()}}
+ fn new()->Self{Self{original:Default::default(),input:Default::default(),body:None,lookup:None,row:None,reference:None,tail:None,values:Default::default(),raw:Default::default(),replacement:Default::default(),displaced:Default::default(),rank:None,scan:0,guard_index:0,found:None,ordered:None,selected:None,copied:0,reference_index:0,reference_found:false,outcome:None,source_target:false,phase:0,closing:false,flight:Default::default()}}
  fn check(&self,p:RetainedCloneRef<'_,Self::Input>,_:Option<RetainedCloneRef<'_,u32>>,o:RetainedCloneRef<'_,EnergyModelSnapshot>)->Result<(),ValueError>{p.check_binding(&self.input.0)?;o.check_binding(&self.original.0)?;Ok(())}
  fn quote(&self,p:RetainedCloneRef<'_,Self::Input>,k:Option<RetainedCloneRef<'_,u32>>,o:RetainedCloneRef<'_,EnergyModelSnapshot>,body:usize,max:u64)->Result<Quote,ValueError>{if self.closing||self.phase>=99||self.body.is_some_and(|b|b!=body)||!self.flight.idle(){return Err(invalid());}self.check(p,k,o)?;
   let lookup=||self.lookup.as_ref().ok_or_else(invalid);let reference=||self.reference.as_ref().ok_or_else(invalid);
@@ -51,6 +52,7 @@ impl<S:MembershipPath> RowFieldPreparation for MembershipPreparation<S> where S:
    3=>Ok((nested(lookup()?.demand(S::rows(o),S::key(p))?,1)?,lookup()?.advance_work_demand(S::rows(o),S::key(p))?)),
    4=>if lookup()?.result()==Some(None){Ok((scalar(3),1))}else{let mut d=nested(lookup()?.take_demand()?,2*size_of::<RetainedOwnedProjection<S::Row>>()+4*size_of::<usize>()+1)?;d.capacity_bytes+=size_of::<RetainedOwnedProjection<S::Row>>();Ok((d,1))},
    5=>Ok((Cursor::demand(&self.lookup,body)?,Cursor::work(&self.lookup,body)?)),
+   32=>{let rows=&o.get().model.systems.get().air_system_designs;if self.guard_index<rows.len(){Ok((nested(rows.rank_observation_demand(self.guard_index)?,2*size_of::<usize>()+1)?,rows.rank_observation_work_demand(self.guard_index)?))}else{Ok((scalar(1),1))}},
    6|9|10=>Ok((scalar(8*size_of::<usize>()+4*size_of::<S::Item>()+8),1)),
    7=>Ok((birth::<ReferenceLookup>(),1)),
    8=>{let(d,w)=reference()?.quote(o,S::reference_key(p)?)?;Ok((nested(d,1)?,w))},
@@ -79,7 +81,8 @@ impl<S:MembershipPath> RowFieldPreparation for MembershipPreparation<S> where S:
  2=>{self.lookup=Some(Box::new(RetainedEntityLookup::new()));self.phase=3;p=receipt(birth::<RetainedEntityLookup<S::Row>>());},
  3=>{let c=self.lookup.as_mut().ok_or_else(invalid)?;p=add(c.advance(S::rows(o),S::key(payload),&mut effect.nested(child(g,1)))?.progress(),1)?;if c.result().is_some(){self.phase=4;}},
  4=>{let c=self.lookup.as_mut().ok_or_else(invalid)?;if c.result()==Some(None){self.fail(RowOutcome::Missing,false);p=receipt(scalar(3));}else{let extra=2*size_of::<RetainedOwnedProjection<S::Row>>()+4*size_of::<usize>()+1;let bytes=size_of::<RetainedOwnedProjection<S::Row>>();let mut cg=child(g,extra);cg.maximum_capacity_bytes=cg.maximum_capacity_bytes.saturating_sub(bytes);let(row,r)=c.take(&mut effect.nested(cg))?.ok_or_else(invalid)?;self.rank=c.result().ok_or_else(invalid)?;self.row=Some(Box::new(row));c.begin_close();p=add(r,extra)?;p.retained_capacity_bytes+=bytes;self.phase=5;}},
- 5=>{let step=custody::finish(&mut self.flight,&mut self.lookup,body,effect,&mut work,recover)?;p=step.progress();if self.lookup.is_none(){self.phase=6;}},
+ 5=>{let step=custody::finish(&mut self.flight,&mut self.lookup,body,effect,&mut work,recover)?;p=step.progress();if self.lookup.is_none(){self.phase=if S::guard_air_design(){32}else{6};}},
+ 32=>{if !effect.performed(units)?{return Err(invalid().into())}let rows=&o.get().model.systems.get().air_system_designs;if self.guard_index<rows.len(){let row=rows.get(self.guard_index).ok_or_else(invalid)?;if row.air_loop_id.0==*S::key(payload).get(){self.fail(RowOutcome::Referenced,false);}else{self.guard_index+=1;}p=receipt(nested(rows.rank_observation_demand(self.guard_index.saturating_sub(usize::from(self.outcome.is_none())))?,2*size_of::<usize>()+1)?);}else{self.phase=6;p=receipt(scalar(1));}},
  6=>{p=receipt(scalar(1));let len=self.old()?.len();let invalid_rank=S::PRECHECK_INDEX&&S::index(payload.get()).is_some_and(|index|if S::REPLACE{index>=len}else{index>len});if invalid_rank{self.fail(S::INVALID_RANK,false);}else if (S::INSERT||S::REPLACE)&&S::member(payload.get()).is_some_and(|v|!S::valid_member(v)){self.fail(RowOutcome::Invalid,true);}else if (S::INSERT||S::REPLACE)&&!S::references().is_empty(){self.phase=7;}else{self.phase=9;}},
  7=>{self.reference=Some(Box::new(ReferenceLookup::new(*S::references().get(self.reference_index).ok_or_else(invalid)?)));self.phase=8;p=receipt(birth::<ReferenceLookup>());},
  8=>{let c=self.reference.as_mut().ok_or_else(invalid)?;p=add(c.advance(o,S::reference_key(payload)?,&mut effect.nested(child(g,1)))?.progress(),1)?;if let Some(found)=c.result(){self.reference_found=found;c.begin_close();self.phase=11;}},

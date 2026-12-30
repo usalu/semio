@@ -1,0 +1,54 @@
+{
+  "kinds": [
+    {"name": "check", "target": {"execution": {"kind": "command", "ownerArguments": true, "nativeOwnerCommand": {"arguments": ["cargo/script.ts", "native", "cargo", "check"]}}}, "kind": "crate:check"},
+    {"name": "test-unit", "target": {"execution": {"kind": "command", "ownerArguments": true, "nativeOwnerCommand": {"arguments": ["./script.ts", "test"]}}}, "kind": "crate-script:test"},
+    {"name": "build", "target": {"execution": {"kind": "command", "ownerArguments": true}}, "kind": "wrapped-script:build"},
+    {"name": "tested", "target": {"execution": {"kind": "command"}}, "kind": "command:other"},
+    {"name": "all", "target": {"execution": {"kind": "noop"}}, "kind": "noop:other"},
+    {"name": "build", "target": {}, "kind": "unknown:build"}
+  ],
+  "graph": {
+    "version": 1,
+    "namedInputs": {"globals": ["{workspaceRoot}/lock"]},
+    "projects": {
+      "app": {"root": "crates/app", "tags": [], "namedInputs": {"sources": ["{projectRoot}/src/**/*", "!{projectRoot}/src/notes/**", "{workspaceRoot}/shared/a.rs"]}, "targets": {
+        "check": {"execution": {"kind": "command", "ownerArguments": true, "nativeOwnerCommand": {"arguments": ["s", "native", "cargo", "check"]}}, "cache": true, "outputs": [], "dependsOn": ["^check"], "inputs": ["sources", "^sources", "globals", {"env": "MODE"}], "metadata": {"semio": {"cache": {"version": 1, "class": "deterministic", "reason": "check-without-outputs"}}}},
+        "build": {"execution": {"kind": "command", "ownerArguments": true, "nativeOwnerCommand": {"arguments": ["s", "native", "cargo", "build"]}}, "cache": false, "outputs": [], "inputs": ["sources"], "metadata": {"semio": {"cache": {"version": 1, "class": "side-effecting", "reason": "mutates-workspace"}}}}
+      }},
+      "lib": {"root": "crates/lib", "tags": [], "namedInputs": {"sources": ["{projectRoot}/src/**/*", "{workspaceRoot}/shared/b.rs"]}, "targets": {
+        "check": {"execution": {"kind": "command", "ownerArguments": true, "nativeOwnerCommand": {"arguments": ["s", "native", "cargo", "check"]}}, "cache": true, "outputs": [], "inputs": ["sources", {"env": "SEMIO_SOURCE_CLOSURE_<one>"}]}
+      }}
+    },
+    "dependencies": [{"source": "app", "target": "lib"}, {"source": "app", "target": "npm:x"}],
+    "unavailable": []
+  },
+  "closures": {"one": {"version": 1, "files": ["gen/x.rs", "gen/y.rs"]}, "less": {"version": 1, "files": ["gen/x.rs"]}, "more": {"version": 1, "files": ["gen/x.rs", "gen/y.rs", "gen/z.rs"]}},
+  "cases": [
+    {"name": "equal", "edits": [], "closed": [], "differences": []},
+    {"name": "existence: a target is missing natively", "edits": [["projects", "app", "targets", "build", null]], "closed": ["crate:build", "selection"], "differences": [["app:build", "target", "catalogue"]]},
+    {"name": "existence: a project is native only", "edits": [["projects", "new", {"root": "new", "targets": {}}]], "closed": ["selection"], "differences": [["new", "project", "catalogue"]]},
+    {"name": "more cacheable", "edits": [["projects", "app", "targets", "build", "cache", true], ["projects", "app", "targets", "build", "metadata", {"semio": {"cache": {"version": 1, "class": "deterministic", "reason": "pure-function-of-inputs"}}}]], "closed": ["crate:build"], "differences": [["app:build", "more cacheable", "cache policy"]]},
+    {"name": "less cacheable is safe", "edits": [["projects", "lib", "targets", "check", "cache", false]], "closed": [], "less": {"crate:check": 1}, "differences": [["lib:check", "less cacheable", "cache policy"]]},
+    {"name": "outputs", "edits": [["projects", "app", "targets", "build", "outputs", ["{projectRoot}/out"]]], "closed": ["crate:build"], "differences": [["app:build", "outputs", "outputs"]]},
+    {"name": "dependencies: named", "edits": [["projects", "app", "targets", "check", "dependsOn", []]], "closed": ["crate:check"], "differences": [["app:check", "dependencies", "dependsOn"]]},
+    {"name": "dependencies: another form of the same", "edits": [["projects", "app", "targets", "check", "dependsOn", [{"target": "check", "projects": ["lib"]}]]], "closed": [], "differences": []},
+    {"name": "project edge", "edits": [["dependencies", []]], "closed": ["crate:check", "selection"], "differences": [["app", "edges", "project dependencies"], ["app:check", "dependencies", "dependsOn"], ["app:check", "fewer inputs", "dependencies of the project"]]},
+    {"name": "definition: command", "edits": [["projects", "app", "targets", "build", "execution", "cwd", "."]], "closed": ["crate:build"], "differences": [["app:build", "definition", "execution"]]},
+    {"name": "definition: metadata", "edits": [["projects", "app", "targets", "build", "metadata", "semio", "buildMode", {"fixed": "release"}]], "closed": ["crate:build"], "differences": [["app:build", "definition", "metadata.buildMode"]]},
+    {"name": "inputs: a file less, in a group two targets use", "edits": [["projects", "app", "namedInputs", "sources", ["{projectRoot}/src/**/*", "!{projectRoot}/src/notes/**"]]], "closed": ["crate:build", "crate:check"], "differences": [["app:build", "fewer inputs", "sources"], ["app:check", "fewer inputs", "sources"]]},
+    {"name": "inputs: a file less in a dependency", "edits": [["projects", "lib", "namedInputs", "sources", ["{projectRoot}/src/**/*"]]], "closed": ["crate:check"], "differences": [["app:check", "fewer inputs", "sources"], ["lib:check", "fewer inputs", "sources"]]},
+    {"name": "inputs: a variable less", "edits": [["projects", "app", "targets", "check", "inputs", ["sources", "^sources", "globals"]]], "closed": ["crate:check"], "differences": [["app:check", "fewer inputs", "own list"]]},
+    {"name": "inputs: a variable more is safe", "edits": [["projects", "app", "targets", "build", "inputs", ["sources", {"env": "MORE"}]]], "closed": [], "more": {"crate:build": 1}, "differences": []},
+    {"name": "inputs: a wider folder is safe", "edits": [["projects", "lib", "namedInputs", "sources", ["{projectRoot}/**/*", "{workspaceRoot}/shared/**/*"]]], "closed": [], "more": {"crate:check": 2}, "differences": []},
+    {"name": "inputs: exact files instead of a folder", "edits": [["projects", "lib", "namedInputs", "sources", ["{projectRoot}/src/lib.rs", "{workspaceRoot}/shared/b.rs"]]], "closed": ["crate:check"], "differences": [["app:check", "fewer inputs", "sources"], ["lib:check", "fewer inputs", "sources"]]},
+    {"name": "inputs: an exclusion more", "edits": [["projects", "lib", "namedInputs", "sources", ["{projectRoot}/src/**/*", "!{projectRoot}/src/old/**", "{workspaceRoot}/shared/b.rs"]]], "closed": ["crate:check"], "differences": [["app:check", "fewer inputs", "sources"], ["lib:check", "fewer inputs", "sources"]]},
+    {"name": "inputs: an exclusion more inside an additional group", "edits": [["namedInputs", "cut", ["!crates/lib/src/old/**"]], ["projects", "lib", "targets", "check", "inputs", ["sources", "cut", {"env": "SEMIO_SOURCE_CLOSURE_<one>"}]]], "closed": ["crate:check"], "differences": [["lib:check", "fewer inputs", "own list"]]},
+    {"name": "inputs: an exclusion less is safe", "edits": [["projects", "app", "namedInputs", "sources", ["{projectRoot}/src/**/*", "{workspaceRoot}/shared/a.rs"]]], "closed": [], "more": {"crate:build": 1, "crate:check": 1}, "differences": []},
+    {"name": "inputs: exclusion elsewhere is safe", "edits": [["projects", "lib", "namedInputs", "sources", ["{projectRoot}/src/**/*", "!elsewhere/**", "{workspaceRoot}/shared/b.rs"]]], "closed": [], "more": {"crate:check": 2}, "differences": []},
+    {"name": "inputs: a closure with a file less", "edits": [["projects", "lib", "targets", "check", "inputs", ["sources", {"env": "SEMIO_SOURCE_CLOSURE_<less>"}]]], "closed": ["crate:check"], "differences": [["lib:check", "fewer inputs", "own list"]]},
+    {"name": "inputs: a closure with a file more is safe", "edits": [["projects", "lib", "targets", "check", "inputs", ["sources", {"env": "SEMIO_SOURCE_CLOSURE_<more>"}]]], "closed": [], "more": {"crate:check": 1}, "differences": []},
+    {"name": "inputs: a closure nobody can read", "edits": [["projects", "lib", "targets", "check", "inputs", ["sources", {"env": "SEMIO_SOURCE_CLOSURE_ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"}]]], "closed": ["crate:check"], "differences": [["lib:check", "fewer inputs", "own list"]]},
+    {"name": "inputs: a recipe no reader knows", "edits": [["projects", "app", "targets", "build", "inputs", [{"input": "sources", "projects": {"closureOf": "app"}}, "sources"]]], "closed": ["crate:build"], "differences": [["app:build", "fewer inputs", "own list"]]},
+    {"name": "withheld project", "edits": [["unavailable", [{"root": "x", "reason": "r"}]]], "closed": ["selection"], "differences": [["x", "withheld project", "catalogue"]]}
+  ]
+}

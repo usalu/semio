@@ -1,0 +1,80 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Browser document handover wire messages",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": [
+        "handover",
+        "id",
+        "tab",
+        "request"
+      ],
+      "properties": {
+        "handover": {
+          "const": "ask"
+        },
+        "id": {
+          "type": "string"
+        },
+        "tab": {
+          "type": "string"
+        },
+        "request": {
+          "type": "string"
+        },
+        "window": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "handover",
+        "id",
+        "tab",
+        "request"
+      ],
+      "properties": {
+        "handover": {
+          "enum": [
+            "hearing",
+            "ready",
+            "accept",
+            "cancel",
+            "busy",
+            "handed"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "tab": {
+          "type": "string"
+        },
+        "request": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "presence",
+        "id"
+      ],
+      "properties": {
+        "presence": {
+          "const": "writer"
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  ]
+}

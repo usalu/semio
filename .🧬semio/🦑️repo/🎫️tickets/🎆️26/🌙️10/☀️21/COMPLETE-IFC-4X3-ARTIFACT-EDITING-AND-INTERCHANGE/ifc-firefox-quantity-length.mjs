@@ -1,0 +1,50 @@
+/** 📏 Verifies an original IFC2X3 reported slab quantity in stock Firefox. */
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {readFile} from "node:fs/promises";
+import {resolve} from "node:path";
+import {captureExactIfc} from "./ifc-firefox-native-download.mjs";
+
+export async function checkQuantityLength(c) {
+  const {context,command,evaluate,until,set,click}=c;
+  const path=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📐️geometry/official-architecture.ifc");
+  const source=await readFile(path);
+  const expected=Buffer.from(source.toString().replace("#54=IFCQUANTITYLENGTH('Depth',$,$,250.);","#54=IFCQUANTITYLENGTH('Depth',$,$,2755.E-1);"));
+  assert.notDeepEqual(expected,source);
+  await set("language","de");
+  const {nodes}=await command("browsingContext.locateNodes",{context,locator:{type:"css",value:"#file"}});
+  assert.equal(nodes.length,1);
+  await command("input.setFiles",{context,element:{sharedId:nodes[0].sharedId},files:[path]});
+  await until('!document.querySelector("#entity-search")?.disabled');
+  await set("entity-search","44");
+  await until('!!document.querySelector(\'#entity option[value="44"]\')');
+  await set("entity","44");
+  await until('document.querySelector("#inspect-properties")?.matches(":enabled")');
+  await click("inspect-properties");
+  await until('!!document.querySelector(\'#property-selector option[value="o:57:56:54"]\')');
+  await set("property-selector","o:57:56:54");
+  assert.match(await evaluate('document.querySelector("#earlier-quantity-note").textContent'),/ändert die Modellgeometrie nicht/u);
+  assert.equal(await evaluate('document.querySelector("#property-number").value'),"250");
+  await click("earlier-property-check");
+  await until('document.querySelector("#property-apply")?.matches(":enabled")');
+  const screenshot=()=>evaluate('document.querySelector("#view").toDataURL()');
+  await until('document.querySelector("#download-preview")?.matches(":enabled")');
+  const before=await screenshot();
+  await set("property-number","275,5");
+  await set("language","en");
+  assert.equal(await evaluate('document.querySelector("#property-number").value'),"275,5");
+  assert.match(await evaluate('document.querySelector("#earlier-quantity-note").textContent'),/does not change model geometry/u);
+  assert.match(await evaluate('document.querySelector("#property-type").textContent'),/Project unit: mm/u);
+  await click("property-apply");
+  await until('document.querySelector("#undo")?.matches(":enabled") && document.querySelector("#export")?.matches(":enabled")');
+  const bytes=await captureExactIfc({...c,input:expected});
+  await until('document.querySelector("#download-preview")?.matches(":enabled")');
+  assert.equal(await screenshot(),before);
+  await click("undo");
+  await until('document.querySelector("#redo")?.matches(":enabled") && document.querySelector("#export")?.matches(":enabled")');
+  await captureExactIfc({...c,input:source});
+  await click("redo");
+  await until('document.querySelector("#redo")?.disabled && document.querySelector("#export")?.matches(":enabled")');
+  await captureExactIfc({...c,input:expected});
+  return {quantity:54,unit:"mm",expectedDecimal:"2755.E-1",sha256:createHash("sha256").update(bytes).digest("hex"),exactHistory:true,rasterUnchanged:true};
+}

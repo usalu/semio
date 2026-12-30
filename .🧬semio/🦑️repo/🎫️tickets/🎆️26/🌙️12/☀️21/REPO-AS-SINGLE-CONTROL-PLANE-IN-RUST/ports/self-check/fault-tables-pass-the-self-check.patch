@@ -1,0 +1,246 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🟦️.ts
+@@ -68,10 +68,34 @@
+  return found.sort(bytewise);
+ }
+ 
+-/** 🕳️ Returns the message of the first problem of a text catalogue (`{languages,messages}` with every message in every language and the same `{name}` placeholders everywhere), or `null`. */
++/** 🚥️ Returns the message of the first problem of a fault table (`{code:{outcome,<language>:<sentence>,…}}`: every fault names its outcome and has every language of the first one, at least two, with the same `{name}` placeholders), or `null`.
++ * @see ../../⌨️cli/🚥️outcome/🧬️schema/🔣️.json */
++export function faultsProblemV1(faults:unknown):string|null{
++ if(typeof faults!=="object"||faults===null||Array.isArray(faults))return "faults must be an object";
++ let languages:string[]|undefined;
++ for(const [code,row] of Object.entries(faults)){
++  if(typeof row!=="object"||row===null||Array.isArray(row))return `fault ${code} must be an object`;
++  const {outcome,...texts}=row as Record<string,unknown>,found=Object.keys(texts).sort();
++  if(typeof outcome!=="string"||outcome==="")return `fault ${code} has no outcome`;
++  if(found.length<2)return `fault ${code} must have at least two languages`;
++  languages??=found;
++  if(found.join(",")!==languages.join(","))return `fault ${code} must have exactly the languages ${languages.join(",")}`;
++  let reference:string|undefined;
++  for(const language of languages){
++   const text=texts[language];
++   if(typeof text!=="string"||text==="")return `fault ${code} has no text in ${language}`;
++   const names=[...new Set([...text.matchAll(/\{([A-Za-z0-9]+)\}/gu)].map(match=>match[1]!))].sort().join(",");
++   if(reference===undefined)reference=names;else if(reference!==names)return `fault ${code} differs in its placeholders between the languages`;
++  }
++ }
++ return languages===undefined?"faults must not be empty":null;
++}
++
++/** 🕳️ Returns the message of the first problem of a text file, or `null`: a catalogue (`{languages,messages}` with every message in every language and the same `{name}` placeholders everywhere), a fault table (`{faults}`), or both in one file. */
+ export function textsProblemV1(catalogue:unknown):string|null{
+  if(typeof catalogue!=="object"||catalogue===null)return "catalogue must be an object";
+- const {languages,messages}=catalogue as {languages?:unknown;messages?:unknown};
++ const {languages,messages,faults}=catalogue as {languages?:unknown;messages?:unknown;faults?:unknown};
++ if(faults!==undefined){const problem=faultsProblemV1(faults);if(problem!==null||(languages===undefined&&messages===undefined))return problem;}
+  if(!Array.isArray(languages)||languages.length===0||languages.some(item=>typeof item!=="string"||item===""))return "languages must be a non-empty list of names";
+  if(new Set(languages).size!==languages.length)return "languages must be unique";
+  if(typeof messages!=="object"||messages===null||Array.isArray(messages))return "messages must be an object";
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧪️tests/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧪️tests/🐍️.py
+@@ -86,6 +86,27 @@
+     key=lambda value: value.encode("utf-8")
+     return {"files":sorted((rel_of(f) for f in carried),key=key),"holes":sorted(holes,key=lambda hole:(key(hole["path"]),key(hole["target"])))}
+ 
++def fault_problem(faults):
++    if not isinstance(faults,dict): return "faults must be an object"
++    if not faults: return "faults must not be empty"
++    first=None
++    for code,row in faults.items():
++        if not isinstance(row,dict): return "fault %s must be an object"%code
++        if not isinstance(row.get("outcome"),str) or not row["outcome"]: return "fault %s has no outcome"%code
++        texts=sorted(set(row)-{"outcome"})
++        if len(texts)<2: return "fault %s must have at least two languages"%code
++        first=first or texts
++        if texts!=first: return "fault %s must have exactly the languages %s"%(code,",".join(first))
++        for language in texts:
++            if not isinstance(row[language],str) or not row[language]: return "fault %s has no text in %s"%(code,language)
++        if len({frozenset(re.findall(r"\{([A-Za-z0-9]+)\}",row[language])) for language in texts})>1: return "fault %s differs in its placeholders between the languages"%code
++    return None
++
++def file_problem(catalogue):
++    if not isinstance(catalogue,dict) or "faults" not in catalogue: return problem(catalogue)
++    found=fault_problem(catalogue["faults"])
++    return found if found is not None or not {"languages","messages"}&set(catalogue) else problem(catalogue)
++
+ def problem(catalogue):
+     if not isinstance(catalogue,dict): return "catalogue must be an object"
+     languages=catalogue.get("languages"); messages=catalogue.get("messages")
+@@ -125,7 +146,7 @@
+         check(role_closure(workspace,case["entries"],case["extensions"])==case["expected"],"role closure "+case["name"])
+ 
+ for case in FIXTURE["texts"]:
+-    check(problem(case["catalogue"])==case["error"],"texts "+case["name"])
++    check(file_problem(case["catalogue"])==case["error"],"texts "+case["name"])
+ 
+ for case in FIXTURE["prune"]:
+     order=sorted(case["created"].items(),key=lambda item:(-item[1],item[0]))
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧪️tests/🧫️fixtures/🔣️.json
+@@ -563,6 +563,165 @@
+     "messages": []
+    },
+    "error": "messages must be an object"
++  },
++  {
++   "name": "a fault table",
++   "catalogue": {
++    "version": 1,
++    "faults": {
++     "a": {
++      "outcome": "failed",
++      "en": "Broken: {detail}",
++      "de": "Kaputt: {detail}"
++     }
++    }
++   },
++   "error": null
++  },
++  {
++   "name": "a fault table beside messages",
++   "catalogue": {
++    "version": 1,
++    "languages": [
++     "en",
++     "de"
++    ],
++    "messages": {
++     "m": {
++      "en": "One",
++      "de": "Eins"
++     }
++    },
++    "faults": {
++     "a": {
++      "outcome": "failed",
++      "en": "Broken: {detail}",
++      "de": "Kaputt: {detail}"
++     }
++    }
++   },
++   "error": null
++  },
++  {
++   "name": "messages beside a broken fault table",
++   "catalogue": {
++    "version": 1,
++    "languages": [
++     "en",
++     "de"
++    ],
++    "messages": {
++     "m": {
++      "en": "One",
++      "de": "Eins"
++     }
++    },
++    "faults": {
++     "a": {
++      "outcome": "failed",
++      "en": "Broken: {detail}",
++      "de": ""
++     }
++    }
++   },
++   "error": "fault a has no text in de"
++  },
++  {
++   "name": "broken messages beside a fault table",
++   "catalogue": {
++    "version": 1,
++    "languages": [
++     "en",
++     "de"
++    ],
++    "messages": {
++     "m": {
++      "en": "One"
++     }
++    },
++    "faults": {
++     "a": {
++      "outcome": "failed",
++      "en": "Broken: {detail}",
++      "de": "Kaputt: {detail}"
++     }
++    }
++   },
++   "error": "message m must have exactly the languages en,de"
++  },
++  {
++   "name": "a fault without an outcome",
++   "catalogue": {
++    "version": 1,
++    "faults": {
++     "a": {
++      "en": "One",
++      "de": "Eins"
++     }
++    }
++   },
++   "error": "fault a has no outcome"
++  },
++  {
++   "name": "a fault in one language",
++   "catalogue": {
++    "version": 1,
++    "faults": {
++     "a": {
++      "outcome": "failed",
++      "en": "One"
++     }
++    }
++   },
++   "error": "fault a must have at least two languages"
++  },
++  {
++   "name": "faults in different languages",
++   "catalogue": {
++    "version": 1,
++    "faults": {
++     "a": {
++      "outcome": "failed",
++      "en": "Broken: {detail}",
++      "de": "Kaputt: {detail}"
++     },
++     "b": {
++      "outcome": "failed",
++      "en": "One",
++      "fr": "Un"
++     }
++    }
++   },
++   "error": "fault b must have exactly the languages de,en"
++  },
++  {
++   "name": "a fault whose placeholders differ",
++   "catalogue": {
++    "version": 1,
++    "faults": {
++     "a": {
++      "outcome": "failed",
++      "en": "Broken: {detail}",
++      "de": "Kaputt: {grund}"
++     }
++    }
++   },
++   "error": "fault a differs in its placeholders between the languages"
++  },
++  {
++   "name": "an empty fault table",
++   "catalogue": {
++    "version": 1,
++    "faults": {}
++   },
++   "error": "faults must not be empty"
++  },
++  {
++   "name": "neither messages nor faults",
++   "catalogue": {
++    "version": 1
++   },
++   "error": "languages must be a non-empty list of names"
+   }
+  ],
+  "prune": [

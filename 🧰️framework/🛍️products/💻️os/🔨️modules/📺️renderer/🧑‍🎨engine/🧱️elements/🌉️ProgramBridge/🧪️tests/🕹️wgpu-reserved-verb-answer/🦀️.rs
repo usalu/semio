@@ -101,4 +101,29 @@ mod reserved_verb_answer_tests {
         let error = invocation_from_frames(&mut settled_only, sequence).expect_err("a frame that answers no caller cannot resolve a call");
         assert_eq!(error.text, format!("plugin sent no Invocation for seq {sequence}"));
     }
+    #[test]
+    fn correlated_birth_survives_uncorrelated_progress() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("correlation.json")).unwrap();
+        let sequence = fixture["commandSequence"].as_u64().unwrap();
+        let mut folded = outcome(vec![invocation_frame(&fixture["admission"]), invocation_frame(&fixture["settled"])]);
+        let result = invocation_from_frames(&mut folded, sequence).unwrap();
+        assert_eq!(result.output.get("operationId").and_then(DslValue::as_str), fixture["expect"]["operationId"].as_str());
+        assert_eq!(result.output.get("generation").and_then(DslValue::as_str), fixture["expect"]["generation"].as_str());
+        assert_eq!(selected_ids(&result), vec!["p"]);
+        assert_eq!(result.output.get("admission").and_then(DslValue::as_str), Some("started"));
+    }
+
+    #[test]
+    fn uncorrelated_progress_cannot_invent_a_birth() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("correlation.json")).unwrap();
+        let sequence = fixture["commandSequence"].as_u64().unwrap();
+        let mut admission = fixture["admission"].clone();
+        admission["output"] = serde_json::Value::Null;
+        let mut folded = outcome(vec![invocation_frame(&admission), invocation_frame(&fixture["settled"])]);
+        let result = invocation_from_frames(&mut folded, sequence).unwrap();
+        assert!(result.output.get("operationId").is_none());
+        assert!(result.output.get("generation").is_none());
+        assert_eq!(selected_ids(&result), vec!["p"]);
+    }
+
 }

@@ -10,11 +10,11 @@ export type RemoteCacheDropRowV1=Readonly<{version:1;kind:"drop";atMs:number;key
 /** 📊️ What `repo remote-cache status` shows: the puts of the window, how many of those entries are still stored, the drops by reason, the median age at drop, the measured put volume and the bytes the retention target needs. */
 export type RemoteCacheRetentionStatusV1=Readonly<{windowSeconds:number;puts:number;putBytes:number;present:number;presentShare:number|null;drops:Readonly<Record<RemoteCacheDropReasonV1,number>>;medianAgeMilliseconds:number|null;minimumAgeSeconds:number;bytesPerHour:number;targetHours:number;needBytes:number;boundBytes:number|null;fundedHours:number|null;fundedBelowMinimum:boolean}>;
 
-type HourV1={puts:number;bytes:number;drops:Record<RemoteCacheDropReasonV1,number>;ages:Record<string,number>};
-const HOUR=3600000,MINUTE=60000,REASONS:readonly RemoteCacheDropReasonV1[]=["dangling","stale","age","budget"];
-const emptyHour=():HourV1=>({puts:0,bytes:0,drops:{dangling:0,stale:0,age:0,budget:0},ages:{}});
+type HourV1={puts:number;ended:number;bytes:number;drops:Record<RemoteCacheDropReasonV1,number>;ages:Record<string,number>};
+const HOUR=3600000,MINUTE=60000,REASONS:readonly RemoteCacheDropReasonV1[]=["dangling","stale","age","budget","ended-output"];
+const emptyHour=():HourV1=>({puts:0,ended:0,bytes:0,drops:{dangling:0,stale:0,age:0,budget:0,"ended-output":0},ages:{}});
 
-/** 🧾️ Counts puts, put bytes and drops in hour buckets of an injected clock and keeps the age at drop as a histogram of minutes, so the median is exact to the minute and the state stays small however many entries pass through. */
+/** 🧾️ Counts puts, put bytes and drops in hour buckets of an injected clock and keeps the age at drop as a histogram of minutes, so the median is exact to the minute (ended output is left out of it: it would hide the age at which the cache forgets what it should keep) and the state stays small however many entries pass through. */
 export class RemoteCacheLedgerV1{
  private readonly hours=new Map<number,HourV1>();
  private readonly options:RemoteCacheLedgerOptionsV1;
@@ -35,22 +35,23 @@ export class RemoteCacheLedgerV1{
  drop(input:Readonly<{key:string;reason:RemoteCacheDropReasonV1;origin?:string|undefined;storedAt?:number|undefined;accessed?:number|undefined;bytes:number}>):RemoteCacheDropRowV1{
   const now=this.options.clock(),row=this.bucket(now),age=input.storedAt===undefined?null:Math.max(0,now-input.storedAt);
   row.drops[input.reason]++;
-  if(age!==null){const minute=String(Math.floor(age/MINUTE));row.ages[minute]=(row.ages[minute]??0)+1;}
+  if(input.reason==="ended-output"&&input.storedAt!==undefined){const put=this.hours.get(Math.floor(input.storedAt/HOUR));if(put!==undefined&&put.ended<put.puts)put.ended++;}
+  if(age!==null&&input.reason!=="ended-output"){const minute=String(Math.floor(age/MINUTE));row.ages[minute]=(row.ages[minute]??0)+1;}
   return {version:1,kind:"drop",atMs:now,key:input.key,reason:input.reason,origin:input.origin??null,ageMs:age,lastReadMs:input.accessed===undefined?null:Math.max(0,now-input.accessed),bytes:input.bytes};
  }
 
- /** 📈️ The status of the window: `present` is the number of stored entries put within it; the retention numbers are the arguments. */
+ /** 📈️ The status of the window: `present` is the number of stored entries put within it, and `presentShare` its share of the puts that were to stay (puts dropped as ended output are left out); the retention numbers are the arguments. */
  status(input:Readonly<{present:number;minimumAgeSeconds:number;targetHours:number;boundBytes:number|null}>):RemoteCacheRetentionStatusV1{
-  const now=this.options.clock(),window=this.options.windowMilliseconds??24*HOUR,first=Math.floor((now-window)/HOUR),drops:Record<RemoteCacheDropReasonV1,number>={dangling:0,stale:0,age:0,budget:0},ages=new Map<number,number>();
-  let puts=0,bytes=0,hours=0;
+  const now=this.options.clock(),window=this.options.windowMilliseconds??24*HOUR,first=Math.floor((now-window)/HOUR),drops:Record<RemoteCacheDropReasonV1,number>={dangling:0,stale:0,age:0,budget:0,"ended-output":0},ages=new Map<number,number>();
+  let puts=0,ended=0,bytes=0,hours=0;
   for(const[hour,row]of this.hours){
    if(hour<first)continue;
-   puts+=row.puts;bytes+=row.bytes;hours++;
+   puts+=row.puts;ended+=row.ended;bytes+=row.bytes;hours++;
    for(const reason of REASONS)drops[reason]+=row.drops[reason];
    for(const[minute,count]of Object.entries(row.ages))ages.set(Number(minute),(ages.get(Number(minute))??0)+count);
   }
   const bytesPerHour=hours===0?0:Math.ceil(bytes/hours),needBytes=bytesPerHour*input.targetHours,fundedHours=input.boundBytes===null||bytesPerHour===0?null:Math.floor(input.boundBytes/bytesPerHour);
-  return {windowSeconds:Math.floor(window/1000),puts,putBytes:bytes,present:input.present,presentShare:puts===0?null:Math.min(1,input.present/puts),drops,medianAgeMilliseconds:medianMinutesV1(ages),minimumAgeSeconds:input.minimumAgeSeconds,bytesPerHour,targetHours:input.targetHours,needBytes,boundBytes:input.boundBytes,fundedHours,fundedBelowMinimum:fundedHours!==null&&fundedHours*3600<input.minimumAgeSeconds};
+  return {windowSeconds:Math.floor(window/1000),puts,putBytes:bytes,present:input.present,presentShare:puts===ended?null:Math.min(1,input.present/(puts-ended)),drops,medianAgeMilliseconds:medianMinutesV1(ages),minimumAgeSeconds:input.minimumAgeSeconds,bytesPerHour,targetHours:input.targetHours,needBytes,boundBytes:input.boundBytes,fundedHours,fundedBelowMinimum:fundedHours!==null&&fundedHours*3600<input.minimumAgeSeconds};
  }
 
  /** 💾️ The state to persist. */
@@ -62,7 +63,7 @@ export class RemoteCacheLedgerV1{
   if((value as {version?:unknown}|null)?.version!==1||rows===null||typeof rows!=="object")return;
   for(const[hour,row]of Object.entries(rows)){
    if(!Number.isInteger(Number(hour))||typeof row?.puts!=="number"||typeof row.bytes!=="number")continue;
-   const next=emptyHour();next.puts=row.puts;next.bytes=row.bytes;
+   const next=emptyHour();next.puts=row.puts;next.ended=Number(row.ended??0);next.bytes=row.bytes;
    for(const reason of REASONS)next.drops[reason]=Number(row.drops?.[reason]??0);
    for(const[minute,count]of Object.entries(row.ages??{}))if(Number.isInteger(Number(minute)))next.ages[minute]=Number(count);
    this.hours.set(Number(hour),next);

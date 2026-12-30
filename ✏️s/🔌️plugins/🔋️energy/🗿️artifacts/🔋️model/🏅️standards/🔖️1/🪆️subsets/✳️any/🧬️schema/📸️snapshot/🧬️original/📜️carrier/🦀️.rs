@@ -34,7 +34,7 @@ fn envelope(component:Component)->SemioEnvelope{SemioEnvelope::from_envelope_id(
 impl EnergyModelSnapshot{
  /// 🧬️ The canonical document value of one engine model under the authored schema id and empty link slots.
  pub fn document_value(model:&crate::model::Model)->DslValue{
-  DslValue::object([("schema".to_string(),DslValue::String(crate::ENERGY_MODEL_DOCUMENT_SCHEMA.to_string())),("model".to_string(),model.to_value()),("referencedModel".to_string(),DslValue::Null),("weatherLink".to_string(),DslValue::Null)])
+  DslValue::object([("schema".to_string(),DslValue::String(crate::ENERGY_MODEL_DOCUMENT_SCHEMA.to_string())),("model".to_string(),model.to_value()),("referencedModel".to_string(),DslValue::Null),("weatherLink".to_string(),DslValue::Null),("portableWeather".to_string(),DslValue::Null)])
  }
  /// 📦️ Encodes the model’s canonical document directly as the authored Energy Pack.
  pub fn encode_model_pack(model:&crate::model::Model,options:&PackEncodeOptions)->Result<Vec<u8>,PackError>{
@@ -42,7 +42,7 @@ impl EnergyModelSnapshot{
  }
  /// 🌦️ The document value of one engine model whose weather slot names `weather`.
  pub fn weathered_document_value(model:&crate::model::Model,weather:&crate::store::ArtifactLink)->DslValue{
-  DslValue::object([("schema".to_string(),DslValue::String(crate::ENERGY_MODEL_DOCUMENT_SCHEMA.to_string())),("model".to_string(),model.to_value()),("referencedModel".to_string(),DslValue::Null),("weatherLink".to_string(),weather.to_value())])
+  DslValue::object([("schema".to_string(),DslValue::String(crate::ENERGY_MODEL_DOCUMENT_SCHEMA.to_string())),("model".to_string(),model.to_value()),("referencedModel".to_string(),DslValue::Null),("weatherLink".to_string(),weather.to_value()),("portableWeather".to_string(),DslValue::Null)])
  }
  /// 📦️ Encodes [`Self::weathered_document_value`] as the authored Energy Pack.
  pub fn encode_weathered_model_pack(model:&crate::model::Model,weather:&crate::store::ArtifactLink,options:&PackEncodeOptions)->Result<Vec<u8>,PackError>{
@@ -70,11 +70,12 @@ impl EnergyModelSnapshot{
   let model=<crate::model::Model as semio_framework_value::FromValue>::from_value(self.model.to_value())?;
   let mut reference=crate::reference::energy_snapshot_owning(self.schema.get().clone(),model,self.referenced_model.get().clone());
   reference.weather_link=self.weather_link.get().clone();
+  reference.portable_weather=self.portable_weather.get().clone();
   Ok(reference)
  }
  /// 🔥️ Receives the plain explicit reference rows back into the persistent owner.
  pub fn from_reference(reference:&crate::reference::EnergyModelSnapshot)->Result<Self,ValueError>{
-  Self::from_document(DslValue::object([("schema".to_string(),DslValue::String(reference.schema.clone())),("model".to_string(),reference.model.to_value()),("referencedModel".to_string(),reference.referenced_model.to_value()),("weatherLink".to_string(),reference.weather_link.to_value())]))
+  Self::from_document(DslValue::object([("schema".to_string(),DslValue::String(reference.schema.clone())),("model".to_string(),reference.model.to_value()),("referencedModel".to_string(),reference.referenced_model.to_value()),("weatherLink".to_string(),reference.weather_link.to_value()),("portableWeather".to_string(),reference.portable_weather.to_value())]))
  }
  /// 🌿️ The persistent owner of `reference` that shares every branch this owner already holds with the same content, so one edit builds one branch.
  pub fn following(&self,reference:&crate::reference::EnergyModelSnapshot)->Result<Self,ValueError>{
@@ -97,7 +98,8 @@ impl EnergyModelSnapshot{
   follow_branch(&mut model.outputs,&value,desk)?;
   follow_value(&mut self.schema,&reference.schema,desk)?;
   follow_value(&mut self.referenced_model,&reference.referenced_model,desk)?;
-  follow_value(&mut self.weather_link,&reference.weather_link,desk)
+  follow_value(&mut self.weather_link,&reference.weather_link,desk)?;
+  follow_value(&mut self.portable_weather,&reference.portable_weather,desk)
  }
 }
 
@@ -127,18 +129,21 @@ fn unknown(given:&DslValue,stated:&DslValue,at:&str)->Option<String>{
 
 /// 🛬️ Receives one document value into its persistent owner. The plain model reads it first, so an invalid or unknown field is refused by name before any sealed row exists.
 fn received(document:DslValue)->Result<EnergyModelSnapshot,ValueError>{
+ if document.get("portableWeather").is_none(){return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"the energy model lacks its portableWeather field"));}
  let null=DslValue::Null;let given=|name:&str|document.get(name).unwrap_or(&null);
  let schema=String::from_value(given("schema").clone())?;
  let model=crate::model::Model::from_value(given("model").clone())?.to_value();
  let link=|name:&str|Option::<crate::store::ArtifactLink>::from_value(given(name).clone());
  let(referenced_model,weather_link)=(link("referencedModel")?,link("weatherLink")?);
- let stated=DslValue::object([("schema".to_string(),DslValue::String(schema.clone())),("model".to_string(),model),("referencedModel".to_string(),referenced_model.to_value()),("weatherLink".to_string(),weather_link.to_value())]);
+ let portable_weather=Option::<crate::portable_weather::PortableWeather>::from_value(given("portableWeather").clone())?;
+ if portable_weather.as_ref().is_some_and(|capture|!capture.is_capture_eligible()){return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"portable weather requires a complete pinned EPW identity"));}
+ let stated=DslValue::object([("schema".to_string(),DslValue::String(schema.clone())),("model".to_string(),model),("referencedModel".to_string(),referenced_model.to_value()),("weatherLink".to_string(),weather_link.to_value()),("portableWeather".to_string(),portable_weather.to_value())]);
  if let Some(field)=unknown(&document,&stated,"document"){return Err(ValueError::new(ValueRefusalKind::InvalidValue,format!("the energy model has no field {field}")))}
  let desk=&mut Desk::default();
  let schema=ManuallyDrop::new(desk.seal(schema)?);
  let model=ManuallyDrop::new(super::EnergyModelState::direct(stated.get("model").unwrap_or(&null),desk)?);
- let referenced_model=ManuallyDrop::new(desk.seal(referenced_model)?);let weather_link=ManuallyDrop::new(desk.seal(weather_link)?);
- Ok(EnergyModelSnapshot{schema:ManuallyDrop::into_inner(schema),model:ManuallyDrop::into_inner(model),referenced_model:ManuallyDrop::into_inner(referenced_model),weather_link:ManuallyDrop::into_inner(weather_link)})
+ let referenced_model=ManuallyDrop::new(desk.seal(referenced_model)?);let weather_link=ManuallyDrop::new(desk.seal(weather_link)?);let portable_weather=ManuallyDrop::new(desk.seal(portable_weather)?);
+ Ok(EnergyModelSnapshot{schema:ManuallyDrop::into_inner(schema),model:ManuallyDrop::into_inner(model),referenced_model:ManuallyDrop::into_inner(referenced_model),weather_link:ManuallyDrop::into_inner(weather_link),portable_weather:ManuallyDrop::into_inner(portable_weather)})
 }
 
 impl ArtifactDsl for EnergyModelSnapshot{

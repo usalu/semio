@@ -31,22 +31,22 @@
       "en": "Partial factor set",
       "de": "Teilsicherheitsbeiwertsatz",
       "confidence": "high",
-      "note": "A B C as parsed in match",
+      "note": "sets of the STR/GEO combinations",
       "choices": [
         {
-          "value": "A",
-          "en": "Set A (EQU)",
-          "de": "Satz A (EQU)"
-        },
-        {
           "value": "B",
-          "en": "Set B (STR/GEO)",
-          "de": "Satz B (STR/GEO)"
+          "en": "STR/GEO with the factors of Set B",
+          "de": "STR/GEO mit den Beiwerten der Reihe B"
         },
         {
           "value": "C",
-          "en": "Set C (GEO)",
-          "de": "Satz C (GEO)"
+          "en": "GEO with the factors of Set C",
+          "de": "GEO mit den Beiwerten der Reihe C"
+        },
+        {
+          "value": "C-geo2",
+          "en": "GEO, design approach 2 (factors of Set B)",
+          "de": "GEO, Nachweisverfahren 2 (Beiwerte der Reihe B)"
         }
       ],
       "example": "B"
@@ -239,6 +239,7 @@
       "key": "category",
       "scope": "E90.03",
       "kind": "number",
+      "whole": true,
       "en": "Design working life category",
       "de": "Kategorie der Nutzungsdauer",
       "confidence": "high",
@@ -262,7 +263,7 @@
       "en": "Material",
       "de": "Werkstoff",
       "confidence": "medium",
-      "note": "default other"
+      "note": "concrete, steel or timber; any other material needs gamma_m"
     },
     {
       "key": "analysis",
@@ -303,6 +304,7 @@
       "key": "cc",
       "scope": "",
       "kind": "number",
+      "whole": true,
       "en": "Consequence class CC",
       "de": "Schadensfolgeklasse CC",
       "confidence": "high",
@@ -314,6 +316,7 @@
       "key": "rc",
       "scope": "",
       "kind": "number",
+      "whole": true,
       "en": "Reliability class RC",
       "de": "Zuverlässigkeitsklasse RC",
       "confidence": "high",
@@ -325,6 +328,7 @@
       "key": "dsl",
       "scope": "",
       "kind": "number",
+      "whole": true,
       "en": "Design supervision level DSL",
       "de": "Entwurfsüberwachungsstufe DSL",
       "confidence": "high",
@@ -335,6 +339,7 @@
       "key": "il",
       "scope": "",
       "kind": "number",
+      "whole": true,
       "en": "Inspection level IL",
       "de": "Ausführungsüberwachungsstufe IL",
       "confidence": "high",
@@ -584,6 +589,7 @@
       "key": "n",
       "scope": "",
       "kind": "number",
+      "whole": true,
       "en": "Number of tests",
       "de": "Anzahl der Versuche",
       "confidence": "high",
@@ -615,8 +621,9 @@
       "key": "v_known",
       "scope": "",
       "kind": "number",
-      "en": "Known coefficient of variation",
-      "de": "Bekannter Variationskoeffizient",
+      "yesNo": true,
+      "en": "Coefficient of variation known (1) or not (0)",
+      "de": "Variationskoeffizient bekannt (1) oder nicht (0)",
       "confidence": "high",
       "unit": "1",
       "unitId": "One"
@@ -643,13 +650,13 @@
       "unitId": "One"
     },
     {
-      "key": "section",
+      "key": "a_d",
       "scope": "",
       "kind": "number",
       "en": "Cross-section parameter",
       "de": "Querschnittsparameter",
       "confidence": "low",
-      "note": "c.o section",
+      "note": "factor on X_d",
       "unit": "1",
       "unitId": "One",
       "example": 1.0
@@ -731,6 +738,7 @@
       "key": "cantilever",
       "scope": "",
       "kind": "number",
+      "yesNo": true,
       "en": "Cantilever (1) or not (0)",
       "de": "Kragarm (1) oder nicht (0)",
       "confidence": "high",
@@ -831,7 +839,7 @@
       "unitId": "Millimetre"
     },
     {
-      "key": "height",
+      "key": "h_total",
       "scope": "",
       "kind": "number",
       "en": "Building height H",
@@ -926,6 +934,7 @@
       "key": "crowd",
       "scope": "",
       "kind": "number",
+      "yesNo": true,
       "en": "Crowd loading (1) or not (0)",
       "de": "Menschenansammlung (1) oder nicht (0)",
       "confidence": "high",
@@ -1011,7 +1020,7 @@
       "en": "Distribution of the resistance",
       "de": "Verteilung des Widerstands",
       "confidence": "high",
-      "note": "normal or lognormal",
+      "note": "distributions of Annex C",
       "choices": [
         {
           "value": "normal",
@@ -1022,6 +1031,16 @@
           "value": "lognormal",
           "en": "Lognormal",
           "de": "Lognormalverteilung"
+        },
+        {
+          "value": "gumbel",
+          "en": "Gumbel",
+          "de": "Gumbel-Verteilung"
+        },
+        {
+          "value": "weibull",
+          "en": "Weibull",
+          "de": "Weibull-Verteilung"
         }
       ],
       "example": "normal"
@@ -1043,6 +1062,16 @@
           "value": "lognormal",
           "en": "Lognormal",
           "de": "Lognormalverteilung"
+        },
+        {
+          "value": "gumbel",
+          "en": "Gumbel",
+          "de": "Gumbel-Verteilung"
+        },
+        {
+          "value": "weibull",
+          "en": "Weibull",
+          "de": "Weibull-Verteilung"
         }
       ],
       "example": "normal"
@@ -1293,7 +1322,7 @@
       "en": "Fractile probability for annual maxima",
       "de": "Fraktilwahrscheinlichkeit für Jahresmaxima",
       "confidence": "high",
-      "note": "0.98 is the default for ordinary climatic annual maxima.",
+      "note": "0.98 belongs to ordinary climatic annual maxima (4.1.2(7)).",
       "unit": "1",
       "unitId": "One",
       "min": 0.0,

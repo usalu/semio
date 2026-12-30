@@ -3,7 +3,6 @@ use semio_s_plugin_norm_compliance::{AnnexChoice, CheckStatus};
 use semio_s_artifact_norm_en1991_model::En1991Snapshot;
 use semio_s_artifact_norm_en1991_inferences::{evaluate, check_full_actions};
 use semio_s_artifact_norm_en1991_examples::example_subjects::{de_office_compliant, multi_fail_noncompliant};
-use protocol::Inference;
 
 #[semio_framework_async_macros::async_test]
 async fn default_subject_complies_de_na() {
@@ -42,10 +41,10 @@ async fn the_fire_load_check_uses_exactly_the_chosen_basis_and_cites_it() {
     let remedy = failed.remedies.first().expect("fire-load density remedy");
     assert_eq!(remedy.current, semio_s_plugin_norm_compliance::Quantity::new(kind, assumed));
     assert_eq!(remedy.required.kind, kind);
-    assert!(by_table.explanation.en.contains("Table E.4 row \"office\"") && by_table.explanation.de.contains("Tabelle E.4 Zeile \"office\""), "{}", by_table.explanation.en);
+    assert!(by_table.explanation.en.contains("Table E.4 row \"office\"") && by_table.explanation.de.contains("Tabelle E.4 Zeile \"Büro\""), "{}", by_table.explanation.en);
     assert!(by_user.explanation.en.contains("user-specified q_f,k = 900 MJ/m²") && by_user.explanation.de.contains("vorgegebenes q_f,k = 900 MJ/m²"), "{}", by_user.explanation.en);
     assert!((by_user.computed.value / by_table.computed.value - 900.0 / 511.0).abs() < 1e-9, "the required load is q_f,k of the chosen basis, never the larger of both");
-    assert!(by_table.ndps.iter().any(|id| id.starts_with("ndp.en1991.1-2.fire-load-fractile.")) && !by_user.ndps.iter().any(|id| id.starts_with("ndp.en1991.1-2.fire-load-fractile.")));
+    assert!(by_table.ndps().iter().any(|id| id.starts_with("ndp.en1991.1-2.fire-load-fractile.")) && !by_user.ndps().iter().any(|id| id.starts_with("ndp.en1991.1-2.fire-load-fractile.")));
     let missing = En1991Snapshot { fire_load_basis: FireLoadBasis::UserSpecified, fire_load_density_qf: 0.0, ..table.clone() };
     assert!(evaluate(&missing).checks.iter().any(|c| c.id == "en1991.input.fireLoadDensityQf"), "a non-positive user value is an invalid input, not a silent table fallback");
 }
@@ -490,8 +489,7 @@ async fn python_oracle_within_half_percent() {
 #[semio_framework_async_macros::async_test]
 async fn snapshot_json_validates_against_schema() {
     use semio_s_artifact_norm_en1991_io::text::snapshot::encode_en1991_snapshot_json;
-    use std::process::Command;
-    let doc = En1991Snapshot::example(AnnexChoice::De);
+        let doc = En1991Snapshot::example(AnnexChoice::De);
     let json = encode_en1991_snapshot_json(&doc);
     let any = fixture_path!("../..")
         .join("🏅️standards").read_dir().unwrap().next().unwrap().unwrap().path()
@@ -574,6 +572,23 @@ async fn field_meta_coverage_all_committed_examples() {
 }
 
 #[semio_framework_async_macros::async_test]
+async fn a_parapet_without_a_height_is_an_input_error_and_never_computed_as_a_bare_roof() {
+    let mut document = de_office_compliant();
+    document.roofs[0].has_parapet = true;
+    let snow = format!("en1991.1-3.snow.{}", document.roofs[0].id);
+    let input = format!("en1991.input.roofs.{}.parapetHeight", document.roofs[0].id);
+    let report = evaluate(&document);
+    let failing = report.checks.iter().find(|check| check.id == input).expect("parapet input check");
+    assert_eq!(failing.status, CheckStatus::Fail);
+    assert_eq!(failing.remedies[0].options, ["> 0"]);
+    assert!(report.checks.iter().all(|check| check.id != snow));
+    document.roofs[0].parapet_height = 0.6;
+    let report = evaluate(&document);
+    assert!(report.checks.iter().all(|check| check.id != input));
+    assert!(report.checks.iter().any(|check| check.id == snow));
+}
+
+#[semio_framework_async_macros::async_test]
 async fn scope_aware_perturbation_of_editable_leaves() {
     use semio_s_artifact_norm_en1991_examples::example_subjects::{
         de_accidental_variants, de_bridge_compliant, en_fire_parametric_compliant, de_office_compliant,
@@ -582,7 +597,7 @@ async fn scope_aware_perturbation_of_editable_leaves() {
     let office_na = [
         "enSk", "enVb", "thermalBridgeType", "mixedTerrainUpwind",
         "fireCurve", "fireDuration", "assumedGasTemperature", "assumedHNet", "fireCompartmentArea",
-        "fireCompartmentHeight", "fireOpeningFactor", "fireThermalInertia", "fireOccupancy", "fireLoadBasis", "fireLoadDensityQf",
+        "fireCompartmentHeight", "fireEnclosingArea", "fireOpeningFactor", "fireThermalInertia", "fireOccupancy", "fireLoadBasis", "fireLoadDensityQf",
         "assumedQfD", "bridgeLane", "bridgeSpan", "bridgeLaneWidth", "bridgeTandemX", "railAlpha", "assumedRailLm71", "assumedRailLm71Udl", "assumedRailSw0", "assumedRailSw2", "craneX", "craneRunwayLength", "craneWheelBase", "siloDiameter", "siloEccentricity", "siloHopperAngleDeg", "bridgeCurveRadius", "assumedBridgeTandem", "assumedBridgeUdl",
         "assumedBridgeLm2", "assumedBridgeFootway", "assumedBridgeLm3", "assumedBridgeLm4", "bridgeLoadGroup",
     ];
@@ -591,14 +606,14 @@ async fn scope_aware_perturbation_of_editable_leaves() {
         "airDensity", "windZone", "terrainCategory", "orographyFactor", "coastOrIsland", "mixedTerrainDistance",
         "height", "width", "depth", "altitude", "snowZone", "northGermanLowlandSnow",
         "fireMode", "fireCurve", "fireDuration", "assumedGasTemperature", "assumedHNet", "fireCompartmentArea",
-        "fireCompartmentHeight", "fireOpeningFactor", "fireThermalInertia", "fireOccupancy", "fireLoadBasis", "fireLoadDensityQf",
+        "fireCompartmentHeight", "fireEnclosingArea", "fireOpeningFactor", "fireThermalInertia", "fireOccupancy", "fireLoadBasis", "fireLoadDensityQf",
         "assumedQfD", "floors", "selfWeightElements", "roofs", "windFaces",
         "craneClass", "hoistClass", "hoistingSpeed", "assumedCraneWheel", "assumedCraneHorizontal",
         "siloKind", "siloBulkDensity", "siloHeight", "siloHydraulicRadius", "siloMu", "siloK",
-        "assumedSiloPressure", "assumedSiloPatch", "assumedSiloWallFriction", "accidentalCases",
+        "assumedSiloPressure", "assumedSiloPatch", "assumedSiloWallFriction", "accidentalCases", "craneX", "craneRunwayLength", "craneWheelBase", "siloDiameter", "siloEccentricity", "siloHopperAngleDeg",
     ];
     let fire_na = [
-        "enSk", "enVb", "thermalBridgeType", "mixedTerrainUpwind", "fireCurve", "fireLoadDensityQf",
+        "enSk", "enVb", "thermalBridgeType", "mixedTerrainUpwind", "fireCurve", "fireLoadDensityQf", "fireDuration", "snowZone", "northGermanLowlandSnow", "coastOrIsland",
         "bridgeLane", "bridgeSpan", "bridgeLaneWidth", "bridgeTandemX", "railAlpha", "assumedRailLm71", "assumedRailLm71Udl", "assumedRailSw0", "assumedRailSw2", "craneX", "craneRunwayLength", "craneWheelBase", "siloDiameter", "siloEccentricity", "siloHopperAngleDeg", "bridgeCurveRadius", "assumedBridgeTandem", "assumedBridgeUdl", "assumedBridgeLm2",
         "assumedBridgeFootway", "assumedBridgeLm3", "assumedBridgeLm4", "bridgeLoadGroup",
         "craneClass", "hoistClass", "hoistingSpeed", "assumedCraneWheel", "assumedCraneHorizontal",
@@ -608,7 +623,7 @@ async fn scope_aware_perturbation_of_editable_leaves() {
     let accidental_na = [
         "enSk", "enVb", "thermalBridgeType", "mixedTerrainUpwind",
         "fireCurve", "fireDuration", "assumedGasTemperature", "assumedHNet", "fireCompartmentArea",
-        "fireCompartmentHeight", "fireOpeningFactor", "fireThermalInertia", "fireOccupancy", "fireLoadBasis", "fireLoadDensityQf",
+        "fireCompartmentHeight", "fireEnclosingArea", "fireOpeningFactor", "fireThermalInertia", "fireOccupancy", "fireLoadBasis", "fireLoadDensityQf",
         "assumedQfD", "bridgeLane", "bridgeSpan", "bridgeLaneWidth", "bridgeTandemX", "railAlpha", "assumedRailLm71", "assumedRailLm71Udl", "assumedRailSw0", "assumedRailSw2", "craneX", "craneRunwayLength", "craneWheelBase", "siloDiameter", "siloEccentricity", "siloHopperAngleDeg", "bridgeCurveRadius", "assumedBridgeTandem", "assumedBridgeUdl",
         "assumedBridgeLm2", "assumedBridgeFootway", "assumedBridgeLm3", "assumedBridgeLm4", "bridgeLoadGroup",
         "craneClass", "hoistClass", "hoistingSpeed", "assumedCraneWheel", "assumedCraneHorizontal",
@@ -759,6 +774,7 @@ async fn scope_aware_perturbation_of_editable_leaves() {
         ("fire", en_fire_parametric_compliant(), &fire_na[..]),
         ("accidental", de_accidental_variants(), &accidental_na[..]),
     ];
+    let mut inert = Vec::new();
     for (name, base, na) in suites {
         let baseline = evaluate(&base);
         if name == "bridge" { assert_eq!(base.structure_kind, StructureKind::Bridge); }
@@ -785,6 +801,10 @@ async fn scope_aware_perturbation_of_editable_leaves() {
                 let own = j["terrainCategory"].as_u64().unwrap_or(2);
                 j["mixedTerrainUpwind"] = serde_json::json!(if own == 1 { 3 } else { 1 });
             }
+            if leaf == "parapetHeight" {
+                let switch = path.replace("parapetHeight", "hasParapet");
+                assert!(assign_at(&mut j, &switch, "", "hasParapet", height_hint), "no parapet switch at `{switch}`");
+            }
             let Ok(perturbed) = serde_json::from_value::<En1991Snapshot>(j) else { continue };
             let after = evaluate(&perturbed);
             let delta = baseline.checks.len() != after.checks.len()
@@ -795,9 +815,12 @@ async fn scope_aware_perturbation_of_editable_leaves() {
                         || (a.computed.value - b.computed.value).abs() > 1e-6
                         || (a.utilization - b.utilization).abs() > 1e-6
                 });
-            assert!(delta, "perturbation of `{path}` on {name} did not change any check (exempt: id/name/title/labelEn/labelDe)");
+            if !delta {
+                inert.push(format!("{name}: {path}"));
+            }
         }
     }
+    assert!(inert.is_empty(), "perturbations that did not change any check (exempt: id/name/title/labelEn/labelDe):\n{}", inert.join("\n"));
 }
 
 #[semio_framework_async_macros::async_test]
@@ -920,9 +943,11 @@ async fn collection_rows_are_checked_with_remedies_and_flag_the_unverified_retur
     assert_eq!(status_of(&report, "en1991.1-6.stage-return-period.short"), CheckStatus::UnverifiedBasis);
     assert!(find_in(&report, "en1991.1-6.stage-return-period.short").is_some_and(|c| c.remedies.is_empty()), "no remedy while the DE NA table is unset");
     assert_eq!(status_of(&report, "en1991.1-6.stage-return-period.long"), CheckStatus::UnverifiedBasis);
-    assert_eq!(status_of(&report, "en1991.1-6.stage-load.long"), CheckStatus::Pass);
-    let ratio = semio_s_artifact_norm_en1991_checks::part_1_6::wind_pressure_ratio(2.0);
+    assert_eq!(status_of(&report, "en1991.1-6.stage-load.long"), CheckStatus::UnverifiedBasis);
+    let ratio = semio_s_artifact_norm_en1991_checks::part_1_6::wind_pressure_ratio(2.0, AnnexChoice::En);
     assert!((ratio - 0.602_847_663_502_777_2).abs() < 1e-12, "{ratio}");
+    let ratio = semio_s_artifact_norm_en1991_checks::part_1_6::wind_pressure_ratio(2.0, AnnexChoice::De);
+    assert!((ratio - 0.5560510317499324).abs() < 1e-12, "{ratio}");
     assert_eq!(semio_s_artifact_norm_en1991_checks::part_1_6::stage_return_period_years(AnnexChoice::En, 400.0), Some(50.0));
     assert_eq!(semio_s_artifact_norm_en1991_checks::part_1_6::stage_return_period_years(AnnexChoice::De, 400.0), None);
     assert!(report.checks.iter().any(|c| c.id == "en1991.1-3.roof-surface-mu.south"));
@@ -944,19 +969,23 @@ async fn wave_3_collections_are_checked_against_hand_computed_values_with_remedi
     assert_eq!(part_2::special_vehicle("3000/200").map(|v| (v.0, v.1, v.2)), Some((3_000_000.0, 200_000.0, 15)));
     assert!(part_2::special_vehicle("3000/175").is_none() && part_2::special_vehicle("1000/150").is_none() && part_2::special_vehicle("tank").is_none());
     assert_eq!(part_1_5::bridge_delta_t_m(1, 2), Some((18.0, 13.0)));
-    assert_eq!(part_1_5::bridge_delta_t_m(2, 0), Some((15.0, 18.0)));
+    assert_eq!(part_1_5::bridge_delta_t_m(2, 3), Some((15.0, 18.0)));
     assert!(part_1_5::bridge_delta_t_m(6, 0).is_none() && part_1_5::bridge_delta_t_m(1, 5).is_none());
     near(part_1_5::combined_delta_t(40.0, 18.0), (40.0 + 0.75 * 18.0_f64).max(0.35 * 40.0 + 18.0));
     let doc = wave_3_document();
     let report = evaluate(&doc);
     let find = |id: &str| report.checks.iter().find(|c| c.id == id).unwrap_or_else(|| panic!("missing check {id}"));
     let remedied = |id: &str| find(id).status == CheckStatus::Fail && !find(id).remedies.is_empty();
-    for id in ["en1991.2.lm3-vehicle.sv", "en1991.2.lm3-vehicle-length.sv", "en1991.1-4.bridge-wind.wb", "en1991.1-4.dyn-cscd.tower", "en1991.1-7.impact-force.car", "en1991.1-7.gas-explosion.room", "en1991.1-5.section-range.deck", "en1991.input.specialVehicles.bad.designation"] {
+    for id in ["en1991.2.lm3-vehicle.sv", "en1991.1-4.bridge-wind.wb", "en1991.1-4.dyn-cscd.tower", "en1991.1-7.impact-force.car", "en1991.1-7.gas-explosion.room", "en1991.1-5.section-range.deck", "en1991.input.specialVehicles.bad.designation"] {
         assert!(remedied(id), "{id} must fail with a remedy");
     }
-    assert_eq!(find("en1991.1-7.impact-force.ship").status, CheckStatus::NotApplicable);
+    let vehicle_length = find("en1991.2.lm3-vehicle-length.sv");
+    assert_eq!((vehicle_length.status, vehicle_length.utilization), (CheckStatus::UnverifiedBasis, 0.0), "no clause asks a vehicle to fit the span");
+    assert!(remedied("en1991.2.lm3-vehicle-lateral.sv"), "a vehicle across the kerb is an entry error");
+    assert!(remedied("en1991.input.impactActions.ship.stiffness"), "a ship impact without a stiffness is a missing input, not an inapplicable check");
+    assert!(report.checks.iter().all(|c| c.id != "en1991.1-7.impact-force.ship"));
     assert_ne!(find("en1991.1-4.vortex-shedding.tower").status, CheckStatus::Fail);
-    assert!(find("en1991.1-4.vortex-shedding.tower").ndps.iter().any(|n| n == "ndp.en1991.e14-14.1"));
+    assert!(find("en1991.1-4.vortex-shedding.tower").ndps().iter().any(|n| n == "ndp.en1991.e14-14.1"));
     near(find("en1991.1-5.section-range.deck").utilization, 8.0);
     for check in &report.checks {
         for path in std::iter::once(&check.subject.path).chain(check.remedies.iter().map(|r| &r.target.path)) {
@@ -990,7 +1019,7 @@ fn wave_6_document() -> En1991Snapshot {
     ];
     doc.tie_runs = vec![
         TieRun { id: "tie-p".into(), kind: 0, spacing: 5.0, span: 6.0, dead_load: 5_000.0, imposed_load: 3_000.0, psi: 0.3, x: 0.0, y: 0.0, provided_force: 60_000.0 },
-        TieRun { id: "tie-i".into(), kind: 1, spacing: 5.0, span: 6.0, dead_load: 5_000.0, imposed_load: 3_000.0, psi: 0.3, x: 0.0, y: 3.0, provided_force: 80_000.0 },
+        TieRun { id: "tie-i".into(), kind: 1, spacing: 5.0, span: 6.0, dead_load: 5_000.0, imposed_load: 3_000.0, psi: 0.3, x: 0.0, y: 3.0, provided_force: 150_000.0 },
         TieRun { id: "tie-bad".into(), kind: 2, spacing: 5.0, span: 6.0, dead_load: 5_000.0, imposed_load: 3_000.0, psi: 0.3, x: 0.0, y: 6.0, provided_force: 80_000.0 },
     ];
     doc.construction_stages = vec![ConstructionStage { id: "short".into(), activity: "personnel".into(), duration_days: 30.0, return_years: 2.0, assumed_qk: 500.0 }];
@@ -1012,20 +1041,24 @@ async fn wave_6_collections_follow_their_hand_computed_formulas_with_remedies_an
     let find = |id: &str| report.checks.iter().find(|c| c.id == id).unwrap_or_else(|| panic!("missing check {id}"));
     let near = |a: f64, b: f64| assert!((a - b).abs() <= 1e-6 * b.abs().max(1.0), "{a} != {b}");
     near(find("en1991.1-7.helicopter-force.heli-low").computed.value, 3_000.0 * 3_000.0_f64.sqrt());
-    near(find("en1991.1-7.tie-force.tie-p").computed.value, 70_800.0);
-    near(find("en1991.1-7.tie-force.tie-i").computed.value, 75_000.0);
+    near(find("en1991.1-7.tie-force.tie-p").computed.value, 75_000.0);
+    near(find("en1991.1-7.tie-force.tie-i").computed.value, 141_600.0);
     near(find("en1991.1-6.stage-combination.short").computed.value, 1_200.0);
     near(find("en1991.1-6.falling-load.drop").computed.value, 100.0 * 9.80665 * 2.1 / 0.1);
     near(find("en1991.1-6.execution-imperfection.column").computed.value, 5_000.0);
     near(find("en1991.1-7.derailment-force.track").computed.value, 1_000_000.0);
     let remedied = |id: &str| find(id).status == CheckStatus::Fail && !find(id).remedies.is_empty();
-    for id in ["en1991.1-7.helicopter-force.heli-low", "en1991.1-7.tie-force.tie-p", "en1991.1-6.stage-combination.short", "en1991.1-6.falling-load.drop", "en1991.1-6.execution-imperfection.column", "en1991.1-7.derailment-force.track", "en1991.input.helicopterLandings.heli-bad.mass", "en1991.input.tieRuns.tie-bad.kind", "en1991.input.constructionLoads.q-lost.stage"] {
+    for id in ["en1991.1-7.helicopter-force.heli-low", "en1991.1-7.tie-force.tie-p", "en1991.1-6.stage-combination.short", "en1991.1-7.derailment-force.track", "en1991.input.helicopterLandings.heli-bad.mass", "en1991.input.tieRuns.tie-bad.kind", "en1991.input.constructionLoads.q-lost.stage"] {
         assert!(remedied(id), "{id} must fail with a remedy");
+    }
+    for id in ["en1991.1-6.falling-load.drop", "en1991.1-6.execution-imperfection.column"] {
+        assert_eq!((find(id).status, find(id).utilization), (CheckStatus::UnverifiedBasis, 0.0), "{id}: the clause gives no value");
+        assert!(!find(id).remedies.is_empty(), "{id} names the lower assumed force");
     }
     assert_ne!(find("en1991.1-7.helicopter-force.heli-ok").status, CheckStatus::Fail);
     assert_ne!(find("en1991.1-7.tie-force.tie-i").status, CheckStatus::Fail);
     for id in ["en1991.1-7.helicopter-force.heli-ok", "en1991.1-7.tie-force.tie-p", "en1991.1-7.derailment-force.track"] {
-        assert!(!find(id).ndps.is_empty(), "{id} cites its unverified registry rows");
+        assert!(!find(id).ndps().is_empty(), "{id} cites its unverified registry rows");
     }
     assert!(find("en1991.1-5.isotherm").explanation.en.contains("34.5") && find("en1991.1-5.isotherm").explanation.en.contains("-26.5"));
     for check in report.checks.iter().filter(|c| c.status == CheckStatus::Fail && !c.remedies.is_empty() && !c.id.starts_with("en1991.input.")) {
@@ -1086,7 +1119,8 @@ async fn every_spec_id_is_traced_to_a_check_the_documents_or_design_cases_emit()
     lowland.north_german_lowland_snow = true;
     let stepped = wave_3_document();
     let parapet_roof = semio_s_artifact_norm_en1991_model::RoofArea { has_parapet: true, parapet_height: 0.6, ..stepped.roofs[0].clone() };
-    let parapeted = En1991Snapshot { roofs: vec![parapet_roof], ..stepped };
+    let low_flame = semio_s_artifact_norm_en1991_model::LocalFire { id: "low-flame".into(), fire_diameter: 2.0, heat_release_rate: 1.0e6, ceiling_height: 6.0, horizontal_distance: 1.0, assumed_flux: 0.0 };
+    let parapeted = En1991Snapshot { roofs: vec![parapet_roof], local_fires: stepped.local_fires.iter().cloned().chain([low_flame]).collect(), ..stepped };
     let documents = [parapeted, claims_document(false), claims_document(true), En1991Snapshot::example(AnnexChoice::De), de_office_compliant(), lowland, semio_s_artifact_norm_en1991_examples::example_subjects::de_bridge_compliant(), semio_s_artifact_norm_en1991_examples::example_subjects::en_fire_parametric_compliant(), semio_s_artifact_norm_en1991_examples::example_subjects::de_accidental_variants(), multi_fail_noncompliant(), wave_3_document(), wave_6_document(), En1991Snapshot::full_showcase()];
     let emitted = documents
         .iter()
@@ -1124,11 +1158,37 @@ async fn hipped_roof_zones_report_awaiting_values_while_table_7_5_is_unset() {
             let check = report.checks.iter().find(|c| c.id == format!("en1991.1-4.{kind}.{id}")).unwrap_or_else(|| panic!("missing {kind} of {id}"));
             assert_eq!(check.status, CheckStatus::UnverifiedBasis, "{id} {kind}: awaiting values is a visible unverified basis, never a silent pass");
             assert!(check.explanation.en.starts_with("Awaiting values") && check.explanation.de.starts_with("Werte ausstehend"), "{:?}", check.explanation);
-            assert!(check.ndps.iter().any(|ndp| ndp.ends_with(&format!("hipped-{kind}.{}", zone.to_lowercase()))));
+            assert!(check.ndps().iter().any(|ndp| ndp.ends_with(&format!("hipped-{kind}.{}", zone.to_lowercase()))));
         }
     }
     assert_ne!(report.checks.iter().find(|c| c.id == "en1991.1-4.cpe10.wall-d").expect("wall check").status, CheckStatus::UnverifiedBasis, "wall zones keep their tabulated coefficients");
     assert!(report.checks.iter().any(|c| c.id == "en1991.1-4.wind.hip-f"), "the pressure check still runs on the entered coefficients");
+}
+
+/// 🕳️ A monopitch or cylindrical roof never takes the coefficients of a duopitch roof: its rows stay open and name the missing table in both languages, and its pressure row stays open unless the entered coefficients alone already fail.
+#[test]
+fn roof_shapes_without_their_own_table_stay_open_and_name_it() {
+    use semio_s_artifact_norm_en1991_model::{RoofArea, RoofSurface, WindFace};
+    let document = |shape: &str, assumed_wp: f64| {
+        let base = En1991Snapshot::example(AnnexChoice::De);
+        let roof = RoofArea { id: "roof".into(), roof_type: shape.into(), ..base.roofs[0].clone() };
+        let face = |id: &str, zone: &str| WindFace { id: id.into(), zone: zone.into(), c_pe10: -0.9, c_pe1: -2.0, assumed_wp, ..base.wind_faces[0].clone() };
+        En1991Snapshot { roofs: vec![roof], wind_faces: vec![face("roof-f", "F"), face("wall-d", "D")], roof_surfaces: vec![RoofSurface { id: "slope".into(), face: "roof-f".into(), shape: shape.into(), pitch_deg: 15.0, extent: 5.0 }], ..base }
+    };
+    let find = |report: &semio_s_plugin_norm_compliance::CheckReport, id: &str| report.checks.iter().find(|check| check.id == id).unwrap_or_else(|| panic!("missing {id}")).clone();
+    for (shape, en, de) in [("monopitch", "Tables 7.3a and 7.3b", "Tabellen 7.3a und 7.3b"), ("cylindrical", "clause 7.2.8", "Abschnitts 7.2.8"), ("sawtooth", "clause 7.2", "Abschnitts 7.2")] {
+        let report = evaluate(&document(shape, 50_000.0));
+        let surface = (shape == "monopitch").then_some("en1991.1-4.roof-surface-cpe.slope");
+        for id in ["en1991.1-4.cpe10.roof-f", "en1991.1-4.cpe1.roof-f", "en1991.1-4.wind.roof-f"].into_iter().chain(surface) {
+            let check = find(&report, id);
+            assert_eq!(check.status, CheckStatus::UnverifiedBasis, "{shape}: {id}");
+            assert!(check.explanation.en.contains(en) && check.explanation.de.contains(de), "{shape}: {:?}", check.explanation);
+        }
+        assert!(!find(&report, "en1991.1-4.cpe10.wall-d").explanation.en.starts_with("Awaiting"), "walls keep their table");
+        assert_eq!(find(&evaluate(&document(shape, 1.0)), "en1991.1-4.wind.roof-f").status, CheckStatus::Fail, "{shape}: the entered coefficients alone already fail");
+    }
+    let duopitch = evaluate(&document("duopitch", 50_000.0));
+    assert!(!find(&duopitch, "en1991.1-4.cpe10.roof-f").explanation.en.starts_with("Awaiting"), "the duopitch roof keeps its table");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -1147,13 +1207,13 @@ async fn bridge_braking_centrifugal_and_thermal_combination_checks_follow_the_re
     let braking = find("en1991.2.braking");
     let expected = (0.6 * 2.0 * 300.0 + 0.10 * 9.0 * w_1 * 30.0).clamp(180.0, 900.0) * 1000.0;
     assert!((braking.computed.value - expected).abs() < 1e-6, "Q_lk = 0.6 (2 Q_1k) + 0.1 q_1k w_1 L: {}", braking.computed.value);
-    assert!((braking.limit.value - 900_000.0).abs() < 1e-9 && braking.utilization <= 1.0);
+    assert_eq!((braking.status, braking.utilization), (CheckStatus::UnverifiedBasis, 0.0), "a load to apply is no limit to keep");
     let centrifugal = find("en1991.2.centrifugal");
     let q_v = 2.0 * 300.0 * (1..=lanes.min(3)).map(|l| [1.0, 2.0 / 3.0, 1.0 / 3.0][usize::from(l) - 1]).sum::<f64>();
     assert!((centrifugal.computed.value - 1000.0 * 40.0 * q_v / 400.0).abs() < 1e-6, "Q_tk = 40 Q_v / r with Q_v = {q_v} kN: {}", centrifugal.computed.value);
     let combination = find("en1991.1-5.combination");
     assert!(combination.explanation.en.contains("ψ_0/ψ_1/ψ_2 = 0.60/0.60/0.50") || combination.explanation.en.contains("ψ_0/ψ_1/ψ_2 = 0.80/0.60/0.50"), "{}", combination.explanation.en);
-    assert!(combination.ndps.iter().any(|id| id.starts_with("ndp.en1990.psi.temperature_bridge")), "the psi rows are cited from the shared registry");
+    assert!(combination.ndps().iter().any(|id| id.starts_with("ndp.en1990.psi.temperature_bridge")), "the psi rows are cited from the shared registry");
     doc.bridge_curve_radius = 0.0;
     assert_eq!(check_full_actions(&doc).checks.iter().find(|c| c.id == "en1991.2.centrifugal").map(|c| c.status), Some(CheckStatus::NotApplicable));
     doc.bridge_curve_radius = -5.0;
@@ -1190,9 +1250,9 @@ async fn crane_hoist_rows_report_the_release_factor_the_test_loads_and_reject_un
     let phi = find("en1991.3.hoist-release.hoist-1");
     assert!(phi.explanation.en.contains("= 0.200"), "phi_3 = 1 - 0.4 (1 + 1.0) = 0.2: {}", phi.explanation.en);
     assert!(find("en1991.3.hoist-release.hoist-2").explanation.en.contains("= 0.250"), "phi_3 = 1 - 0.5 (1 + 0.5) = 0.25");
-    assert!((find("en1991.3.hoist-test-static.hoist-1").computed.value - 110_000.0).abs() < 1e-6);
-    assert!((find("en1991.3.hoist-test-dynamic.hoist-1").computed.value - 125_000.0).abs() < 1e-6);
-    assert!((find("en1991.3.hoist-test-static.hoist-2").computed.value - 55_000.0).abs() < 1e-6);
+    assert!((find("en1991.3.hoist-test-static.hoist-1").computed.value - 125_000.0).abs() < 1e-6);
+    assert!((find("en1991.3.hoist-test-dynamic.hoist-1").computed.value - 110_000.0).abs() < 1e-6);
+    assert!((find("en1991.3.hoist-test-static.hoist-2").computed.value - 62_500.0).abs() < 1e-6);
     assert!(find("en1991.3.hoist-test-static.hoist-1").subject.entity_id == "hoist-1", "the hoist row owns its checks");
     doc.crane_hoists[0].release_device = "claw".into();
     doc.crane_hoists[1].release_fraction = 1.5;
@@ -1271,7 +1331,7 @@ async fn the_wave_3_rows_report_hand_computed_fatigue_collision_fire_and_snow_gu
     near("en1991.2.fatigue-vehicle.fl-3", 8.4, 1e-9);
     assert_ne!(find("en1991.2.fatigue-axle.fl-1").status, CheckStatus::Fail);
     assert!(find("en1991.2.fatigue-axle.fl-2").status == CheckStatus::Fail && !find("en1991.2.fatigue-axle.fl-2").remedies.is_empty(), "100 kN does not cover 0.7 · 200 kN");
-    assert!(find("en1991.2.fatigue-axle.fl-1").ndps.iter().any(|id| id == "ndp.en1991.2.fatigue-flm1-q-factor"), "the unverified factor is cited");
+    assert!(find("en1991.2.fatigue-axle.fl-1").ndps().iter().any(|id| id == "ndp.en1991.2.fatigue-flm1-q-factor"), "the unverified factor is cited");
     near("en1991.2.collision-x.co-1", 1_000_000.0, 1e-6);
     near("en1991.2.collision-y.co-1", 500_000.0, 1e-6);
     near("en1991.2.collision-x.co-2", 500_000.0, 1e-6);
@@ -1310,18 +1370,18 @@ async fn the_rail_derailment_load_group_service_vehicle_and_dust_rows_report_han
     doc.structure_kind = StructureKind::Bridge;
     doc.bridge_span = 30.0;
     doc.rail_alpha = 1.21;
-    doc.rail_derailments.push(RailDerailment { id: "dr-1".into(), situation: "i".into(), assumed_line_load: 50_000.0, loaded_length: 20.0, offset: 1.0 });
+    doc.rail_derailments.push(RailDerailment { id: "dr-1".into(), situation: "i".into(), assumed_line_load: 140_000.0, loaded_length: 20.0, offset: 1.0 });
     doc.rail_derailments.push(RailDerailment { id: "dr-2".into(), situation: "ii".into(), assumed_line_load: 100_000.0, loaded_length: 15.0, offset: 3.0 });
-    doc.rail_load_groups.push(RailLoadGroup { id: "g-1".into(), load_group: "gr11".into(), factor_vertical: 1.0, factor_longitudinal: 0.5, factor_lateral: 1.0, assumed_axle_load: 302_500.0, assumed_udl: 96_800.0, assumed_longitudinal: 495_000.0, assumed_lateral: 121_000.0 });
+    doc.rail_load_groups.push(RailLoadGroup { id: "g-1".into(), load_group: "gr11".into(), factor_vertical: 1.0, factor_longitudinal: 0.5, factor_lateral: 1.0, assumed_axle_load: 302_500.0, assumed_udl: 96_800.0, assumed_longitudinal: 598_950.0, assumed_lateral: 121_000.0 });
     doc.rail_load_groups.push(RailLoadGroup { id: "g-2".into(), load_group: "gr13".into(), factor_vertical: 0.8, factor_longitudinal: 1.0, factor_lateral: 0.5, assumed_axle_load: 100_000.0, assumed_udl: 50_000.0, assumed_longitudinal: 400_000.0, assumed_lateral: 10_000.0 });
-    doc.footbridges.push(Footbridge { id: "fb-s".into(), loaded_length: 20.0, deck_width: 3.0, natural_frequency: 0.0, assumed_service_axle: 50_000.0 });
+    doc.footbridges.push(Footbridge { id: "fb-s".into(), loaded_length: 20.0, deck_width: 3.0, natural_frequency: 0.0, assumed_service_axle: 90_000.0 });
     doc.footbridges.push(Footbridge { id: "fb-0".into(), loaded_length: 20.0, deck_width: 3.0, natural_frequency: 0.0, assumed_service_axle: 0.0 });
     doc.dust_explosions.push(DustExplosion { id: "de-1".into(), kst: 150.0, p_max: 800_000.0, volume: 100.0, vent_area: 8.0, static_opening_pressure: 20_000.0, design_pressure: 50_000.0 });
     doc.dust_explosions.push(DustExplosion { id: "de-2".into(), kst: 150.0, p_max: 800_000.0, volume: 100.0, vent_area: 2.0, static_opening_pressure: 20_000.0, design_pressure: 50_000.0 });
     let report = evaluate(&doc);
     let find = |id: &str| report.checks.iter().find(|c| c.id == id).unwrap_or_else(|| panic!("check {id} missing"));
     let near = |id: &str, expected: f64, tolerance: f64| assert!((find(id).computed.value - expected).abs() <= tolerance, "{id}: {} against {expected}", find(id).computed.value);
-    near("en1991.2.derail-line-load.dr-1", 45_000.0, 1e-6);
+    near("en1991.2.derail-line-load.dr-1", 1.4 * 1.21 * 80_000.0, 1e-6);
     near("en1991.2.derail-line-load.dr-2", 1.4 * 1.21 * 80_000.0, 1e-6);
     near("en1991.2.derail-length.dr-1", 20.0, 1e-9);
     near("en1991.2.derail-offset.dr-1", 1.0, 1e-9);
@@ -1329,17 +1389,19 @@ async fn the_rail_derailment_load_group_service_vehicle_and_dust_rows_report_han
     for id in ["en1991.2.derail-line-load.dr-2", "en1991.2.derail-length.dr-2", "en1991.2.derail-offset.dr-2"] {
         assert!(find(id).status == CheckStatus::Fail && !find(id).remedies.is_empty(), "{id} must fail with a remedy");
     }
-    assert!(find("en1991.2.derail-line-load.dr-1").ndps.iter().any(|id| id == "ndp.en1991.2.derail-i-line-load"), "the unverified line load is cited");
+    assert!(find("en1991.2.derail-line-load.dr-1").ndps().iter().any(|id| id == "ndp.en1991.2.derail-i-factor"), "the unverified factor is cited");
     near("en1991.2.rail-group-axle.g-1", 302_500.0, 1e-6);
     near("en1991.2.rail-group-udl.g-1", 96_800.0, 1e-6);
-    near("en1991.2.rail-group-longitudinal.g-1", 495_000.0, 1e-6);
+    near("en1991.2.rail-group-longitudinal.g-1", 0.5 * 1.21 * 990_000.0, 1e-6);
     near("en1991.2.rail-group-lateral.g-1", 121_000.0, 1e-6);
     near("en1991.2.rail-group-axle.g-2", 0.8 * 302_500.0, 1e-6);
     assert_ne!(find("en1991.2.rail-group-axle.g-1").status, CheckStatus::Fail);
+    assert!(find("en1991.2.rail-group-longitudinal.g-1").explanation.en.contains("Table 6.11") && find("en1991.2.rail-group-longitudinal.g-1").explanation.de.contains("Tabelle 6.11"), "0.5 is below the 1.0 of gr11");
+    assert!(!find("en1991.2.rail-group-lateral.g-1").explanation.en.contains("Table 6.11"), "1.0 is above the 0.5 of gr11");
     for id in ["en1991.2.rail-group-axle.g-2", "en1991.2.rail-group-udl.g-2", "en1991.2.rail-group-longitudinal.g-2", "en1991.2.rail-group-lateral.g-2"] {
         assert!(find(id).status == CheckStatus::Fail && !find(id).remedies.is_empty(), "{id} must fail with a remedy");
     }
-    near("en1991.2.footbridge-service.fb-s", 40_000.0, 1e-9);
+    near("en1991.2.footbridge-service.fb-s", 80_000.0, 1e-9);
     assert_ne!(find("en1991.2.footbridge-service.fb-s").status, CheckStatus::Fail);
     assert!(report.checks.iter().all(|c| c.id != "en1991.2.footbridge-service.fb-0"), "no service vehicle given: no check, no assumption");
     near("en1991.4.dust-vent-area.de-1", 3.087294152503173, 1e-9);
@@ -1359,7 +1421,9 @@ async fn the_rail_derailment_load_group_service_vehicle_and_dust_rows_report_han
     doc.dust_explosions[1].vent_area = 0.0;
     doc.footbridges[0].assumed_service_axle = -1.0;
     let invalid = evaluate(&doc);
-    for id in ["en1991.input.railDerailments.dr-1.situation", "en1991.input.railLoadGroups.g-1.loadGroup", "en1991.input.railLoadGroups.g-2.factorLateral", "en1991.input.dustExplosions.de-1.kst", "en1991.input.dustExplosions.de-2.ventArea", "en1991.input.footbridges.fb-s.assumedServiceAxle"] {
+    let strong_dust = find_in(&invalid, "en1991.4.dust-vent-area.de-1").expect("an open row");
+    assert_eq!((strong_dust.status, strong_dust.utilization, strong_dust.remedies.len()), (CheckStatus::UnverifiedBasis, 0.0, 1), "K_St outside the formula is no input error");
+    for id in ["en1991.input.railDerailments.dr-1.situation", "en1991.input.railLoadGroups.g-1.loadGroup", "en1991.input.railLoadGroups.g-2.factorLateral", "en1991.input.dustExplosions.de-2.ventArea", "en1991.input.footbridges.fb-s.assumedServiceAxle"] {
         assert!(invalid.checks.iter().any(|c| c.id == id && c.status == CheckStatus::Fail && !c.remedies.is_empty()), "{id} missing or without remedy");
     }
 }
@@ -1392,7 +1456,7 @@ async fn execution_stage_return_periods_follow_the_en_table_and_await_the_de_na(
     for id in ["short", "mid", "brief", "long"] {
         let c = find_in(&report, &format!("en1991.1-6.stage-return-period.{id}")).expect("check");
         assert_eq!(c.status, CheckStatus::UnverifiedBasis, "{id}");
-        assert!(c.remedies.is_empty() && c.ndps.iter().any(|n| n.starts_with("ndp.en1991.1-6.stage-return.")), "{id} awaits the DE NA table");
+        assert!(c.remedies.is_empty() && c.ndps().iter().any(|n| n.starts_with("ndp.en1991.1-6.stage-return.")), "{id} awaits the DE NA table");
     }
 }
 
@@ -1415,4 +1479,270 @@ async fn braking_force_uses_the_width_of_lane_one_not_the_mean_of_the_lanes() {
     let report = check_full_actions(&doc);
     let braking = find_in(&report, "en1991.2.braking").expect("braking");
     assert!((braking.computed.value - hand_kn * 1000.0).abs() < 1e-6, "Q_lk with w_1 = 3.5 m: {}", braking.computed.value);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn registry_tables_hold_exactly_the_values_the_checks_use() {
+    use semio_s_artifact_norm_en1991_checks::{part_1_1, part_1_6};
+    use semio_s_plugin_norm_compliance::NdpEntryAnnex;
+    let text = |id: &str, annex: AnnexChoice| match semio_s_plugin_norm_compliance::ndp(id).expect("registered table").value(annex) {
+        semio_s_plugin_norm_compliance::NdpValue::Text(text) => text,
+        other => panic!("{id} holds {other:?} instead of a table"),
+    };
+    for annex in [AnnexChoice::En, AnnexChoice::De] {
+        let imposed: Vec<String> = part_1_1::categories(annex).iter().map(|c| part_1_1::imposed_row(c, annex).map(|(q, big_q)| format!("{c} {q:.1}/{big_q:.1}")).expect("category")).collect();
+        assert_eq!(text(part_1_1::IMPOSED_NDP, annex), imposed.join("; "));
+        let density: Vec<String> = part_1_1::MATERIALS.iter().map(|m| format!("{m} {:.1}", part_1_1::density_kn_m3(m, annex).expect("material").2)).collect();
+        assert_eq!(text(part_1_1::DENSITY_NDP, annex), density.join("; "));
+        let construction: Vec<String> = part_1_6::ACTIVITIES.iter().map(|a| format!("{a} {:.1}", part_1_6::construction_qk_pa(a).expect("activity") / 1000.0)).collect();
+        assert_eq!(text(part_1_6::CONSTRUCTION_NDP, annex), construction.join("; "));
+    }
+}
+
+/// 📏️ The bounds the checks enforce are those the snapshot schema declares, with its labels; the fixed count keeps two empty lists from passing.
+#[test]
+fn the_input_bounds_are_the_bounds_of_the_snapshot_schema() {
+    use std::collections::BTreeMap;
+    let schema: serde_json::Value = serde_json::from_str(include_str!("../../../📸️snapshot/🔣️.json")).expect("snapshot schema");
+    let root = [("En1991Snapshot", &schema)];
+    let definitions = schema["$defs"].as_object().expect("definitions").iter().map(|(name, body)| (name.as_str(), body));
+    let mut declared = BTreeMap::new();
+    for (definition, body) in root.into_iter().chain(definitions) {
+        for (field, rule) in body["properties"].as_object().into_iter().flatten().filter(|(_, rule)| rule["type"] == "number") {
+            let positive = rule["exclusiveMinimum"].is_number();
+            if positive || rule["minimum"].is_number() {
+                assert_eq!(rule["exclusiveMinimum"].as_f64().or(rule["minimum"].as_f64()), Some(0.0), "{definition}.{field}");
+                let label = &rule["x-semio-ui"]["label"];
+                declared.insert(format!("{definition}.{field}"), (positive, label["en"].as_str().map(str::to_owned), label["de"].as_str().map(str::to_owned)));
+            }
+        }
+    }
+    let enforced = semio_s_artifact_norm_en1991_inferences::input_bounds::declared_bounds();
+    assert_eq!((enforced.len(), declared.len()), (170, 170));
+    for bound in enforced {
+        let key = format!("{}.{}", bound.definition, bound.field);
+        let (positive, en, de) = declared.remove(&key).unwrap_or_else(|| panic!("{key} has no schema bound"));
+        assert_eq!(bound.positive, positive, "{key}");
+        assert!(!bound.name.0.is_empty() && !bound.name.1.is_empty(), "{key}");
+        assert!(en.is_none_or(|label| label == bound.name.0) && de.is_none_or(|label| label == bound.name.1), "{key}");
+    }
+}
+
+/// 🚫️ A number outside its bound fails once under its field name, in every part of the document, and the live evaluation reports the same checks as the full one.
+#[test]
+fn a_number_outside_its_schema_bound_fails_once_under_its_field_name() {
+    let mut doc = En1991Snapshot::full_showcase();
+    doc.height = -1.0;
+    doc.bridge_curve_radius = -1.0;
+    doc.floors[0].area = 0.0;
+    doc.wind_faces[0].loaded_area = -1.0;
+    doc.tie_runs[0].spacing = 0.0;
+    doc.local_fires[0].fire_diameter = -1.0;
+    let case = doc.accidental_cases.iter_mut().find(|case| !case.impact.is_empty()).expect("a case with an impact");
+    case.impact[0].vehicle_mass = -1.0;
+    let case = case.id.clone();
+    let expected = [
+        "en1991.input.height".to_owned(),
+        "en1991.input.bridgeCurveRadius".to_owned(),
+        format!("en1991.input.floors.{}.area", doc.floors[0].id),
+        format!("en1991.input.windFaces.{}.loadedArea", doc.wind_faces[0].id),
+        format!("en1991.input.tieRuns.{}.spacing", doc.tie_runs[0].id),
+        format!("en1991.input.localFires.{}.fireDiameter", doc.local_fires[0].id),
+        format!("en1991.input.accidentalCases.{case}.impact.0.vehicleMass"),
+    ];
+    let report = check_full_actions(&doc);
+    for id in &expected {
+        let found: Vec<_> = report.checks.iter().filter(|check| &check.id == id).collect();
+        assert_eq!(found.len(), 1, "{id}");
+        assert_eq!(found[0].status, CheckStatus::Fail, "{id}");
+        assert!(!found[0].remedies.is_empty(), "{id}");
+    }
+    let units = semio_s_plugin_norm_compliance::incremental_evaluation::evaluate_units::<semio_s_artifact_norm_en1991_inferences::En1991Units>(&doc);
+    assert_eq!(units.checks, report.checks);
+}
+
+/// 🏷️ An example keeps the promise of its name: a `-pass` document has no failing check, a `-fail` document has at least one, and so do the named subjects.
+#[test]
+fn every_example_keeps_the_promise_of_its_name() {
+    use semio_s_artifact_norm_en1991_examples::example_subjects as subjects;
+    use semio_s_artifact_norm_en1991_io::text::snapshot::decode_en1991_snapshot_json;
+    let failing = |document: &En1991Snapshot| check_full_actions(document).failing().map(|check| check.id.clone()).collect::<Vec<_>>();
+    let folder = fixture_path!("../..").join("🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚦️check-outcome");
+    let (mut passing, mut failed) = (0, 0);
+    for entry in std::fs::read_dir(&folder).expect("example folder") {
+        let path = entry.expect("example").path();
+        let name = path.file_name().expect("name").to_string_lossy().into_owned();
+        let promise = if name.ends_with("-pass") { true } else if name.ends_with("-fail") { false } else { continue };
+        let document = decode_en1991_snapshot_json(&std::fs::read_to_string(path.join("🔣️.json")).expect("document")).expect("snapshot");
+        let failures = failing(&document);
+        assert_eq!(failures.is_empty(), promise, "{name}: {failures:?}");
+        if promise { passing += 1 } else { failed += 1 }
+    }
+    assert!(passing >= 6 && failed >= 8, "{passing} passing and {failed} failing examples");
+    for (name, document) in [("office", subjects::de_office_compliant()), ("bridge", subjects::de_bridge_compliant()), ("parametric fire", subjects::en_fire_parametric_compliant()), ("specified fire load", subjects::en_fire_user_specified_compliant())] {
+        assert_eq!(failing(&document), Vec::<String>::new(), "{name}");
+    }
+    for (name, document) in [("bridge", subjects::de_bridge_noncompliant()), ("parametric fire", subjects::en_fire_parametric_noncompliant()), ("several", subjects::multi_fail_noncompliant())] {
+        assert!(!failing(&document).is_empty(), "{name}");
+    }
+}
+
+/// 🥇 The lane a document shows, the load case its roof coefficients stand for and a small hydraulic radius never lower a requirement: the governing value is computed beside each of them.
+#[test]
+fn an_entered_choice_never_hides_the_governing_value() {
+    let computed = |document: &En1991Snapshot, id: &str| check_full_actions(document).checks.into_iter().find(|check| check.id == id).unwrap_or_else(|| panic!("missing check {id}")).computed.value;
+    let showcase = En1991Snapshot::full_showcase();
+    let mut second_lane = showcase.clone();
+    second_lane.bridge_lane = 2;
+    for id in ["en1991.2.lm1-tandem", "en1991.2.lm1-udl"] {
+        assert_eq!(computed(&second_lane, id), computed(&showcase, id), "{id}");
+    }
+    let mut suction = En1991Snapshot::example(AnnexChoice::De);
+    suction.roofs[0].pitch_deg = 15.0;
+    suction.wind_faces[0].id = format!("{}-f", suction.roofs[0].id);
+    suction.wind_faces[0].zone = "F".into();
+    (suction.wind_faces[0].c_pe10, suction.wind_faces[0].c_pe1) = (-0.9, -2.0);
+    let mut overpressure = suction.clone();
+    (overpressure.wind_faces[0].c_pe10, overpressure.wind_faces[0].c_pe1) = (0.2, 0.2);
+    let wind = format!("en1991.1-4.wind.{}", suction.wind_faces[0].id);
+    assert_eq!(computed(&overpressure, &wind), computed(&suction, &wind));
+    let silo = En1991Snapshot { silo_claimed: true, ..En1991Snapshot::example(AnnexChoice::De) };
+    let mut narrow = silo.clone();
+    narrow.silo_hydraulic_radius = silo.silo_diameter / 12.0;
+    for id in ["en1991.4.silo-pressure", "en1991.4.silo-patch", "en1991.4.silo-wall-friction", "en1991.4.silo-discharge", "en1991.4.silo-discharge-friction"] {
+        assert_eq!(computed(&narrow, id), computed(&silo, id), "{id}");
+    }
+}
+
+/// 🌾 A silo load is decided only when it is too small for every solid of Table E.1 or large enough for each; a room vented outside the printed range stays open unless the certain part of the pressure already fails it.
+#[test]
+fn an_unknown_stored_solid_and_a_vent_ratio_out_of_range_leave_the_row_open() {
+    use semio_s_artifact_norm_en1991_checks::part_4;
+    let mut document = En1991Snapshot::full_showcase();
+    let (gamma, mu, k, depth) = (document.silo_bulk_density, document.silo_mu, document.silo_k, document.silo_height);
+    let radius = part_4::governing_hydraulic_radius_m(document.silo_hydraulic_radius, document.silo_diameter);
+    let (least, most) = (part_4::horizontal_extreme_pa(gamma, radius, mu, k, depth, &part_4::narrowest_solid()), part_4::horizontal_extreme_pa(gamma, radius, mu, k, depth, &part_4::widest_solid()));
+    let mut silo = |assumed: f64| { document.assumed_silo_pressure = assumed; let check = find_in(&evaluate(&document), "en1991.4.silo-pressure").expect("silo row").clone(); (check.status, check.explanation.en.contains("solid is no input"), check.explanation.de.contains("keine Eingabe")) };
+    assert_eq!((silo(0.99 * least), silo(0.5 * (least + most))), ((CheckStatus::Fail, false, false), (CheckStatus::UnverifiedBasis, true, true)));
+    assert!(!silo(1.01 * most).1);
+    let mut room = |vent_area: f64, assumed: f64| { (document.internal_explosions[0].volume, document.internal_explosions[0].vent_area, document.internal_explosions[0].vent_pressure, document.internal_explosions[0].assumed_pressure) = (100.0, vent_area, 5_000.0, assumed); let id = format!("en1991.1-7.gas-explosion.{}", document.internal_explosions[0].id); let check = find_in(&evaluate(&document), &id).expect("explosion row").clone(); (check.status, check.explanation.en.contains("hold for A_v/V")) };
+    assert_eq!((room(2.0, 21_000.0), room(2.0, 200_000.0), room(50.0, 7_900.0), room(50.0, 9_000.0)), ((CheckStatus::Fail, false), (CheckStatus::UnverifiedBasis, true), (CheckStatus::Fail, false), (CheckStatus::UnverifiedBasis, true)));
+    assert!(!room(8.0, 15_000.0).1);
+}
+
+/// 🪶 A wind pressure covered only by an entered factor below 1 has no verified basis and names both values; one that covers without the reduction says nothing more and a failing one stays failing.
+#[test]
+fn a_reduced_wind_factor_alone_is_no_verified_basis() {
+    use semio_s_artifact_norm_en1991_checks::part_1_4::{reduced_pressure_status, unreduced_factors};
+    assert_eq!([unreduced_factors(1.0, 1.2), unreduced_factors(0.8, 1.2), unreduced_factors(0.8, 0.9)], [None, Some((1.0, 1.2)), Some((1.0, 1.0))]);
+    assert_eq!([CheckStatus::Pass, CheckStatus::Warning, CheckStatus::Fail].map(|status| reduced_pressure_status(status, 900.0, 1000.0)), [CheckStatus::UnverifiedBasis, CheckStatus::UnverifiedBasis, CheckStatus::Fail]);
+    assert_eq!(reduced_pressure_status(CheckStatus::Pass, 1000.0, 1000.0), CheckStatus::Pass);
+    let mut document = En1991Snapshot::example(AnnexChoice::De);
+    (document.wind_faces[0].c_s, document.wind_faces[0].c_d) = (1.0, 1.0);
+    let id = format!("en1991.1-4.wind.{}", document.wind_faces[0].id);
+    let wind = |document: &En1991Snapshot| check_full_actions(document).checks.into_iter().find(|check| check.id == id).expect("wind check");
+    let full = wind(&document).computed.value;
+    document.wind_faces[0].c_s = 0.8;
+    let mut verdict = |assumed: f64| {
+        document.wind_faces[0].assumed_wp = assumed;
+        let check = wind(&document);
+        (check.status, check.explanation.en.contains("Covered only with the entered factors"), check.explanation.de.contains("Nur mit den eingegebenen Beiwerten"))
+    };
+    assert_eq!(verdict(0.9 * full), (CheckStatus::UnverifiedBasis, true, true));
+    let covered = verdict(1.1 * full);
+    assert!(covered.0 != CheckStatus::Fail && !covered.1 && !covered.2);
+    assert_eq!(verdict(0.7 * full), (CheckStatus::Fail, false, false));
+}
+
+/// 🎯 The nearest admissible value a remedy names lies inside the range for every entry outside it, and an entry without meaning is refused before the range is asked.
+#[test]
+fn a_range_remedy_names_a_value_inside_the_range_for_every_entry() {
+    use semio_s_artifact_norm_en1991_examples::example_subjects::en_fire_parametric_compliant;
+    use semio_s_plugin_norm_compliance::ndp_common;
+    let (least, most) = (ndp_common("ndp.en1991.1-7.gas-volume-min"), ndp_common("ndp.en1991.1-7.gas-volume-max"));
+    assert!(0.0 < least && least < most, "{least} to {most}");
+    let showcase = En1991Snapshot::full_showcase();
+    let id = showcase.internal_explosions[0].id.clone();
+    let with_volume = |volume: f64| { let mut document = showcase.clone(); document.internal_explosions[0].volume = volume; evaluate(&document) };
+    for (volume, nearest) in [(0.1 * least, least), (1.0e9, most)] {
+        let report = with_volume(volume);
+        let domain = find_in(&report, &format!("en1991.1-7.gas-explosion-domain.{id}")).expect("domain row");
+        assert_eq!(domain.remedies.iter().map(|remedy| remedy.required.value).collect::<Vec<_>>(), vec![nearest], "V = {volume}");
+    }
+    for volume in [0.0, -1.0, f64::NAN] {
+        assert!(find_in(&with_volume(volume), &format!("en1991.1-7.gas-explosion-domain.{id}")).is_none(), "V = {volume}");
+    }
+    let edits: [(&str, fn(&mut En1991Snapshot, f64)); 4] = [
+        ("fireOpeningFactor", |document, value| document.fire_opening_factor = value),
+        ("fireCompartmentArea", |document, value| document.fire_compartment_area = value),
+        ("fireCompartmentHeight", |document, value| document.fire_compartment_height = value),
+        ("fireThermalInertia", |document, value| document.fire_thermal_inertia = value),
+    ];
+    for (path, set) in edits {
+        for value in [0.0, -1.0, f64::NAN, 1.0e-6, 1.0e9] {
+            let mut document = en_fire_parametric_compliant();
+            set(&mut document, value);
+            let report = evaluate(&document);
+            let validity = find_in(&report, "en1991.1-2.validity");
+            assert!(value > 0.0 || validity.is_none(), "{path} = {value}");
+            assert!(validity.into_iter().flat_map(|check| &check.remedies).all(|remedy| remedy.required.value.is_finite() && remedy.required.value > 0.0), "{path} = {value}");
+        }
+    }
+}
+
+/// 🇩🇪️ Every check of every stored document reads as German: no English sentence, a comma in each number that a unit follows or an equals sign precedes, and none in the English text.
+#[test]
+fn every_stored_document_reads_as_german_with_a_decimal_comma() {
+    use semio_s_artifact_norm_en1991_io::text::snapshot::decode_en1991_snapshot_json;
+    let folder = fixture_path!("../..").join("🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚦️check-outcome");
+    let units = ["kN", "kN/m", "kN/m²", "kNm", "N", "m", "m²", "mm", "K", "°C", "MPa", "Hz", "t", "bar", "kg", "m/s", "MJ/m²", "kW/m²"];
+    let number = |word: &str, sign: char| word.split_once(sign).is_some_and(|(whole, part)| !whole.is_empty() && !part.is_empty() && whole.trim_start_matches(['+', '-', '−']).chars().chain(part.chars()).all(|c| c.is_ascii_digit()));
+    let wrong = |text: &str, sign: char| {
+        let words: Vec<&str> = text.split_whitespace().map(|word| word.trim_matches(['(', ')', ';', ':', '.', ','])).collect();
+        words.iter().enumerate().any(|(at, word)| number(word, sign) && (at > 0 && words[at - 1] == "=" || words.get(at + 1).is_some_and(|next| units.contains(next))))
+    };
+    let (mut faults, mut read) = (Vec::new(), 0);
+    for entry in std::fs::read_dir(&folder).expect("example folder") {
+        let Ok(text) = std::fs::read_to_string(entry.expect("example").path().join("🔣️.json")) else { continue };
+        let report = check_full_actions(&decode_en1991_snapshot_json(&text).expect("snapshot"));
+        faults.extend(semio_s_plugin_norm_compliance::german_leaks(&report));
+        for check in &report.checks {
+            read += 1;
+            let copies = std::iter::once(&check.explanation).chain(check.remedies.iter().map(|remedy| &remedy.action));
+            faults.extend(copies.filter(|copy| wrong(&copy.de, '.') || wrong(&copy.en, ',')).map(|copy| format!("{}: {} | {}", check.id, copy.en, copy.de)));
+        }
+    }
+    faults.sort_unstable();
+    faults.dedup();
+    assert!(faults.is_empty(), "{faults:#?}");
+    assert!(read > 500, "{read} checks");
+}
+
+/// 🔁 An edit whose value another unit reads re-runs that unit: the retained evaluation equals the full one after the lane numbers of two unequal lanes are swapped (w_1 of the braking force) and after the zone of a wind face offered to a dangling roof surface changes.
+#[test]
+fn an_edit_read_by_another_unit_reaches_its_check() {
+    use semio_s_plugin_norm_compliance::incremental_evaluation::{owned, CancelToken, ChangedSet, SharedEvaluation};
+    use semio_s_artifact_norm_en1991_inferences::En1991Units;
+    let mut base = En1991Snapshot::full_showcase();
+    base.bridge_lane_width = 6.0;
+    (base.bridge_lanes[0].width, base.bridge_lanes[0].lm1_lane) = (3.0, 1);
+    (base.bridge_lanes[1].width, base.bridge_lanes[1].lm1_lane) = (2.5, 2);
+    base.wind_faces[0].zone = "F".into();
+    assert!(base.wind_faces.iter().all(|face| face.id != base.roof_surfaces[0].face), "the roof surface dangles");
+    let mut swapped = base.clone();
+    (swapped.bridge_lanes[0].lm1_lane, swapped.bridge_lanes[1].lm1_lane) = (2, 1);
+    let mut rezoned = base.clone();
+    rezoned.wind_faces[0].zone = "D".into();
+    let dangling = format!("en1991.integrity.roofSurfaces.{}.face", base.roof_surfaces[0].id);
+    let full = |document: &En1991Snapshot| owned::<En1991Units>(document, evaluate(document));
+    for (edited, id) in [(&swapped, "en1991.2.braking"), (&rezoned, dangling.as_str())] {
+        let (before, after) = (full(&base), full(edited));
+        let check = |report: &semio_s_plugin_norm_compliance::CheckReport| report.checks.iter().find(|check| check.id == id).cloned().unwrap_or_else(|| panic!("missing check {id}"));
+        assert_ne!(check(&before), check(&after), "{id} depends on the edited field");
+        let shared = SharedEvaluation::<En1991Units>::new(base.clone());
+        assert_eq!(*shared.report_for(&base, &CancelToken::never()), before);
+        let incremental = shared.commit(edited.clone(), &ChangedSet::all(), &[], &CancelToken::never());
+        assert_eq!(check(&incremental), check(&after), "{id}");
+        assert_eq!(*incremental, after, "{id}");
+    }
 }

@@ -1,0 +1,27 @@
+// 🔍️ Executes the existing neutral digest and command oracles over the unchanged GIS fixture chain.
+import { readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+const root = "🌎️hub/🧪️tests/🧫️fixtures";
+const frozen = JSON.parse(await readFile(`${root}/🧊️gis-map-frozen-binding-v1/🔣️.json`, "utf8"));
+const ledger = JSON.parse(await readFile(`${root}/🗺️gis-inference-job-v1/🔣️.json`, "utf8"));
+const wal = JSON.parse(await readFile(`${root}/🧾️inference-wal-proof-v1/🔣️.json`, "utf8"));
+const approval = JSON.parse(await readFile(`${root}/🗳️gis-map-proposal-approval-v1/🔣️.json`, "utf8"));
+const bindingSource = await readFile("🌎️hub/🧪️tests/🌍️gis-map-fixtures/🟦️.ts", "utf8");
+const digestMatch = bindingSource.match(/const digest = \(binding: unknown\): string =>[\s\S]*?\.digest\("hex"\);/);
+if (!digestMatch) throw Error("frozen binding oracle changed");
+const transpiler = new Bun.Transpiler({ loader: "ts" });
+const bindingDigest = new Function("createHash", `${transpiler.transformSync(digestMatch[0])}\nreturn digest;`)(createHash);
+const oracle = await readFile("🌎️hub/🧪️tests/💡️inference-fixtures/🟦️.ts", "utf8");
+const start = oracle.indexOf("  const encoded: number[] = [];");
+const end = oracle.indexOf("  if (canonical.toString(\"hex\")", start);
+if (start < 0 || end < 0) throw Error("WAL canonical oracle changed");
+const commandEncoding = new Function("fixture", `${transpiler.transformSync(oracle.slice(start, end))}\nreturn canonical;`);
+const hash = text => createHash("sha256").update(text).digest("hex");
+if (bindingDigest(frozen.binding) !== frozen.expectedDigest || ledger.identity.binding.digest !== frozen.expectedDigest || approval.binding.digest !== frozen.expectedDigest) throw Error("frozen binding chain mismatch");
+if (hash(`semio.hub.inference-identity/v1\0${JSON.stringify(ledger.identity)}`) !== ledger.identityDigest) throw Error("inference identity mismatch");
+const job = hash(`semio.hub.inference-job-id/v1\0${ledger.identityDigest}`).slice(0, 32);
+if (job !== ledger.outbox.jobId || job !== wal.jobId || hash(ledger.outbox.proposal) !== ledger.outbox.proposalHash || ledger.outbox.proposalHash !== wal.proposalHash) throw Error("outbox job or proposal mismatch");
+const mutation = hash(`semio.hub.inference-approval-mutation/v1\0${job}\0${wal.proposalHash}`).slice(0, 32);
+const command = commandEncoding(wal);
+if (mutation !== ledger.outbox.mutationId || mutation !== wal.command.mutationId || command.toString("hex") !== wal.encodedHex || wal.encodedHex !== ledger.outbox.commandHex || hash(command) !== wal.commandHash || wal.commandHash !== ledger.outbox.commandHash) throw Error("WAL command chain mismatch");
+console.log("existing frozen binding, inference identity, proposal, mutation and WAL owner oracles agree; no files changed");

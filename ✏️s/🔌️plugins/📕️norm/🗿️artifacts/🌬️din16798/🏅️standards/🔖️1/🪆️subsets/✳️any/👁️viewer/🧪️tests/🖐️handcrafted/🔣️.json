@@ -52,7 +52,24 @@
           "Räume nach Komfortkategorie",
           "Kategorie"
         ]
-      }
+      },
+      "fields": [
+        {
+          "key": "comfortCategory",
+          "en": "Comfort category",
+          "de": "Komfortkategorie"
+        },
+        {
+          "key": "occupants",
+          "en": "Number of occupants",
+          "de": "Personenanzahl"
+        },
+        {
+          "key": "floorAreaM2",
+          "en": "Floor area",
+          "de": "Fußbodenfläche"
+        }
+      ]
     },
     {
       "role": "comfort-chart",
@@ -67,7 +84,39 @@
           "Außenklima (Anhang B.2)",
           "Gleitendes Außenluftmittel"
         ]
-      }
+      },
+      "fields": [
+        {
+          "key": "thetaRmC",
+          "en": "Running-mean outdoor temperature",
+          "de": "Gleitendes Außenluftmittel"
+        },
+        {
+          "key": "comfortCategory",
+          "en": "Comfort category",
+          "de": "Komfortkategorie"
+        },
+        {
+          "key": "comfortModel",
+          "en": "Comfort evaluation model",
+          "de": "Komfortbewertungsmodell"
+        },
+        {
+          "key": "mechanicalCooling",
+          "en": "Mechanical cooling",
+          "de": "Maschinelle Kühlung"
+        },
+        {
+          "key": "tOpWinterC",
+          "en": "Winter operative temperature",
+          "de": "Operative Wintertemperatur"
+        },
+        {
+          "key": "tOpSummerC",
+          "en": "Summer operative temperature",
+          "de": "Operative Sommertemperatur"
+        }
+      ]
     },
     {
       "role": "ventilation",
@@ -82,7 +131,34 @@
           "Erforderliche Außenluft von",
           "Eingaben der Berechnung"
         ]
-      }
+      },
+      "fields": [
+        {
+          "key": "occupants",
+          "en": "Number of occupants",
+          "de": "Personenanzahl"
+        },
+        {
+          "key": "floorAreaM2",
+          "en": "Floor area",
+          "de": "Fußbodenfläche"
+        },
+        {
+          "key": "pollutionClass",
+          "en": "Building pollution class",
+          "de": "Gebäude-Schadstoffklasse"
+        },
+        {
+          "key": "outdoorAirSuppliedM3H",
+          "en": "Outdoor air supplied",
+          "de": "Zugeführter Außenluftvolumenstrom"
+        },
+        {
+          "key": "ventMethod",
+          "en": "Ventilation design method (EN 16798-1 §6.3)",
+          "de": "Lüftungsauslegungsmethode (EN 16798-1 §6.3)"
+        }
+      ]
     }
   ]
 }

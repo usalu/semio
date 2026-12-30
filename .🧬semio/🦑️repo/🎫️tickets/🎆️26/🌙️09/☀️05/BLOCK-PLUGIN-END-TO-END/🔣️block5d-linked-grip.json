@@ -9,11 +9,11 @@
     "id": "g0",
     "kind": "b-l",
     "worldColor": "#3b83ba",
-    "angle": -0.1,
-    "radius2d": 3,
+    "angle": -1.5707963267948966,
+    "radius2d": 20,
     "position": [
-      4.05,
-      4.68,
+      4.05001,
+      4.676537,
       3
     ],
     "direction": [

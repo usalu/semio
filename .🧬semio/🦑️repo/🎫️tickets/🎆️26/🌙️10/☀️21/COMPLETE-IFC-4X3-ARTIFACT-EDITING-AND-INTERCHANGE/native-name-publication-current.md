@@ -1,0 +1,27 @@
+# Current native selected Name publication boundary
+
+The current native IFC4x3 editor has not acquired a demonstrated resident selection-publication carrier since the earlier audit. No production candidate is exposed by this ticket: joining a newly sampled revision or browser-provided entity/preimage into the stage would not establish what the user actually saw. The action remains hidden. This is a scoped source review, not a claim that no other future host capability could provide the missing owner.
+
+The inspector's `selected` reads the first semantic ID in `InteractionView::selection`, including when multiple IDs exist. Its projection renders the selected semantic fields, but does not call `ArtifactView::committed_render_operation`, and its details publication revision is derived from the first eight bytes of the canonical revision. The same render method receives an interaction view and artifact view together, but the current `InteractionView` carries a borrowed interaction state and locale, not a selection publication generation or source revision. A selected ID observed in a later invocation cannot prove which selected control was displayed before an away-and-back transition.
+
+The host does construct a committed render view by checking pointer identity of source and snapshot. Its `AppRenderOperationContext` has the full 32-byte canonical revision, app instance, generation and mounted policy; `ViewModel` supplies window and locale. These are necessary inputs, but a render attempt or an instance inference-session lookup is not evidence that the corresponding tree was actually accepted and displayed. An owned, paid publication acknowledgement joining the selected semantic ID, displayed Name preimage, full committed revision, instance, addressed window, locale and selection generation to that accepted tree is still missing at the reviewed boundary. The owner must be invalidated/replaced at the right selection/publication transitions and be available to the same retained stage, not reconstructed from request arguments.
+
+The current `Ifc4x3RenderWork::receive_request` admits only `GuidedWork::supports`; its only supported actions are template and generic snapshot-value staging. It neither receives interaction state nor owns a Name route. Its render binds `doc.render_operation()`, not `committed_render_operation()`, and its retained binding stores source pointer and revision but no instance or selected publication. The registered Name command is not in the palette, and the inspector window definition clears actions. The staged request token and args can carry text, revision, window and locale; they do not themselves establish a host-owned displayed-selection publication.
+
+Existing `NameStageOwner` does check the supplied entity ID, Name preimage, full canonical revision, instance, window and locale against its original source loan. That validates a request against its sampled source, but it does not join that request to an authenticated previously displayed selection. The supported native Name source currently restricts this path to an IFCWALL with a string Name. `NameStageOwner` and `NameBodyWork` still do not expose the complete phase-specific scheduler and retirement demand needed for a safe retained route. The paid construction, request transfer, source loan, body output and every partial owner must be quoted and retired before a route can be wired. Existing ticket routing fragments detail the necessary phase boundaries.
+
+A safe next implementation needs an owning host publication/acknowledgement seam and a funded original-owner lookup across render and activation, followed by a Name route that retains the original donor and checks the same publication against the live committed source and interaction generation. It must fail closed on missing/uncommitted or foreign owner, different window/locale/instance, changed or ABA selection, changed preimage, duplicate/deleted entity and any byte of the canonical revision changing. It must not mint a carrier from an untrusted action payload or expose a Name window action before those checks and paid closure are tested. This is a multi-owner framework change, not a safe local IFC-only overlay.
+
+`native-name-publication-current.test.ts` checks the current source facts, including the absent Name route and eight-byte publication projection; it passed 19 assertions in 20261229T122012030Z-1834-awbt53. The following SHA-256 values identify the reviewed files:
+
+- IFC editor `🦀️.rs`: `27b0f3f1da4e3fcd3c1bd657137b66264a40bc5e1ebd1183dc0c002e6b14766d`.
+- IFC `render-work.rs`: `a1eb43384ec015c03a9091eaa6b696a4c12cd4ba1f174e79a263ea80e594f584`.
+- IFC `guided-work.rs`: `69d2765d6a0e7c6ca7b723f25add8b92a0926ebbb219f617014a2612801278c2`.
+- IFC `name-cas.rs`: `738559c8ecd721f2c55f7dbb3fefef77791e082544c1bd4dea5a693d3e29086d`.
+- Shared IFC semantic inspector: `cf9f3970c475af4bc5e7e2ce85ed21925a2bb7924b3390baef226271eab07964`.
+- Framework ArtifactView: `882d3815c366763bce757e6599ef29213ea4a2eeacc31c6dfcb91c602f9c2717`.
+- Framework operation contexts: `c1efb5d889c2f38093f51b0e85deee85f314385eda624e53cc95e662157bfc90`.
+- Framework InteractionView: `fa76fa64a2eea80460c5e3a3dcde749da9d63e98a93c81dfdc1d8b731c9dd396`.
+- Staged form types: `098a57545aa2a338d4d17928b1e90bed87b26add6e705cbddfb38b94ab0007e9`.
+
+No native compiler, product build, mounted action, browser or ordinary source mutation was run. The static check records source structure; it does not prove runtime reachability, ownership accounting or UI display.

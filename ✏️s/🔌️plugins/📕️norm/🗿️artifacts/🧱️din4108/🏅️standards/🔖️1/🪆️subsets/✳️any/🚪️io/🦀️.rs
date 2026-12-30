@@ -1,10 +1,10 @@
-//! 🚪️ IO s.norm.din4108 (1/✳️any) — no stdio format bridges. W5a (ticket 26/08/11/SEMIO-ARTIFACT-UNIFIED-IMPORT-EXPORT-AND-MEDIA-FORMAT-RETIREMENT) deleted the five
+//! 🚪️ IO s.norm-energy.din4108 (1/✳️any) — no stdio format bridges. W5a (ticket 26/08/11/SEMIO-ARTIFACT-UNIFIED-IMPORT-EXPORT-AND-MEDIA-FORMAT-RETIREMENT) deleted the five
 //! degenerate leaves (csv/json/txt/xlsx/zip) that either fabricated a one-cell-CSV/raw-DSL-dump
 //! shape or silently defaulted to `Din4108Snapshot::default()` on import (an honesty bug, not a
 //! real codec). Din4108Snapshot is a compliance document (scalar fields plus a handful of nested
 //! records), not a flat row/column table, so no honest whole-artifact CSV round-trip exists to
 //! re-register in their place. Registration flows through 🎹️composer::register (called once from
-//! ⚙️engine::register) for the native `s.norm.din4108` dialect only.
+//! ⚙️engine::register) for the native `s.norm-energy.din4108` dialect only.
 
 #![allow(async_fn_in_trait)]
 
@@ -25,7 +25,7 @@ pub mod derived_composition {
     use semio_s_artifact_norm_din4108_model::Din4108Snapshot;
     use {semio_plugin::io::AnalyzeSource,semio_plugin::ArtifactComposition,semio_plugin::io::ComposeError,semio_plugin::io::ComposeSource,semio_plugin::io::Composition,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
 
-    const DIALECT: Dialect = Dialect { artifact_kind: "s.norm.din4108", standard: StandardId("1"), subset: SubsetId("*") };
+    const DIALECT: Dialect = Dialect { artifact_kind: "s.norm-energy.din4108", standard: StandardId("1"), subset: SubsetId("*") };
 
     pub struct Din4108ComposerComposition;
 
@@ -146,7 +146,7 @@ pub mod derived_analysis {
 
     impl ArtifactAnalysis for Din4108AnalyzerAnalysis {
         type Parts = Din4108Parts;
-        const DIALECT: Dialect = Dialect { artifact_kind: "s.norm.din4108", standard: StandardId("1"), subset: SubsetId("*") };
+        const DIALECT: Dialect = Dialect { artifact_kind: "s.norm-energy.din4108", standard: StandardId("1"), subset: SubsetId("*") };
 
         fn sniff(_source: &AnalyzeSource<'_>) -> semio_plugin::io::Confidence {
             semio_plugin::io::Confidence::Medium
@@ -195,7 +195,7 @@ pub use semio_s_artifact_norm_din4108_mutations::mutation_bridge::*;
 
 //#region 🔖️HubEdges
 /// 🏷️ The native dialect every hub edge of this artifact starts from or ends in.
-pub const NATIVE: semio_framework_artifact_reference::Dialect = semio_framework_artifact_reference::Dialect { artifact_kind: "s.norm.din4108", standard: semio_framework_artifact_reference::StandardId("1"), subset: semio_framework_artifact_reference::SubsetId::ANY };
+pub const NATIVE: semio_framework_artifact_reference::Dialect = semio_framework_artifact_reference::Dialect { artifact_kind: "s.norm-energy.din4108", standard: semio_framework_artifact_reference::StandardId("1"), subset: semio_framework_artifact_reference::SubsetId::ANY };
 
 /// 🛤️ The hub edges of this artifact: semio value both ways, semio table and document out.
 pub fn io_entries() -> &'static [semio_os_kernel::io::io_mechanism::IoEntry] {

@@ -38,7 +38,7 @@ async fn check_surface<A: PluginApp>(app: &mut A, scope: &mut OriginalFixtureSco
     let mut keys: BTreeSet<String> = definition.window_kinds.iter().map(|window| window.body_key.clone()).collect();
     panel_bodies(&definition.panel_tabs, &mut keys);
     if keys != fixture.body_keys.iter().cloned().collect() {
-        return Err(format!("{} manifest returned the wrong surface inventory", fixture.app_id));
+        return Err(format!("{} manifest returned the wrong surface inventory: {keys:?}", fixture.app_id));
     }
     let view = ViewModel { locale: Locale::En, terminology: Terminology::Native, ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
     for key in &fixture.body_keys {
@@ -63,7 +63,7 @@ async fn norm_public_surfaces_render_all_declared_bodies() {
     let mut fixture: Fixture = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap();
     assert_eq!(fixture.contract_id, "semio.norm.surface-render/v1");
     assert_eq!(fixture.rows.len(), 30);
-    assert_eq!(fixture.rows.iter().map(|row| row.body_keys.len()).sum::<usize>(), 195);
+    assert_eq!(fixture.rows.iter().map(|row| row.body_keys.len()).sum::<usize>(), 299);
     fixture.rows.retain(|row| VARIANTS.contains(&row.variant.as_str()));
     assert_eq!(fixture.rows.len(), VARIANTS.len() * 2);
     let plugin = plugin().expect("the real plugin must assemble its complete surface registry");
@@ -185,8 +185,12 @@ async fn every_norm_editor_action_is_migrated_onto_the_shared_owned_factory() {
         for window in definition.window_kinds.iter() {
             let presented = semio_plugin::window_kind_actions(definition, window);
             for route in &fixture.routes {
-                let action = presented.iter().find(|action| action.id == route.id).unwrap_or_else(|| panic!("{} window {} does not present {}", app.controller, window.id, route.id));
-                assert_eq!(action.semantics.execution.interactive_job, semio_plugin::InteractiveJobClassification::Migrated, "{} {} must dispatch from the UI", app.controller, route.id);
+                let semantics = match (presented.iter().find(|action| action.id == route.id), definition.commands.iter().find(|command| command.id == route.id)) {
+                    (Some(action), None) => &action.semantics,
+                    (None, Some(command)) => &command.semantics,
+                    (action, command) => panic!("{} window {} must reach {} either as its action or as a document command (action {}, command {})", app.controller, window.id, route.id, action.is_some(), command.is_some()),
+                };
+                assert_eq!(semantics.execution.interactive_job, semio_plugin::InteractiveJobClassification::Migrated, "{} {} must dispatch from the UI", app.controller, route.id);
             }
         }
         let mut scope = OriginalFixtureScope::admit();

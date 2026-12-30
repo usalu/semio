@@ -1,0 +1,5 @@
+# Retained tree content owner recovery
+
+Root source inventory 20261227T041413311Z-40384-kcpco0 reported the missing retained content Cargo manifest. Signed g1-server and g1-m14 reads 20261227T041449374Z-46663-8248kd and 20261227T041449279Z-46662-aew3bx returned the same manifest f7ab896cea5225314a18de20a5fc7986c7e00d259c176aaf290a8397356ef7d5 and the local importing nodes manifest matched the peer. The actual manifest lib path resolves to content/🦀️.rs; signed g1-server read 20261227T041527779Z-48179-mwqfm9 returned it as 036d3698731f7281f89158b9347ecc19ec28f49442ac4d3c20e5e7a10521c4d9, with nodes/tree importers byte-identical locally. Its canvas and paint module sources and the scene and contract dependency manifests also matched the peer (20261227T041552383Z-49077-h6yqd8).
+
+Both missing files were restored using exclusive create in 20261227T041613599Z-49866-mp4hwx. Direct manifest and Rust module paths all resolve and both hashes match in 20261227T041634044Z-50450-csnen8. Optional rustfmt verification was cancelled in the host capacity queue (20261227T041641587Z-50716-lcikfb); no native build ran.

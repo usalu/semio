@@ -1,0 +1,179 @@
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\226\261\357\270\217ui/\360\237\247\254\357\270\217contract/\360\237\217\227\357\270\217builder/\342\231\273\357\270\217retirement/\360\237\246\200\357\270\217.rs" "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\226\261\357\270\217ui/\360\237\247\254\357\270\217contract/\360\237\217\227\357\270\217builder/\342\231\273\357\270\217retirement/\360\237\246\200\357\270\217.rs"
+index 9a4b3cf..f6e6ef8 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\226\261\357\270\217ui/\360\237\247\254\357\270\217contract/\360\237\217\227\357\270\217builder/\342\231\273\357\270\217retirement/\360\237\246\200\357\270\217.rs"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\226\261\357\270\217ui/\360\237\247\254\357\270\217contract/\360\237\217\227\357\270\217builder/\342\231\273\357\270\217retirement/\360\237\246\200\357\270\217.rs"
+@@ -55,7 +55,7 @@ impl BuiltTreeRetirement {
+         }
+         let owned = &mut *self.owned;
+         if let Some(node) = owned.node.as_mut() {
+-            let BuiltNode { key, component, layout, style, activity, disabled, accessibility, bindings, menu, children, rejected_children } = node.as_mut();
++            let BuiltNode { key, component, layout, style, activity, disabled, accessibility, bindings, menu, children, rejected_children, positional: _ } = node.as_mut();
+             if owned.field < 9 {
+                 let mut step = match owned.field {
+                     0 => owned.cursor.advance(key, 1, maximum_bytes)?,
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\226\261\357\270\217ui/\360\237\247\254\357\270\217contract/\360\237\217\227\357\270\217builder/\360\237\224\247\357\270\217builder-traits/\360\237\246\200\357\270\217.rs" "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\226\261\357\270\217ui/\360\237\247\254\357\270\217contract/\360\237\217\227\357\270\217builder/\360\237\224\247\357\270\217builder-traits/\360\237\246\200\357\270\217.rs"
+index 1257b81..94669ee 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\226\261\357\270\217ui/\360\237\247\254\357\270\217contract/\360\237\217\227\357\270\217builder/\360\237\224\247\357\270\217builder-traits/\360\237\246\200\357\270\217.rs"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\226\261\357\270\217ui/\360\237\247\254\357\270\217contract/\360\237\217\227\357\270\217builder/\360\237\224\247\357\270\217builder-traits/\360\237\246\200\357\270\217.rs"
+@@ -138,17 +138,12 @@ pub trait HasBase: Sized {
+ /// 👶️ Adds `.child(..)`/`.children(..)` to a builder whose component genuinely nests others.
+ pub trait HasChildren: HasBase {
+     /// ➕️ Appends one already-built or still-buildable child. An omitted child key becomes
+-    /// `"#{position}"` at the moment it is pushed here — stable only while the number and order of its
++    /// `"#{position}"` at the moment it is pushed here, also for a child built on its own before — stable only while the number and order of its
+     /// siblings do not change, which is why a node whose position can shift (a reorderable list row,
+     /// for instance) should carry an explicit [`HasBase::id`] instead.
+     #[expect(clippy::result_large_err, reason = "The rejected child and partial builder retain their original ownership without an extra error allocation.")]
+     fn try_child(mut self, child: impl Into<BuiltNode>) -> Result<Self, (Self, BuiltNode)> {
+-        let mut node = child.into();
+-        if node.key.is_empty() {
+-            let Some(key) = positional_key(self.base_mut().children.len()) else { return Err((self, node)) };
+-            node.key = key;
+-        }
+-        if let Err(node) = self.base_mut().children.try_push(node) {
++        if let Err(node) = self.base_mut().children.try_push(child.into()) {
+             return Err((self, node));
+         }
+         Ok(self)
+@@ -251,6 +246,7 @@ pub trait Buildable: Into<BuiltNode> {
+         if node.key.is_empty() {
+             let Some(key) = positional_key(0) else { return Err(node) };
+             node.key = key;
++            node.positional = true;
+         }
+         Ok(node)
+     }
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\226\261\357\270\217ui/\360\237\247\254\357\270\217contract/\360\237\217\227\357\270\217builder/\360\237\247\222\357\270\217built-children-and-retirement/\360\237\246\200\357\270\217.rs" "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\226\261\357\270\217ui/\360\237\247\254\357\270\217contract/\360\237\217\227\357\270\217builder/\360\237\247\222\357\270\217built-children-and-retirement/\360\237\246\200\357\270\217.rs"
+index 734c051..818ad8b 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\226\261\357\270\217ui/\360\237\247\254\357\270\217contract/\360\237\217\227\357\270\217builder/\360\237\247\222\357\270\217built-children-and-retirement/\360\237\246\200\357\270\217.rs"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\226\261\357\270\217ui/\360\237\247\254\357\270\217contract/\360\237\217\227\357\270\217builder/\360\237\247\222\357\270\217built-children-and-retirement/\360\237\246\200\357\270\217.rs"
+@@ -191,7 +191,7 @@ impl BuiltChildren {
+         Ok(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,retained_capacity_bytes:capacity,..Default::default()})
+     }
+     #[expect(clippy::result_large_err, reason = "A refused child admission returns the exact unboxed node before obtaining backing or retirement credit.")]
+-    pub fn try_push(&mut self, node: BuiltNode) -> Result<(), BuiltNode> {
++    pub fn try_push(&mut self, mut node: BuiltNode) -> Result<(), BuiltNode> {
+         if self.len == UI_BUILT_CHILDREN_MAX {
+             return Err(node);
+         }
+@@ -209,6 +209,11 @@ impl BuiltChildren {
+             return Err(node);
+         }
+         let Some(len) = self.len.checked_add(1) else { return Err(node) };
++        if node.key.is_empty() || node.positional {
++            let Some(key) = positional_key(self.len) else { return Err(node) };
++            node.key = key;
++            node.positional = true;
++        }
+         *slot = Some(Box::new(node));
+         self.len = len;
+         Ok(())
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\226\261\357\270\217ui/\360\237\247\254\357\270\217contract/\360\237\217\227\357\270\217builder/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs" "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\226\261\357\270\217ui/\360\237\247\254\357\270\217contract/\360\237\217\227\357\270\217builder/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
+index dd1492c..cc3ed35 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\226\261\357\270\217ui/\360\237\247\254\357\270\217contract/\360\237\217\227\357\270\217builder/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\226\261\357\270\217ui/\360\237\247\254\357\270\217contract/\360\237\217\227\357\270\217builder/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
+@@ -25,6 +25,31 @@ fn button_serializes_to_minimal_json() {
+ }
+ //#endregion 🔖️WireCost
+ 
++//#region 🔖️FallbackKeys
++#[test]
++fn fallback_keys_follow_the_position_in_the_parent_and_explicit_keys_keep_priority() {
++    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧫️fixtures/🔑️fallback-keys/🔣️.json")).expect("fallback key fixture");
++    for case in fixture["cases"].as_array().expect("cases") {
++        let mut collected = BuiltChildren::default();
++        for child in case["children"].as_array().expect("children") {
++            let mut builder = text(label("A"));
++            if let Some(id) = child["id"].as_str() {
++                builder = builder.try_id(id).unwrap_or_else(|_| panic!("bounded id"));
++            }
++            let node: BuiltNode = if child["built"].as_bool() == Some(true) { builder.try_build().unwrap_or_else(|_| panic!("child build")) } else { builder.into() };
++            collected.try_push(node).unwrap_or_else(|_| panic!("bounded children"));
++        }
++        let leading = case["leading"].as_u64().unwrap_or(0);
++        let parent = (0..leading).fold(column(), |parent, _| parent.child(text(label("B"))));
++        let parent = parent.try_children(collected).unwrap_or_else(|_| panic!("bounded children")).try_build().unwrap_or_else(|_| panic!("column build"));
++        let keys: Vec<&str> = parent.children.iter().skip(leading as usize).map(|child| child.key.as_str()).collect();
++        let expected: Vec<&str> = case["keys"].as_array().expect("keys").iter().map(|key| key.as_str().expect("key")).collect();
++        assert_eq!(keys, expected, "{}", case["name"]);
++    }
++}
++//#endregion 🔖️FallbackKeys
++
+ //#region 🔖️NestedShape
+ #[test]
+ fn nested_column_builds_expected_shape() {
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\226\261\357\270\217ui/\360\237\247\254\357\270\217contract/\360\237\217\227\357\270\217builder/\360\237\247\261\357\270\217built-node-and-base/\360\237\246\200\357\270\217.rs" "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\226\261\357\270\217ui/\360\237\247\254\357\270\217contract/\360\237\217\227\357\270\217builder/\360\237\247\261\357\270\217built-node-and-base/\360\237\246\200\357\270\217.rs"
+index 35eefa3..8245377 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\226\261\357\270\217ui/\360\237\247\254\357\270\217contract/\360\237\217\227\357\270\217builder/\360\237\247\261\357\270\217built-node-and-base/\360\237\246\200\357\270\217.rs"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\226\261\357\270\217ui/\360\237\247\254\357\270\217contract/\360\237\217\227\357\270\217builder/\360\237\247\261\357\270\217built-node-and-base/\360\237\246\200\357\270\217.rs"
+@@ -40,6 +40,9 @@ pub struct BuiltNode {
+     pub children: BuiltChildren,
+     #[serde(skip)]
+     pub rejected_children: BuiltChildren,
++    /// 📍️ The key was taken from a position, not set by the author, so the parent that receives this node replaces it.
++    #[serde(skip)]
++    pub(super) positional: bool,
+ }
+ 
+ impl BuiltNode {
+@@ -58,6 +61,7 @@ impl BuiltNode {
+             menu: None,
+             children: BuiltChildren::default(),
+             rejected_children: BuiltChildren::default(),
++            positional: false,
+         })
+     }
+ 
+@@ -87,6 +91,7 @@ impl BuiltNode {
+             },
+             children: self.children.credited_clone()?,
+             rejected_children: self.rejected_children.credited_clone()?,
++            positional: self.positional,
+         })
+     }
+ 
+@@ -103,16 +108,13 @@ impl BuiltNode {
+             menu: None,
+             children: BuiltChildren::default(),
+             rejected_children: BuiltChildren::default(),
++            positional: false,
+         }
+     }
+ 
+     #[expect(clippy::result_large_err, reason = "Child admission hands back the partial parent and exact rejected child for explicit retirement.")]
+     pub fn try_with_children(mut self, children: impl IntoIterator<Item = BuiltNode>) -> Result<Self, (Self, BuiltNode)> {
+-        for mut child in children {
+-            if child.key.is_empty() {
+-                let Some(key) = positional_key(self.children.len()) else { return Err((self, child)) };
+-                child.key = key;
+-            }
++        for child in children {
+             if let Err(child) = self.children.try_push(child) {
+                 return Err((self, child));
+             }
+@@ -195,6 +197,7 @@ pub(super) fn assemble(base: NodeBase, component: crate::Component) -> BuiltNode
+         menu: base.menu,
+         children: base.children,
+         rejected_children: base.rejected_children,
++        positional: false,
+     }
+ }
+ //#endregion 🧩️Base
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\226\261\357\270\217ui/\360\237\247\254\357\270\217contract/\360\237\247\253\357\270\217fixtures/\360\237\224\221\357\270\217fallback-keys/\360\237\224\243\357\270\217.json" "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\226\261\357\270\217ui/\360\237\247\254\357\270\217contract/\360\237\247\253\357\270\217fixtures/\360\237\224\221\357\270\217fallback-keys/\360\237\224\243\357\270\217.json"
+new file mode 100644
+index 0000000..1c6929a
+--- /dev/null
++++ "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\226\261\357\270\217ui/\360\237\247\254\357\270\217contract/\360\237\247\253\357\270\217fixtures/\360\237\224\221\357\270\217fallback-keys/\360\237\224\243\357\270\217.json"
+@@ -0,0 +1,10 @@
++{
++  "law": "A child without an explicit key takes #<position in its parent>, however and whenever it was built; an explicit key stays as written, so two equal explicit keys stay equal and rendering refuses them.",
++  "cases": [
++    { "name": "children handed over unbuilt", "children": [{}, {}], "keys": ["#0", "#1"] },
++    { "name": "children built on their own first", "children": [{ "built": true }, { "built": true }, { "built": true }], "keys": ["#0", "#1", "#2"] },
++    { "name": "collected children moved behind others", "leading": 2, "children": [{ "built": true }, {}], "keys": ["#2", "#3"] },
++    { "name": "explicit keys keep priority", "children": [{ "id": "a", "built": true }, { "built": true }, { "id": "b" }], "keys": ["a", "#1", "b"] },
++    { "name": "equal explicit keys stay equal", "children": [{ "id": "a" }, { "id": "a", "built": true }], "keys": ["a", "a"] }
++  ]
++}

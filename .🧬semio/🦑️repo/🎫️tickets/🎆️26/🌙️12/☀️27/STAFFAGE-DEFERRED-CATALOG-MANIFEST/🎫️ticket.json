@@ -1,0 +1,72 @@
+{
+  "title": "Staffage deferred catalog manifest",
+  "emoji": "📦",
+  "status": "closed",
+  "description": "Measure catalog startup cost and defer the full manifest while keeping localized phone root categories and eager direct route loading.",
+  "summary": "Deferred bundled full manifest and asset index, generated exact localized bootstrap category titles, preserved eager direct/desktop and custom catalog behavior. Targeted tests and prototype/production browser checks passed; direct-detail latency follow-up remains.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2879"
+  },
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 03:49:15",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Measure catalog startup cost and defer the full manifest while keeping localized phone root categories and eager direct route loading."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 04:06:01",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Deferred bundled full manifest and asset index, generated exact localized bootstrap category titles, preserved eager direct/desktop and custom catalog behavior. Targeted tests and prototype/production browser checks passed; direct-detail latency follow-up remains.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🌐️vite/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/📚️catalog/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/📚️catalog/📦️documents/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/📚️catalog/🩺️verdicts/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🏠️overview/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/📦️packages/🟦️typescript/📚️app/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚀️mount-archive/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚀️mount-archive/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📚️catalog-loading/🟦️.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-DEFERRED-CATALOG-MANIFEST/browser.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-DEFERRED-CATALOG-MANIFEST/production.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-DEFERRED-CATALOG-MANIFEST/waterfall.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-DEFERRED-CATALOG-MANIFEST/verification.md"
+        }
+      ]
+    }
+  ]
+}

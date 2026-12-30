@@ -41,6 +41,11 @@ fn plate_thermal_field_refuses_invalid_or_cancelled_work() {
     assert!(solve(&plate, 80, 8, &mut |_, _| true).is_err());
     plate.density = 8995.67;
     assert!(solve(&plate, 1000, 1000, &mut |_, _| true).is_err());
+    for (nx, ny) in [(0, 0), (0, 4), (1, 4), (4, 1), (4, 0)] {
+        assert!(solve(&plate, nx, ny, &mut |_, _| true).is_err(), "{nx} x {ny}");
+    }
+    plate.duration = 0.0;
+    assert_eq!(solve(&plate, 2, 2, &mut |_, _| true), Ok(plate.initial));
 }
 
 #[test]

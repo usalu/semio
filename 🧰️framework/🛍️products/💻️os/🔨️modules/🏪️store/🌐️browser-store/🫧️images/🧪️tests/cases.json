@@ -7,12 +7,12 @@
   {
     "id": "a missing descendant blocks custody",
     "damage": "missing",
-    "expected": "blob.missing"
+    "expected": "not on this device"
   },
   {
     "id": "a damaged descendant blocks custody",
     "damage": "corrupt",
-    "expected": "blob.damaged"
+    "expected": "is damaged"
   },
   {
     "id": "an unreadable reference refuses the whole write",
@@ -22,11 +22,21 @@
   {
     "id": "eviction between validation and hold blocks the archive",
     "damage": "hold",
-    "expected": "blob.missing"
+    "expected": "browser-archive.source-custody"
   },
   {
     "id": "cancellation blocks both custody and announcement",
     "damage": "cancel",
+    "expected": "cancel"
+  },
+  {
+    "id": "pin failure blocks announcement",
+    "damage": "pin",
+    "expected": "pin.failed"
+  },
+  {
+    "id": "cancellation during pin blocks announcement",
+    "damage": "cancel-pin",
     "expected": "cancel"
   }
 ]

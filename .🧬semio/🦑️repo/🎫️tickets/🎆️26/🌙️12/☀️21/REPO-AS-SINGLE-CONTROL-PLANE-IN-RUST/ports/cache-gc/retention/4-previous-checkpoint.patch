@@ -1,0 +1,145 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+@@ -187,7 +187,7 @@
+  }catch{return false;}
+ }
+ 
+-const originPattern=/^[a-z0-9][a-z0-9-]{0,39}$/u,chunkSize=256,futureMilliseconds=60_000,walLimitBytes=8*1024*1024,compatWindowMilliseconds=7*86_400_000,checkpointChanges=50_000,heapRounds=20,stateBytesPerEntry=320,staleLockMilliseconds=60_000,noteCapacity=4096,healthMilliseconds=5000,tendMilliseconds=20_000,maintenanceMilliseconds=3_600_000,lostEntries=20_000,logLimitFileBytes=64*1024*1024,logKeepBytes=4*1024*1024;
++const originPattern=/^[a-z0-9][a-z0-9-]{0,39}$/u,chunkSize=256,futureMilliseconds=60_000,walLimitBytes=8*1024*1024,rollbackMilliseconds=3_600_000,compatWindowMilliseconds=7*86_400_000,checkpointChanges=50_000,heapRounds=20,stateBytesPerEntry=320,staleLockMilliseconds=60_000,noteCapacity=4096,healthMilliseconds=5000,tendMilliseconds=20_000,maintenanceMilliseconds=3_600_000,lostEntries=20_000,logLimitFileBytes=64*1024*1024,logKeepBytes=4*1024*1024;
+ export const paceEntries=2000;
+ export const code=(error:unknown):string|undefined=>(error as {code?:string}).code;
+ export const gone=(error:unknown):boolean=>code(error)==="ENOENT"||code(error)==="ENOTDIR";
+@@ -1518,7 +1518,7 @@
+ 
+ const goodCheckpoints=new WeakSet<ReplicaV1>();
+ 
+-/** 💽️ Writes a checkpoint of the whole local state now (the delta log restarts empty), after the durability barrier of the applies whose rows it holds. The checkpoint is verified before it is promoted; while the checkpoint on the disk is known good (it loaded, or this process wrote and verified it) it becomes `state.ckp.prev` and the log that extends it becomes `state.wal.prev`, so one generation of fallback with its log tail always exists (`loadLocal`). With `refresh` the new checkpoint is also copied to `state.ckp.prev` (after a recovery, when nothing good was on the disk to keep). `persist` calls it when the log has outgrown its limit; tests and tools call it directly. */
++/** 💽️ Writes a checkpoint of the whole local state now (the delta log restarts empty), after the durability barrier of the applies whose rows it holds. The checkpoint is verified before it is promoted; while the checkpoint on the disk is known good (it loaded, or this process wrote and verified it) it becomes `state.ckp.prev` and the log that extends it becomes `state.wal.prev`, so a fallback with its log tail exists until {@link retirePreviousCheckpointV1} drops it (`loadLocal`). With `refresh` the new checkpoint is also copied to `state.ckp.prev` (after a recovery, when nothing good was on the disk to keep). `persist` calls it when the log has outgrown its limit; tests and tools call it directly. */
+ export async function checkpointReplicaV1(replica:ReplicaV1,options:Readonly<{refresh?:boolean}>={}):Promise<void>{
+  await durabilityOf(replica).settle();
+  keepState(replica);
+@@ -1561,9 +1561,25 @@
+  };
+  replica.logBytes+=await appendWalV1(replica.paths.wal,replica.generation,replica.logBytes===0,payloadsV1(records()));
+  replica.memoDirty.clear();
++}
++
++const unreadCheckpoints=new WeakMap<ReplicaV1,number>();
++
++/** 🧹️ Drops the rollback copy of the state once the present checkpoint is a full interval old and reads back whole, so there is never more than one copy and none longer than it can be needed; a checkpoint that does not read back keeps it and is not read again until it is replaced.
++ * @see ./💽️engine-persist/🦀️.rs */
++export async function retirePreviousCheckpointV1(replica:ReplicaV1):Promise<boolean>{
++ const {paths}=replica,written=async(file:string)=>(await stat(file).catch(()=>undefined))?.mtimeMs;
++ if(await written(paths.checkpointPrevious)===undefined)return false;
++ const present=await written(paths.checkpoint);
++ if(present===undefined||unreadCheckpoints.get(replica)===present||replica.settings.now()-present<rollbackMilliseconds)return false;
++ if(await readCheckpointV1(paths.checkpoint,()=>undefined).catch(()=>undefined)===undefined){unreadCheckpoints.set(replica,present);return false;}
++ await rm(paths.checkpointPrevious,{force:true});
++ await rm(paths.walPrevious,{force:true});
++ return true;
+ }
+ 
+ export async function persist(replica:ReplicaV1,force:boolean):Promise<void>{
++ await retirePreviousCheckpointV1(replica);
+  const limit=Math.max(walLimitBytes,replica.checkpointBytes>>3),roll=replica.logBytes>limit||replica.changed.size>checkpointChanges;
+  if(!replica.dirty&&!roll)return;
+  const now=replica.settings.now();
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/💾️state/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/💾️state/🧪️tests/🟦️.ts
+@@ -1,6 +1,6 @@
+ import {afterAll,expect,test} from "bun:test";
+ import Ajv from "ajv";
+-import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,statSync,truncateSync,writeFileSync} from "node:fs";
++import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,statSync,truncateSync,utimesSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {join} from "node:path";
+ import {testPythonV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+@@ -8,7 +8,7 @@
+ import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
+ import {KilledV1,StateCorruptV1,appendWalV1,decodeRecordsV1,frameV1,payloadsV1,readCheckpointV1,scanWalV1,walHeaderV1,writeCheckpointV1,type CheckpointV1,type WalRecordV1} from "../🟦️.ts";
+ import {sidecarFileEventRowV1,sidecarWriteEventsV1} from "../../../../📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/📉️file-events/🟦️.ts";
+-import {checkpointReplicaV1,closeReplicaV1,openReplicaV1,persist,recallV1,rememberV1,type ReplicaEventV1,type ReplicaV1} from "../../🟦️.ts";
++import {checkpointReplicaV1,closeReplicaV1,openReplicaV1,persist,recallV1,rememberV1,retirePreviousCheckpointV1,type ReplicaEventV1,type ReplicaV1} from "../../🟦️.ts";
+ 
+ const ajv=new Ajv({strict:true,allowUnionTypes:true}),validator=(definition:string)=>ajv.compile({$schema:schema.$schema,definitions:schema.definitions,$ref:`#/definitions/${definition}`}),python=testPythonV1(),scratch:string[]=[];
+ const oracle=join(import.meta.dirname,"🐍️.py"),fixturePath=join(import.meta.dirname,"🧫️fixtures","🔣️.json");
+@@ -296,6 +296,27 @@
+  try{expect(events.some(event=>event.event==="state-rebuilt"&&event.reason==="corrupt")).toBe(true);}finally{await closeReplicaV1(replica);}
+ },120_000);
+ 
++test("the previous checkpoint goes once the present one is an interval old and reads back, and stays when it does not",async()=>{
++ const {cache,open,add}=await durableWorld(),files=["state.ckp.prev","state.wal.prev"].map(name=>join(cache,name)),present=join(cache,"state.ckp"),aged=()=>{const then=new Date(Date.now()-3_700_000);utimesSync(present,then,then);};
++ let replica=await open();
++ try{
++  add(replica,0,120);await checkpointReplicaV1(replica);
++  add(replica,120,160);await checkpointReplicaV1(replica);
++  expect(await retirePreviousCheckpointV1(replica)).toBe(false);
++  expect(files.map(file=>existsSync(file))).toEqual([true,true]);
++  const whole=readFileSync(present),torn=Uint8Array.from(whole);torn[torn.length-5]=torn[torn.length-5]!^0x5a;
++  writeFileSync(present,torn);aged();
++  expect(await retirePreviousCheckpointV1(replica)).toBe(false);
++  expect(existsSync(files[0]!)).toBe(true);
++  writeFileSync(present,whole);const then=new Date(Date.now()-3_800_000);utimesSync(present,then,then);
++  expect(await retirePreviousCheckpointV1(replica)).toBe(true);
++  expect(files.map(file=>existsSync(file))).toEqual([false,false]);
++ }finally{await closeReplicaV1(replica);}
++ const expected=projectionOf(replica).files.length;
++ replica=await open();
++ try{expect(projectionOf(replica).files.length).toBe(expected);}finally{await closeReplicaV1(replica);}
++},120_000);
++
+ function python3Wal(data:Buffer):{generation:number|null;verdict:string;good:number;records:unknown[]}{
+  const file=join(temp("walfile"),"x.wal");
+  writeFileSync(file,data);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/💽️engine-persist/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/💽️engine-persist/🦀️.rs
+@@ -5,8 +5,8 @@
+ use semio_framework_replica_book::load::{checkpoint_of, load_checkpoint, replay_log, replay_previous, store_entry, Memo, Tables};
+ use semio_framework_replica_manifest_proof::digest;
+ use semio_framework_replica_journal::{event::{Cursor, Entry, Operation}, hlc::Clock};
+-use semio_framework_replica_state::{checkpoint::write_checkpoint_kept, wal::{self, Entry as StateEntry, Family, Operation as StateOperation}};
+-use std::{collections::{BTreeMap, HashMap}, fs, path::{Path, PathBuf}, sync::{atomic::{AtomicBool, Ordering}, Arc}};
++use semio_framework_replica_state::{checkpoint::{read_checkpoint, write_checkpoint_kept}, wal::{self, Entry as StateEntry, Family, Operation as StateOperation}};
++use std::{collections::{BTreeMap, HashMap}, fs, path::{Path, PathBuf}, sync::{atomic::{AtomicBool, Ordering}, Arc}, time::{Duration, SystemTime}};
+ 
+ /// 🧾️ What a saved state held; `recovered` names the older checkpoint it was read from when the newest one was unreadable (none while only the newest is ever tried).
+ pub struct Loaded { pub files: BTreeMap<String, Known>, pub manifest: HashMap<String, Entry>, pub cursors: BTreeMap<String, Cursor>, pub clock: Clock, pub memos: BTreeMap<String, Vec<u8>>, pub generation: u32, pub recovered: Option<String> }
+@@ -46,6 +46,20 @@
+     StatePaths { checkpoint: base.join("state.ckp"), log: base.join("state.wal"), checkpoint_previous: base.join("state.ckp.prev"), log_previous: base.join("state.wal.prev"), checkpoint_corrupt: base.join("state.ckp.corrupt") }
+ }
+ 
++/// ⏳️ How long the rollback copy of the state outlives the checkpoint that replaced it.
++pub const ROLLBACK: Duration = Duration::from_secs(3600);
++
++/// 🧹️ Drops the rollback copy of the state once the present checkpoint is a full interval old and reads back whole (the twin of `retirePreviousCheckpointV1`); `unread` remembers a checkpoint that did not, so it is read once.
++pub fn retire_previous(paths: &StatePaths, rollback: Duration, unread: &mut Option<SystemTime>) -> bool {
++    if !paths.checkpoint_previous.exists() { return false; }
++    let Ok(written) = fs::metadata(&paths.checkpoint).and_then(|present| present.modified()) else { return false };
++    if *unread == Some(written) || written.elapsed().map_or(true, |age| age < rollback) { return false; }
++    if !matches!(read_checkpoint(&paths.checkpoint, &|_| false), Ok(Some(_))) { *unread = Some(written); return false; }
++    let dropped = fs::remove_file(&paths.checkpoint_previous).is_ok();
++    let _ = fs::remove_file(&paths.log_previous);
++    dropped
++}
++
+ /// 📥️ Loads the state of a worktree: `Ok(None)` when it has none yet. When the newest checkpoint is corrupt or missing (a torn or failed write, a lost rename) the previous good checkpoint is read with the logs that extend it and `recovered` carries the reason; only when both fail is it an error text.
+ pub fn load_state(worktree: &Path) -> Result<Option<Loaded>, String> {
+     let paths = state_paths(worktree);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
+@@ -385,6 +385,7 @@
+     let mut hot_cursor = 0usize;
+     let base_workers = replica.apply_state.limits.stage_workers;
+     let mut saving: Option<semio_framework_replica_engine_persist::Saving> = None;
++    let (state_files, mut unread) = (semio_framework_replica_engine_persist::state_paths(&worktree), None);
+     let mut walk: Option<WalkRun> = None;
+     let mut failures = Failures { rows: BTreeMap::new(), streak: 0 };
+     let disk = std::cell::RefCell::new(DiskGuard::new(&worktree, || wall_ms() as f64));
+@@ -595,6 +596,7 @@
+         laps.mark("epoch");
+         if let Some(ended) = saving.take_if(|running| running.done()) { if ended.finish().is_err() { dirty = true; } }
+         dirty |= replica.take_unsaved();
++        if saving.is_none() { semio_framework_replica_engine_persist::retire_previous(&state_files, semio_framework_replica_engine_persist::ROLLBACK, &mut unread); }
+         if dirty && saving.is_none() && now >= clock.persist + persist_gap { phase.mark("snapshot-copy"); let spent = Instant::now(); let started = replica.save_state_in_background(); let cost = spent.elapsed().as_millis() as u64; if let Ok(running) = started { saving = Some(running); dirty = false; clock.persist = now; persist_gap = pace("persistMilliseconds").max(cost.saturating_mul(100 / pace("persistDutyPercent") - 1)); } }
+         laps.mark("persist");
+         if now >= clock.health + pace("healthMilliseconds") {

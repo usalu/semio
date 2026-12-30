@@ -6,7 +6,7 @@ import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{unadmittedWardenRootsV1,coveredUnadmittedWardenClaimsV1,type HostWardenGrantV1,type HostWardenRowV1,type HostWardenSubjectV1}from"../../🟦️.ts";
 import{admitUnadmittedTreeV1,releaseUnadmittedTreeV1,wardenAdoptionDispositionV1,explicitGrantCoversWardenV1,readHostWardenWaitersV1,wardenProcessStartV1}from"../../🔁️loop/🟦️.ts";
-import{readDarwinBootTimeV1,readProcessStartV1}from"../../../../../🔖️identity/🟦️.ts";
+import{readDarwinBootTimeV1,readProcessStartV1,type ProcessStartReadV1}from"../../../../../🔖️identity/🟦️.ts";
 import{readHostCapacityPolicyV1,type HostRequestV1,type HostSampleV1}from"../../../📏️decision/🟦️.ts";
 import{newHostCapacityIdV1,tryHoldHostCapacityV1}from"../../../🎫️gate/🟦️.ts";
 import{readGrants}from"../../../🎫️gate/📖️status/🟦️.ts";
@@ -112,7 +112,8 @@ test.skipIf(process.platform!=="darwin"||!process.versions.bun)("concurrent reus
   const outcomes=await Promise.all(Array.from({length:concurrentAttempts},()=>admitUnadmittedTreeV1(request,{hostPolicy:policy,directory,sample})));
   expect(outcomes).toContain("granted");
   const reuse=await admitUnadmittedTreeV1(request,{hostPolicy:policy,directory,sample}),refused=await admitUnadmittedTreeV1({...request,megabytes:largerMegabytes},{hostPolicy:policy,directory,sample});
-  const released=releaseUnadmittedTreeV1({pid,start}),again=releaseUnadmittedTreeV1({pid,start}),actual=[reuse,refused,released,again];
+  const released=releaseUnadmittedTreeV1({pid,start}),again=releaseUnadmittedTreeV1({pid,start});
+  const actual:(string|boolean)[]=[reuse,refused,released,again];
   expect(actual).toEqual(fixture.holdCustody.outcomes);
   using database=new Database(":memory:");
   const model=database.query("select case when ?1>=?1 then 'granted' else 'refused' end reuse, case when ?1>=?2 then 'granted' else 'refused' end refused, 1 released, 0 again").get(reservedMegabytes,largerMegabytes) as {reuse:string;refused:string;released:number;again:number};
@@ -226,11 +227,14 @@ test("an admitted or queued child replaces its exact dispatch wrapper's syntheti
  try{
   const oracle=db.query("select (coalesce(?1='explicit',0) or ?7=1) and ?2 and ?3 and ?4=1 and ?5<=?6 as eligible");
   for(const vector of handoff.cases){
-   const wrapper={...row(10,1,"repo run"),memoryKilobytes:"wrapperKilobytes" in vector?vector.wrapperKilobytes:handoff.wrapperKilobytes},child=row(11,10,"repo build task");
+   const wrapper={...row(10,1,"repo run"),memoryKilobytes:("wrapperKilobytes" in vector?vector.wrapperKilobytes:undefined)??handoff.wrapperKilobytes},child=row(11,10,"repo build task");
    const rows=[wrapper,child,...(vector.children===2?[row(12,10,"repo sibling")]:[])];
    const grants:HostWardenGrantV1[]=[{id:"wrapper",pid:10,startMs:handoff.wrapperStartMs,reservedMegabytes:1024,custody:"synthetic"}];
    if(vector.child!==null)grants.push({id:"child",pid:11,startMs:handoff.childStartMs,reservedMegabytes:2048,custody:vector.child==="explicit"?"explicit":"synthetic"});
-   const starts=new Map([[10,handoff.wrapperStartMs+Number(!vector.wrapperExact)],[11,handoff.childStartMs+Number(!vector.childExact)]]);
+   const starts=new Map<number,ProcessStartReadV1>([
+    [10,"wrapperGone" in vector&&vector.wrapperGone?"gone":handoff.wrapperStartMs+Number(!vector.wrapperExact)],
+    [11,"childGone" in vector&&vector.childGone?"gone":handoff.childStartMs+Number(!vector.childExact)],
+   ]);
    const expected=oracle.get(vector.child,Number(vector.childExact),Number(vector.wrapperExact),vector.children,wrapper.memoryKilobytes,handoff.maximumWrapperKilobytes,Number("waiting" in vector && vector.waiting)) as {eligible:number};
    expect(Boolean(expected.eligible),vector.name).toBe(vector.expected);
    const waiters = "waiting" in vector && vector.waiting ? [{pid:11,startMs:handoff.childStartMs}] : [];

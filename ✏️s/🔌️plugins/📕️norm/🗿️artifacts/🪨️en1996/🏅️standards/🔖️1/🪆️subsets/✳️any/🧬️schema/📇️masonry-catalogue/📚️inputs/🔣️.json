@@ -11,7 +11,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.0,
+      "max": 10000.0
     },
     {
       "key": "a_m2",
@@ -22,7 +24,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m²",
-      "unitId": "SquareMetre"
+      "unitId": "SquareMetre",
+      "min": 1e-06,
+      "max": 1000000.0
     },
     {
       "key": "a_theta_m",
@@ -33,7 +37,9 @@
       "confidence": "medium",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.0,
+      "max": 10000.0
     },
     {
       "key": "ab_m2",
@@ -44,7 +50,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m²",
-      "unitId": "SquareMetre"
+      "unitId": "SquareMetre",
+      "min": 1e-06,
+      "max": 1000000.0
     },
     {
       "key": "alpha1",
@@ -66,7 +74,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "N",
-      "unitId": "Newton"
+      "unitId": "Newton",
+      "min": 0.0,
+      "max": 1000000000000.0
     },
     {
       "key": "ap_m2",
@@ -77,7 +87,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m²",
-      "unitId": "SquareMetre"
+      "unitId": "SquareMetre",
+      "min": 0.0,
+      "max": 1000000.0
     },
     {
       "key": "as_m2",
@@ -88,7 +100,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m²",
-      "unitId": "SquareMetre"
+      "unitId": "SquareMetre",
+      "min": 0.0,
+      "max": 1000000.0
     },
     {
       "key": "asw_m2",
@@ -99,7 +113,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m²",
-      "unitId": "SquareMetre"
+      "unitId": "SquareMetre",
+      "min": 0.0,
+      "max": 1000000.0
     },
     {
       "key": "av_m",
@@ -110,7 +126,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.0,
+      "max": 10000.0
     },
     {
       "key": "b_m",
@@ -121,12 +139,15 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.001,
+      "max": 10000.0
     },
     {
       "key": "basement",
       "scope": "",
       "kind": "number",
+      "yesNo": true,
       "en": "Basement wall (1) or not (0)",
       "de": "Kellerwand (1) oder nicht (0)",
       "confidence": "high",
@@ -143,7 +164,9 @@
       "confidence": "high",
       "note": "unit from the key suffix; vector in M-42",
       "unit": "m²",
-      "unitId": "SquareMetre"
+      "unitId": "SquareMetre",
+      "min": 0.0,
+      "max": 1000000.0
     },
     {
       "key": "bar_y_m",
@@ -154,18 +177,9 @@
       "confidence": "high",
       "note": "unit from the key suffix; vector in M-42",
       "unit": "m",
-      "unitId": "Metre"
-    },
-    {
-      "key": "beam_a_m2",
-      "scope": "",
-      "kind": "number",
-      "en": "Beam cross-section area",
-      "de": "Balkenquerschnittsfläche",
-      "confidence": "medium",
-      "note": "unit from the key suffix",
-      "unit": "m²",
-      "unitId": "SquareMetre"
+      "unitId": "Metre",
+      "min": 0.0,
+      "max": 10000.0
     },
     {
       "key": "bearing_m",
@@ -176,7 +190,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.0,
+      "max": 10000.0
     },
     {
       "key": "bed_joint_m",
@@ -187,7 +203,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.0001,
+      "max": 10000.0
     },
     {
       "key": "cavity_m",
@@ -198,7 +216,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.0,
+      "max": 10000.0
     },
     {
       "key": "chase_depth_m",
@@ -209,7 +229,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.0,
+      "max": 10000.0
     },
     {
       "key": "chase_length_m",
@@ -220,7 +242,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.0,
+      "max": 10000.0
     },
     {
       "key": "chase_width_m",
@@ -231,18 +255,23 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.0,
+      "max": 10000.0
     },
     {
       "key": "class",
       "scope": "",
       "kind": "number",
+      "whole": true,
       "en": "Execution class",
       "de": "Ausführungsklasse",
       "confidence": "medium",
       "note": "dimensionless by name",
       "unit": "1",
-      "unitId": "One"
+      "unitId": "One",
+      "min": 1.0,
+      "max": 5.0
     },
     {
       "key": "col_a_m2",
@@ -253,7 +282,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m²",
-      "unitId": "SquareMetre"
+      "unitId": "SquareMetre",
+      "min": 1e-06,
+      "max": 1000000.0
     },
     {
       "key": "col_as_m2",
@@ -264,7 +295,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m²",
-      "unitId": "SquareMetre"
+      "unitId": "SquareMetre",
+      "min": 0.0,
+      "max": 1000000.0
     },
     {
       "key": "col_min_m",
@@ -275,7 +308,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.001,
+      "max": 10000.0
     },
     {
       "key": "col_spacing_m",
@@ -286,7 +321,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.001,
+      "max": 10000.0
     },
     {
       "key": "cover_m",
@@ -297,7 +334,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.0,
+      "max": 10000.0
     },
     {
       "key": "cpe",
@@ -319,7 +358,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.001,
+      "max": 10000.0
     },
     {
       "key": "deflection_m",
@@ -341,7 +382,9 @@
       "confidence": "low",
       "note": "free text",
       "unit": "kg/m³",
-      "unitId": "KilogramPerCubicMetre"
+      "unitId": "KilogramPerCubicMetre",
+      "min": 0.0,
+      "max": 1000000.0
     },
     {
       "key": "diameter_m",
@@ -352,7 +395,30 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.001,
+      "max": 10000.0
+    },
+    {
+      "key": "diaphragm",
+      "scope": "",
+      "kind": "choice",
+      "en": "Diaphragm",
+      "de": "Deckenscheibe",
+      "confidence": "high",
+      "choices": [
+        {
+          "value": "rigid",
+          "en": "Rigid",
+          "de": "Starr"
+        },
+        {
+          "value": "flexible",
+          "en": "Flexible",
+          "de": "Nachgiebig"
+        }
+      ],
+      "example": "rigid"
     },
     {
       "key": "e0_m",
@@ -374,7 +440,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "Pa",
-      "unitId": "Pascal"
+      "unitId": "Pascal",
+      "min": 1.0,
+      "max": 1000000000000.0
     },
     {
       "key": "edges",
@@ -405,7 +473,9 @@
       "confidence": "medium",
       "note": "unit from the key suffix",
       "unit": "Pa",
-      "unitId": "Pascal"
+      "unitId": "Pascal",
+      "min": 1.0,
+      "max": 1000000000000.0
     },
     {
       "key": "eps_cs",
@@ -463,7 +533,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "Pa",
-      "unitId": "Pascal"
+      "unitId": "Pascal",
+      "min": 1.0,
+      "max": 1000000000000.0
     },
     {
       "key": "fb_pa",
@@ -474,7 +546,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "Pa",
-      "unitId": "Pascal"
+      "unitId": "Pascal",
+      "min": 1.0,
+      "max": 1000000000000.0
     },
     {
       "key": "fbok_pa",
@@ -485,7 +559,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "Pa",
-      "unitId": "Pascal"
+      "unitId": "Pascal",
+      "min": 1.0,
+      "max": 1000000000000.0
     },
     {
       "key": "fd_pa",
@@ -496,7 +572,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "Pa",
-      "unitId": "Pascal"
+      "unitId": "Pascal",
+      "min": 1.0,
+      "max": 1000000000000.0
     },
     {
       "key": "fk_pa",
@@ -507,7 +585,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "Pa",
-      "unitId": "Pascal"
+      "unitId": "Pascal",
+      "min": 1.0,
+      "max": 1000000000000.0
     },
     {
       "key": "flange_len_m",
@@ -518,7 +598,9 @@
       "confidence": "high",
       "note": "unit from the key suffix; vector in M-20",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.0,
+      "max": 10000.0
     },
     {
       "key": "flange_t_m",
@@ -529,18 +611,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
-    },
-    {
-      "key": "flanges",
-      "scope": "",
-      "kind": "number",
-      "en": "Number of flanges",
-      "de": "Anzahl der Flansche",
-      "confidence": "high",
-      "note": "dimensionless by name",
-      "unit": "1",
-      "unitId": "One"
+      "unitId": "Metre",
+      "min": 0.0,
+      "max": 10000.0
     },
     {
       "key": "fm_pa",
@@ -551,7 +624,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "Pa",
-      "unitId": "Pascal"
+      "unitId": "Pascal",
+      "min": 1.0,
+      "max": 1000000000000.0
     },
     {
       "key": "fpk_pa",
@@ -562,18 +637,23 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "Pa",
-      "unitId": "Pascal"
+      "unitId": "Pascal",
+      "min": 1.0,
+      "max": 1000000000000.0
     },
     {
       "key": "frost_class",
       "scope": "",
       "kind": "number",
+      "whole": true,
       "en": "Frost resistance class",
       "de": "Frostwiderstandsklasse",
       "confidence": "medium",
       "note": "dimensionless by name",
       "unit": "1",
-      "unitId": "One"
+      "unitId": "One",
+      "min": 0.0,
+      "max": 2.0
     },
     {
       "key": "fvk0_pa",
@@ -584,7 +664,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "Pa",
-      "unitId": "Pascal"
+      "unitId": "Pascal",
+      "min": 0.0,
+      "max": 1000000000000.0
     },
     {
       "key": "fvk_pa",
@@ -595,7 +677,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "Pa",
-      "unitId": "Pascal"
+      "unitId": "Pascal",
+      "min": 0.0,
+      "max": 1000000000000.0
     },
     {
       "key": "fxk1_pa",
@@ -606,7 +690,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "Pa",
-      "unitId": "Pascal"
+      "unitId": "Pascal",
+      "min": 0.0,
+      "max": 1000000000000.0
     },
     {
       "key": "fxk2_pa",
@@ -617,7 +703,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "Pa",
-      "unitId": "Pascal"
+      "unitId": "Pascal",
+      "min": 0.0,
+      "max": 1000000000000.0
     },
     {
       "key": "fyd_pa",
@@ -628,7 +716,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "Pa",
-      "unitId": "Pascal"
+      "unitId": "Pascal",
+      "min": 0.0,
+      "max": 1000000000000.0
     },
     {
       "key": "gamma_m",
@@ -639,7 +729,9 @@
       "confidence": "high",
       "note": "dimensionless by name",
       "unit": "1",
-      "unitId": "One"
+      "unitId": "One",
+      "min": 0.001,
+      "max": 100.0
     },
     {
       "key": "gamma_soil_n_m3",
@@ -650,18 +742,23 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "N/m³",
-      "unitId": "NewtonPerCubicMetre"
+      "unitId": "NewtonPerCubicMetre",
+      "min": 0.0,
+      "max": 1000000.0
     },
     {
       "key": "group",
       "scope": "",
       "kind": "number",
+      "whole": true,
       "en": "Masonry unit group",
       "de": "Steingruppe",
       "confidence": "high",
       "note": "dimensionless by name",
       "unit": "1",
-      "unitId": "One"
+      "unitId": "One",
+      "min": 1.0,
+      "max": 4.0
     },
     {
       "key": "h_m",
@@ -672,7 +769,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.001,
+      "max": 10000.0
     },
     {
       "key": "h_trib_m",
@@ -683,7 +782,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.001,
+      "max": 10000.0
     },
     {
       "key": "h_wall_m",
@@ -694,7 +795,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.001,
+      "max": 10000.0
     },
     {
       "key": "hc_m",
@@ -705,7 +808,9 @@
       "confidence": "medium",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.001,
+      "max": 10000.0
     },
     {
       "key": "he_m",
@@ -716,7 +821,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.0,
+      "max": 10000.0
     },
     {
       "key": "head_joint",
@@ -748,7 +855,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.001,
+      "max": 10000.0
     },
     {
       "key": "height_total_m",
@@ -759,7 +868,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.001,
+      "max": 10000.0
     },
     {
       "key": "hole_pct",
@@ -770,12 +881,15 @@
       "confidence": "high",
       "note": "dimensionless by name",
       "unit": "1",
-      "unitId": "One"
+      "unitId": "One",
+      "min": 0.0,
+      "max": 100.0
     },
     {
       "key": "hydrostatic",
       "scope": "",
       "kind": "number",
+      "yesNo": true,
       "en": "Groundwater at the wall (1) or not (0)",
       "de": "Grundwasser an der Wand (1) oder nicht (0)",
       "confidence": "high",
@@ -792,7 +906,9 @@
       "confidence": "high",
       "note": "dimensionless by name",
       "unit": "1",
-      "unitId": "One"
+      "unitId": "One",
+      "min": 0.0,
+      "max": 1000.0
     },
     {
       "key": "k_diaphragm_n_m",
@@ -803,18 +919,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "N/m",
-      "unitId": "NewtonPerMetre"
-    },
-    {
-      "key": "k_e",
-      "scope": "",
-      "kind": "number",
-      "en": "Creep eccentricity factor k_e",
-      "de": "Beiwert k_e der Kriechausmitte",
-      "confidence": "medium",
-      "note": "dimensionless by name",
-      "unit": "1",
-      "unitId": "One"
+      "unitId": "NewtonPerMetre",
+      "min": 0.0,
+      "max": 1e+18
     },
     {
       "key": "k_theta",
@@ -825,7 +932,9 @@
       "confidence": "medium",
       "note": "dimensionless by name",
       "unit": "1",
-      "unitId": "One"
+      "unitId": "One",
+      "min": 0.0,
+      "max": 1000.0
     },
     {
       "key": "l_m",
@@ -836,7 +945,9 @@
       "confidence": "high",
       "note": "unit from the key suffix; vector in M-21",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.001,
+      "max": 10000.0
     },
     {
       "key": "l_m",
@@ -847,7 +958,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.001,
+      "max": 10000.0
     },
     {
       "key": "la_m",
@@ -858,7 +971,9 @@
       "confidence": "medium",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.001,
+      "max": 10000.0
     },
     {
       "key": "lb_avail_m",
@@ -869,7 +984,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.0,
+      "max": 10000.0
     },
     {
       "key": "lc_m",
@@ -880,7 +997,9 @@
       "confidence": "medium",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.0,
+      "max": 10000.0
     },
     {
       "key": "lefm_m",
@@ -891,7 +1010,9 @@
       "confidence": "medium",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.0,
+      "max": 10000.0
     },
     {
       "key": "limit_ratio",
@@ -983,14 +1104,9 @@
           "de": "Beton"
         },
         {
-          "value": "aac",
+          "value": "aerated",
           "en": "Autoclaved aerated concrete",
           "de": "Porenbeton"
-        },
-        {
-          "value": "natural_stone",
-          "en": "Natural stone",
-          "de": "Naturstein"
         }
       ],
       "example": "clay"
@@ -1030,7 +1146,9 @@
       "confidence": "high",
       "note": "dimensionless by name",
       "unit": "1",
-      "unitId": "One"
+      "unitId": "One",
+      "min": 0.0,
+      "max": 1000.0
     },
     {
       "key": "n_bot_n",
@@ -1107,7 +1225,9 @@
       "confidence": "high",
       "note": "dimensionless by name",
       "unit": "1",
-      "unitId": "One"
+      "unitId": "One",
+      "min": 0.0,
+      "max": 1000.0
     },
     {
       "key": "n_pier_n",
@@ -1151,7 +1271,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.0,
+      "max": 10000.0
     },
     {
       "key": "orientation",
@@ -1171,7 +1293,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.0,
+      "max": 10000.0
     },
     {
       "key": "p0_n",
@@ -1182,7 +1306,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "N",
-      "unitId": "Newton"
+      "unitId": "Newton",
+      "min": 0.0,
+      "max": 1000000000000.0
     },
     {
       "key": "phi",
@@ -1204,7 +1330,9 @@
       "confidence": "high",
       "note": "dimensionless by name",
       "unit": "1",
-      "unitId": "One"
+      "unitId": "One",
+      "min": 0.0,
+      "max": 100.0
     },
     {
       "key": "pier_area_m2",
@@ -1215,7 +1343,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m²",
-      "unitId": "SquareMetre"
+      "unitId": "SquareMetre",
+      "min": 0.0,
+      "max": 1000000.0
     },
     {
       "key": "pier_l_m",
@@ -1226,7 +1356,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.001,
+      "max": 10000.0
     },
     {
       "key": "plaster_m",
@@ -1237,7 +1369,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.0,
+      "max": 10000.0
     },
     {
       "key": "provided_m",
@@ -1248,7 +1382,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.0,
+      "max": 10000.0
     },
     {
       "key": "q",
@@ -1270,7 +1406,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "Pa",
-      "unitId": "Pascal"
+      "unitId": "Pascal",
+      "min": 0.0,
+      "max": 1000000000000.0
     },
     {
       "key": "qp_pa",
@@ -1281,7 +1419,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "Pa",
-      "unitId": "Pascal"
+      "unitId": "Pascal",
+      "min": 0.0,
+      "max": 1000000000000.0
     },
     {
       "key": "rei",
@@ -1292,18 +1432,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "min",
-      "unitId": "Minute"
-    },
-    {
-      "key": "rho2",
-      "scope": "",
-      "kind": "number",
-      "en": "Support condition factor ρ₂",
-      "de": "Beiwert ρ₂ der Lagerung",
-      "confidence": "medium",
-      "note": "dimensionless by name",
-      "unit": "1",
-      "unitId": "One"
+      "unitId": "Minute",
+      "min": 0.0,
+      "max": 240.0
     },
     {
       "key": "rho_e_n_m3",
@@ -1314,7 +1445,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "N/m³",
-      "unitId": "NewtonPerCubicMetre"
+      "unitId": "NewtonPerCubicMetre",
+      "min": 0.0,
+      "max": 1000000.0
     },
     {
       "key": "rho_relax",
@@ -1325,7 +1458,9 @@
       "confidence": "medium",
       "note": "dimensionless by name",
       "unit": "1",
-      "unitId": "One"
+      "unitId": "One",
+      "min": 0.0,
+      "max": 1.0
     },
     {
       "key": "ring_tie_n",
@@ -1336,7 +1471,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "N",
-      "unitId": "Newton"
+      "unitId": "Newton",
+      "min": 0.0,
+      "max": 1000000000000.0
     },
     {
       "key": "s_anchor_m",
@@ -1347,7 +1484,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.001,
+      "max": 10000.0
     },
     {
       "key": "s_m",
@@ -1358,18 +1497,23 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.001,
+      "max": 10000.0
     },
     {
       "key": "sides",
       "scope": "",
       "kind": "number",
+      "whole": true,
       "en": "Number of supported sides",
       "de": "Anzahl der gehaltenen Ränder",
       "confidence": "high",
       "note": "dimensionless by name",
       "unit": "1",
-      "unitId": "One"
+      "unitId": "One",
+      "min": 0.0,
+      "max": 4.0
     },
     {
       "key": "sigma_d_pa",
@@ -1408,6 +1552,7 @@
       "key": "simplified",
       "scope": "",
       "kind": "number",
+      "yesNo": true,
       "en": "Simplified method (1) or not (0)",
       "de": "Vereinfachtes Verfahren (1) oder nicht (0)",
       "confidence": "high",
@@ -1437,6 +1582,11 @@
           "value": "accidental",
           "en": "Accidental",
           "de": "Außergewöhnlich"
+        },
+        {
+          "value": "seismic",
+          "en": "Seismic",
+          "de": "Erdbeben"
         }
       ],
       "example": "persistent"
@@ -1450,7 +1600,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.001,
+      "max": 10000.0
     },
     {
       "key": "spacing_m",
@@ -1461,7 +1613,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.001,
+      "max": 10000.0
     },
     {
       "key": "stiff_len_m",
@@ -1472,7 +1626,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.0,
+      "max": 10000.0
     },
     {
       "key": "stiff_t_m",
@@ -1483,22 +1639,27 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.0,
+      "max": 10000.0
     },
     {
       "key": "storeys",
       "scope": "",
       "kind": "number",
+      "whole": true,
       "en": "Number of storeys",
       "de": "Anzahl der Geschosse",
       "confidence": "high",
       "note": "dimensionless by name",
       "unit": "1",
-      "unitId": "One"
+      "unitId": "One",
+      "min": 0.0,
+      "max": 1000.0
     },
     {
       "key": "support",
-      "scope": "",
+      "scope": "M-30",
       "kind": "choice",
       "en": "Support condition",
       "de": "Lagerungsart",
@@ -1518,9 +1679,40 @@
           "value": "fixed",
           "en": "Fixed",
           "de": "Eingespannt"
+        },
+        {
+          "value": "cantilever",
+          "en": "Cantilever",
+          "de": "Kragarm"
         }
       ],
       "example": "pinned"
+    },
+    {
+      "key": "support",
+      "scope": "M-61",
+      "kind": "choice",
+      "en": "Support condition",
+      "de": "Lagerungsart",
+      "confidence": "high",
+      "choices": [
+        {
+          "value": "simple",
+          "en": "Simply supported",
+          "de": "Frei drehbar"
+        },
+        {
+          "value": "cantilever",
+          "en": "Cantilever",
+          "de": "Kragarm"
+        },
+        {
+          "value": "continuous",
+          "en": "Continuous",
+          "de": "Durchlaufend"
+        }
+      ],
+      "example": "simple"
     },
     {
       "key": "system",
@@ -1540,7 +1732,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.001,
+      "max": 10000.0
     },
     {
       "key": "t2_m",
@@ -1551,7 +1745,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.001,
+      "max": 10000.0
     },
     {
       "key": "t_m",
@@ -1562,18 +1758,22 @@
       "confidence": "high",
       "note": "unit from the key suffix; vector in M-21",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.001,
+      "max": 10000.0
     },
     {
       "key": "t_m",
-      "scope": "M-10,M-11,M-12,M-13,M-14,M-15,M-16,M-20,M-30,M-31,M-32,M-34,M-43,M-70,M-80,M-81,M-82,M-83,M-90,M-91",
+      "scope": "M-02,M-10,M-11,M-12,M-13,M-14,M-15,M-16,M-20,M-30,M-31,M-32,M-34,M-43,M-70,M-80,M-81,M-82,M-83,M-90,M-91",
       "kind": "number",
       "en": "Wall thickness t",
       "de": "Wanddicke t",
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.001,
+      "max": 10000.0
     },
     {
       "key": "tie_rd_n",
@@ -1584,7 +1784,22 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "N",
-      "unitId": "Newton"
+      "unitId": "Newton",
+      "min": 0.0,
+      "max": 1000000000000.0
+    },
+    {
+      "key": "trib",
+      "scope": "M-21",
+      "kind": "vector",
+      "en": "Tributary share of the storey shear (one value per element)",
+      "de": "Einzugsanteil an der Geschossquerkraft (je ein Wert pro Element)",
+      "confidence": "high",
+      "note": "share per wall; vector in M-21",
+      "unit": "1",
+      "unitId": "One",
+      "min": 0.0,
+      "max": 1.0
     },
     {
       "key": "unit_h_m",
@@ -1595,7 +1810,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.001,
+      "max": 10000.0
     },
     {
       "key": "unit_w_m",
@@ -1606,7 +1823,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.001,
+      "max": 10000.0
     },
     {
       "key": "v_ed_n",
@@ -1628,7 +1847,9 @@
       "confidence": "high",
       "note": "unit from the key suffix; vector in M-21",
       "unit": "N",
-      "unitId": "Newton"
+      "unitId": "Newton",
+      "min": 0.0,
+      "max": 1000000000000.0
     },
     {
       "key": "w_ed_pa",
@@ -1654,6 +1875,7 @@
       "key": "web_shell_ok",
       "scope": "",
       "kind": "number",
+      "yesNo": true,
       "en": "Web and shell bedding permitted (1) or not (0)",
       "de": "Steg- und Schalenmörtel zulässig (1) oder nicht (0)",
       "confidence": "medium",
@@ -1670,7 +1892,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m",
-      "unitId": "Metre"
+      "unitId": "Metre",
+      "min": 0.0,
+      "max": 10000.0
     },
     {
       "key": "x_m",
@@ -1692,7 +1916,9 @@
       "confidence": "high",
       "note": "unit from the key suffix",
       "unit": "m³",
-      "unitId": "CubicMetre"
+      "unitId": "CubicMetre",
+      "min": 1e-09,
+      "max": 1000000.0
     }
   ]
 }

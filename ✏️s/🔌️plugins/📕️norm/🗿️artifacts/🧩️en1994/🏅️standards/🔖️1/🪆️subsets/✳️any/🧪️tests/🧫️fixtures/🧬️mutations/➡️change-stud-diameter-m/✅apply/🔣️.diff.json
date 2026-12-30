@@ -2,12 +2,7 @@
   "annex": null,
   "structureKind": null,
   "steelFYPa": null,
-  "beams": {
-    "removed": [],
-    "inserted": [],
-    "moved": [],
-    "modified": []
-  },
+  "beams": null,
   "columns": null,
   "slabs": null,
   "placements": null,

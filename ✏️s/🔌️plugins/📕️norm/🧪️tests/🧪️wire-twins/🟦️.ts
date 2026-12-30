@@ -11,7 +11,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type Ajv from "ajv";
 import { semioSchemaAjvV1 } from "@semio-tech/framework/schema/oracles/validator";
-import { NormWireRefusal, type NormWireReader } from "../../📇️registry/🧬️contract/🟦️.ts";
+import { NormWireRefusal, normWireLength, normWireString, type NormWireReader } from "../../📇️registry/🧬️contract/🟦️.ts";
 import { frameworkSourcePath } from "@semio-tech/framework/test/source-text";
 
 type Schema = Record<string, any>;
@@ -234,3 +234,22 @@ describe("norm wire twins", () => {
     });
   }
 });
+
+//#region 📏️Lengths
+test("string length readers admit exactly what Ajv admits, counting code points", () => {
+  for (const { bounds, values } of read(join(import.meta.dir, "../🧫️fixtures/📏️string-lengths/🔣️.json")).cases) {
+    const oracle = semioSchemaAjvV1({ strict: true, allErrors: false }).compile({ type: "string", ...bounds });
+    const reader = normWireLength(normWireString, bounds);
+    const admitted = (value: string): boolean => {
+      try {
+        reader(value);
+        return true;
+      } catch (refusal) {
+        if (refusal instanceof NormWireRefusal) return false;
+        throw refusal;
+      }
+    };
+    expect(values.map(admitted)).toEqual(values.map((value: string) => oracle(value) as boolean));
+  }
+});
+//#endregion 📏️Lengths

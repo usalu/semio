@@ -1,0 +1,123 @@
+[
+  [
+    "editor primary link",
+    false,
+    "canvasPointerDown",
+    "",
+    true,
+    0,
+    true,
+    true,
+    1
+  ],
+  [
+    "reader primary link",
+    true,
+    "canvasPointerDown",
+    "",
+    true,
+    0,
+    true,
+    true,
+    1
+  ],
+  [
+    "missing link editor",
+    false,
+    "canvasPointerDown",
+    "",
+    true,
+    0,
+    false,
+    false,
+    1
+  ],
+  [
+    "missing link reader",
+    true,
+    "canvasPointerDown",
+    "",
+    true,
+    0,
+    false,
+    false,
+    1
+  ],
+  [
+    "text tool link",
+    false,
+    "canvasPointerDown",
+    "text",
+    true,
+    0,
+    true,
+    true,
+    1
+  ],
+  [
+    "crop armed editor",
+    false,
+    "canvasPointerDown",
+    "crop",
+    true,
+    0,
+    true,
+    false,
+    1
+  ],
+  [
+    "crop armed reader",
+    true,
+    "canvasPointerDown",
+    "crop",
+    true,
+    0,
+    true,
+    false,
+    1
+  ],
+  [
+    "unmodified link",
+    false,
+    "canvasPointerDown",
+    "",
+    false,
+    0,
+    true,
+    false,
+    1
+  ],
+  [
+    "secondary click",
+    false,
+    "canvasPointerDown",
+    "",
+    true,
+    2,
+    true,
+    false,
+    1
+  ],
+  [
+    "modifier during active drag",
+    false,
+    "canvasPointerMove",
+    "",
+    true,
+    0,
+    true,
+    false,
+    0
+  ],
+  [
+    "presenter follows an activated link",
+    false,
+    "canvasPointerDown",
+    "presenting",
+    true,
+    0,
+    true,
+    true,
+    1
+  ]
+]

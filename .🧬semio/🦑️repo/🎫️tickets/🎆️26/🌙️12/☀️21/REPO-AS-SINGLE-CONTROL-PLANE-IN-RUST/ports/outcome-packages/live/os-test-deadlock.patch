@@ -1,0 +1,11 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧩️os/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧩️os/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧩️os/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧩️os/🧪️tests/🦀️.rs
+@@ -100,6 +100,7 @@
+     let calls = gate.calls.lock().unwrap();
+     assert_eq!(calls[0].0[..4], ["run", "-p", "semio-os-run", "--"]);
+     assert!(calls[0].0.iter().any(|word| word.ends_with("host-driver-policy.json")));
++    drop(calls);
+     let failing = Recording { calls: Mutex::new(Vec::new()), code: 3, stdout: String::new() };
+     assert_eq!(run_os(&context(&never), &failing, &Absent, &arguments(&["run", "scene.studio"])), 1);
+     assert_eq!(run_os(&context(&never), &gate, &Absent, &arguments(&["stop"])), 1);

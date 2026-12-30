@@ -1,0 +1,340 @@
+diff -ruN p/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/⏳️staged/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/⏳️staged/🦀️.rs
+--- p/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/⏳️staged/🦀️.rs	2026-12-23 04:31:32
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/⏳️staged/🦀️.rs	2026-12-23 04:31:32
+@@ -2,7 +2,7 @@
+ //! observes cancellation and disposes every handle it created unless its answer was published.
+ 
+ use neural_engine::retirement::RetainedDictionaryInput;
+-use neural_engine::{with_notices, ColdOwner, Dictionary, EvalError, Notice, Operator, OperatorJob, OperatorJobStep, OperatorPlanAdmission, OperatorProgress, OperatorWorkFailure, ValueRetirement, NOTICES_KEY};
++use neural_engine::{with_notices, ColdOwner, Dictionary, EvalError, Notice, Operator, OperatorJob, OperatorJobStep, OperatorPlanAdmission, OperatorProgress, OperatorWorkFailure, ValueRetirement, NOTICES_KEY, RUNNING_PHASE};
+ use semio_framework_3d_brep_engine::{Brep, BrepKernel, GeometryHandle};
+ use semio_framework_job::StepContext;
+ use semio_framework_value::{DslValue, FromValue, OriginalRetirementPoll, RetainedAllocationEffect, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetainedWorkPoll, ToValue, ValueError, ValueRefusalKind};
+@@ -18,6 +18,11 @@
+     fn remaining(&self) -> usize {
+         1
+     }
++
++    /// ☎️ Whether all that is left is one uninterruptible kernel call.
++    fn is_whole_call(&self) -> bool {
++        false
++    }
+ }
+ 
+ /// 🗺️ Turns the input of one evaluation into its stages, or refuses it.
+@@ -113,6 +118,10 @@
+         let run = self.0.take().ok_or_else(|| EvalError::InvalidInput("the computation already finished".into()))?;
+         run(kernel, ledger).map(Some)
+     }
++
++    fn is_whole_call(&self) -> bool {
++        self.0.is_some()
++    }
+ }
+ 
+ /// ☝️ A computation that finishes in one kernel step.
+@@ -148,6 +157,10 @@
+     fn remaining(&self) -> usize {
+         self.count - self.next + 1
+     }
++
++    fn is_whole_call(&self) -> bool {
++        self.count == 0
++    }
+ }
+ 
+ /// 🔁️ A computation of `count` equal steps over one state, followed by one closing step.
+@@ -177,6 +190,10 @@
+     fn remaining(&self) -> usize {
+         self.stages.as_ref().map_or(2, |stages| stages.remaining())
+     }
++
++    fn is_whole_call(&self) -> bool {
++        self.stages.as_ref().is_some_and(|stages| stages.is_whole_call())
++    }
+ }
+ 
+ /// 🧮️ A computation whose step count is only known after a first look at the geometry.
+@@ -235,6 +252,7 @@
+             units: 0,
+             total: 0,
+             phase: "brep-compute",
++            announced: false,
+             cancelled: false,
+             done: false,
+         };
+@@ -323,6 +341,7 @@
+     units: usize,
+     total: usize,
+     phase: &'static str,
++    announced: bool,
+     cancelled: bool,
+     done: bool,
+ }
+@@ -362,6 +381,11 @@
+             self.stages = Some((self.plan)(input)?);
+         }
+         let (stages, ledger) = (self.stages.as_mut().expect("planned above"), &mut self.ledger);
++        if !self.announced && stages.is_whole_call() {
++            self.announced = true;
++            self.phase = RUNNING_PHASE;
++            return Ok(None);
++        }
+         self.capture.with_kernel(|kernel| stages.step(kernel, ledger))
+     }
+ 
+diff -ruN p/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs
+--- p/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs	2026-12-23 04:31:32
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs	2026-12-23 04:31:42
+@@ -194,3 +194,77 @@
+ fn curves_and_surfaces_follow_the_direct_path() {
+     follow(include_str!("🔣️route-curves.json"), 97215);
+ }
++
++static CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
++static STAGED_CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
++
++struct Counted;
++
++impl neural_engine::Operator for Counted {
++    fn evaluate(&self, _: &Dictionary) -> Result<Dictionary, EvalError> {
++        CALLS.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
++        Ok(Dictionary::new())
++    }
++    fn step_plan(&self, input: Dictionary, grant: Grant) -> Result<(OperatorPlanAdmission, Progress), (EvalError, Dictionary)> {
++        neural_engine::admit_direct(Box::new(Counted), input, grant)
++    }
++    fn next_plan_copy_byte_demand(&self, _: &Dictionary) -> Result<usize, semio_framework_value::ValueError> { Ok(0) }
++    fn next_plan_capacity_byte_demand(&self, _: &Dictionary, _: usize) -> Result<usize, semio_framework_value::ValueError> { Ok(neural_engine::direct_route_bytes(0)) }
++    fn next_plan_release_byte_demand(&self, _: &Dictionary) -> Result<usize, semio_framework_value::ValueError> { Ok(0) }
++    fn next_plan_depth_demand(&self, _: &Dictionary) -> Result<usize, semio_framework_value::ValueError> { Ok(1) }
++}
++
++/// ☎️ Steps until the announcement, then through the call, then cancels: the call ran once and its result is never published.
++fn announced_then_cancelled(operator: Box<dyn neural_engine::Operator>, calls: &std::sync::atomic::AtomicUsize, operation: u64) {
++    let ran = || calls.load(std::sync::atomic::Ordering::SeqCst);
++    let mut caller = OriginalJobFixtureCaller::admit(OperationId(operation), Generation(1), stock(), || Some(1000), 1500, 32768);
++    let Ok((OperatorPlanAdmission::Job(job), _)) = operator.step_plan(Dictionary::new(), stock()) else { panic!("a retained route") };
++    let mut job = Some(job);
++    let mut announced = false;
++    for _ in 0..1000 {
++        caller.turn(stock(), |cx| cx.with_original_retirement(|cx| cx.with_original_work_loan(1, 1500, |cx| {
++            let Ok((OperatorJobStep::Working(progress), _)) = job.as_mut().unwrap().step(cx) else { panic!("still working") };
++            announced = progress.phase == neural_engine::RUNNING_PHASE;
++            Ok(())
++        }))).unwrap();
++        if announced { break; }
++    }
++    assert!(announced);
++    assert_eq!(ran(), 0);
++    for _ in 0..1000 {
++        if ran() == 1 { break; }
++        caller.turn(stock(), |cx| cx.with_original_retirement(|cx| cx.with_original_work_loan(1, 1500, |cx| {
++            assert!(matches!(job.as_mut().unwrap().step(cx), Ok((OperatorJobStep::Working(_), _))));
++            Ok(())
++        }))).unwrap();
++    }
++    assert_eq!(ran(), 1);
++    job.as_mut().unwrap().cancel();
++    caller.turn(stock(), |cx| cx.with_original_retirement(|cx| cx.with_original_work_loan(1, 1500, |cx| {
++        assert!(matches!(job.as_mut().unwrap().step(cx), Ok((OperatorJobStep::Cancelled(_), _))));
++        Ok(())
++    }))).unwrap();
++    let (mut born, mut free) = (0, 0);
++    close_live_job(&mut job, &mut caller, &mut born, &mut free);
++    caller.retire(stock());
++    operator.retire_cold();
++}
++
++#[test]
++fn a_direct_whole_call_is_announced_and_cancellable() {
++    announced_then_cancelled(Box::new(Counted), &CALLS, 97216);
++    assert_eq!(neural_engine::running_announcement("brep.x")[0], ("en", "brep.x is running, no progress available".to_string()));
++    assert_eq!(neural_engine::running_announcement("brep.x")[1], ("de", "brep.x läuft, kein Fortschritt verfügbar".to_string()));
++}
++
++#[test]
++fn a_staged_single_call_is_announced_and_cancellable() {
++    let session = Session::new();
++    let staged = semio_s_plugin_flow_brep::staged::Staged::new(&session, |_| {
++        Ok(semio_s_plugin_flow_brep::staged::once(|_, _| {
++            STAGED_CALLS.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
++            Ok(semio_s_plugin_flow_brep::staged::text("done"))
++        }))
++    });
++    announced_then_cancelled(Box::new(staged), &STAGED_CALLS, 97217);
++}
+diff -ruN p/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/🎫️evaluate-request-admission-and-drive/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/🎫️evaluate-request-admission-and-drive/🦀️.rs
+--- p/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/🎫️evaluate-request-admission-and-drive/🦀️.rs	2026-12-23 04:31:32
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/🎫️evaluate-request-admission-and-drive/🦀️.rs	2026-12-23 04:31:32
+@@ -139,11 +139,23 @@
+     }
+ }
+ 
++/// ☎️ A job about to block, or just back from blocking, is published at once whatever the round has left.
++fn announces(phase: &str, completed_reply_pending: bool) -> bool {
++    !completed_reply_pending && phase == neural_engine::RUNNING_PHASE
++}
++
+ #[cfg(test)]
+ mod round_tests {
+     use super::*;
+ 
+     #[test]
++    fn a_running_announcement_is_published_at_once() {
++        assert!(announces(neural_engine::RUNNING_PHASE, false));
++        assert!(!announces(neural_engine::RUNNING_PHASE, true));
++        assert!(!announces("direct-route", false));
++    }
++
++    #[test]
+     fn progress_reply_uses_the_original_round_opportunity() {
+         let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧪️tests/🧫️fixtures/⏱️reply-cadence/🔣️.json")).unwrap();
+         assert_eq!(fixture["defaultUnits"].as_u64(), Some(DEFAULT_ROUND_UNITS));
+@@ -277,7 +289,8 @@
+             EvaluationStep::Done(mut reply)=>{reply.retirement_posted=retained.normal_context_posted;reply.retirement_progress=physical;reply.returned_request=returned_request;if reply.complete{retained.cancelled=true;}return reply;},
+             EvaluationStep::Cancelled(progress)=>retained.response=Some(EvaluationOutput::envelope(EvaluationEnvelopeSource{output:None,done:true,cancellable:false,phase:"cancelled",units_done:progress.units_done,units_total:progress.units_total,pending:None},false)),
+             EvaluationStep::Working(progress)=>{
+-                let publish=round.is_some_and(|round|round.should_publish(work as u64,retained.terminal_reply_is_parked(),||cx.now_us()));
++                let parked=retained.terminal_reply_is_parked();
++                let publish=announces(progress.phase,parked)||round.is_some_and(|round|round.should_publish(work as u64,parked,||cx.now_us()));
+                 if publish{
+                     retained.response=Some(EvaluationOutput::envelope(EvaluationEnvelopeSource{output:None,done:false,cancellable:true,phase:progress.phase,units_done:progress.units_done,units_total:progress.units_total,pending:None},false));
+                 }
+diff -ruN p/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📔️registry/🛟️direct/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📔️registry/🛟️direct/🦀️.rs
+--- p/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📔️registry/🛟️direct/🦀️.rs	2026-12-23 04:31:32
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📔️registry/🛟️direct/🦀️.rs	2026-12-23 04:31:32
+@@ -5,7 +5,7 @@
+ use super::Registry;
+ use semio_framework_job::StepContext;
+ use semio_framework_value::{OriginalRetirementPoll, RetainedAllocationEffect, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, RetirementPollExit, ValueError, ValueRefusalKind};
+-use semio_os_kernel_neural_engine_model::{ColdOwner, Dictionary, EvalError, Operator, OperatorJob, OperatorJobStep, OperatorPlanAdmission, OperatorProgress, OperatorWorkFailure, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep, ValueRetirement};
++use semio_os_kernel_neural_engine_model::{ColdOwner, Dictionary, EvalError, Operator, OperatorJob, OperatorJobStep, OperatorPlanAdmission, OperatorProgress, OperatorWorkFailure, RUNNING_PHASE, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep, ValueRetirement};
+ 
+ const CALL_BYTES: usize = 1024;
+ 
+@@ -139,6 +139,7 @@
+     steps: Option<Box<dyn OperatorJob>>,
+     route: Option<DirectRoute>,
+     input: Option<Dictionary>,
++    output: Option<Dictionary>,
+     values: ValueRetirement,
+     phase: Phase,
+     receipt: RetainedCloneProgress,
+@@ -189,7 +190,7 @@
+ 
+ impl DirectJob {
+     fn new(phase: Phase) -> Self {
+-        Self { special: None, steps: None, route: None, input: None, values: Default::default(), phase, receipt: Default::default(), units: 0, cancelled: false, done: false }
++        Self { special: None, steps: None, route: None, input: None, output: None, values: Default::default(), phase, receipt: Default::default(), units: 0, cancelled: false, done: false }
+     }
+ 
+     fn working(&self) -> Result<(OperatorJobStep, RetainedCloneProgress), OperatorWorkFailure> {
+@@ -236,11 +237,11 @@
+         self.phase = Phase::Spent;
+         match route.operator().evaluate(input) {
+             Ok(output) => {
+-                self.done = true;
++                self.output = Some(output);
+                 self.units += 1;
+                 self.receipt = RetainedCloneProgress { copied_items: 1, ..Default::default() };
+                 cx.consume_retained(self.receipt)?;
+-                Ok((OperatorJobStep::Done(output), self.receipt))
++                self.working()
+             }
+             Err(error) => {
+                 let (copied_bytes, retained_capacity_bytes) = match &error {
+@@ -309,7 +310,7 @@
+             }
+             return Ok(RetirementDemand { copy_bytes: operator.next_retire_copy_byte_demand()?, capacity_bytes: operator.next_retire_capacity_byte_demand(copy)?, release_bytes: operator.next_retire_release_byte_demand()?, depth: operator.next_retire_depth_demand()?, ..Default::default() });
+         }
+-        if self.input.is_some() {
++        if self.input.is_some() || self.output.is_some() && self.values.terminal_is_empty() {
+             return Ok(RetirementDemand { depth: 1, ..Default::default() });
+         }
+         Ok(RetirementDemand { copy_bytes: self.values.next_copy_byte_demand()?, capacity_bytes: self.values.next_capacity_byte_demand(copy)?, release_bytes: self.values.next_release_byte_demand()?, depth: self.values.next_depth_demand()?, ..Default::default() })
+@@ -338,6 +339,9 @@
+         if self.input.is_some() {
+             return paid(effect, 0, || self.values = self.input.take().map(ValueRetirement::from_dictionary).unwrap_or_default());
+         }
++        if self.output.is_some() && self.values.terminal_is_empty() {
++            return paid(effect, 0, || self.values = self.output.take().map(ValueRetirement::from_dictionary).unwrap_or_default());
++        }
+         self.values.close_step(effect.grant().maximum_copy_bytes, effect)
+     }
+ }
+@@ -365,7 +369,16 @@
+             }
+             Phase::Call if grant.maximum_copy_bytes >= CALL_BYTES && grant.maximum_capacity_bytes >= CALL_BYTES => return self.call(cx),
+             Phase::Call => {}
+-            Phase::Spent => return Err(ValueError::invariant("the direct call already ran").into()),
++            Phase::Spent => {
++                if self.output.is_none() {
++                    return Err(ValueError::invariant("the direct call already ran").into());
++                }
++                self.receipt = RetainedCloneProgress { copied_items: 1, ..Default::default() };
++                cx.consume_retained(self.receipt)?;
++                self.done = true;
++                let output = self.output.take().ok_or_else(|| ValueError::invariant("direct output is absent"))?;
++                return Ok((OperatorJobStep::Done(output), self.receipt));
++            }
+             Phase::Plan => {
+                 let demand = self.step_demand(grant.maximum_copy_bytes)?;
+                 if grant.maximum_copy_bytes >= demand.copy_bytes && grant.maximum_capacity_bytes >= demand.capacity_bytes && grant.maximum_depth >= demand.depth {
+@@ -427,7 +440,7 @@
+                 let steps = job.progress();
+                 OperatorProgress { units_done: self.units.saturating_add(steps.units_done), units_total: self.units.saturating_add(steps.units_total), phase: steps.phase }
+             }
+-            _ => OperatorProgress { units_done: self.units, units_total: self.units + usize::from(!self.done), phase: if matches!(self.phase, Phase::Call | Phase::Spent) { "whole-call" } else { "direct-route" } },
++            _ => OperatorProgress { units_done: self.units, units_total: self.units + usize::from(!self.done), phase: if matches!(self.phase, Phase::Call | Phase::Spent) { RUNNING_PHASE } else { "direct-route" } },
+         }
+     }
+ 
+@@ -463,7 +476,7 @@
+         match &self.route {
+             Some(route) if !route.operator().retirement_is_empty() => route.operator().next_retire_work_demand(body),
+             Some(_) => Ok(1),
+-            None if self.input.is_some() => Ok(1),
++            None if self.input.is_some() || self.output.is_some() && self.values.terminal_is_empty() => Ok(1),
+             None => self.values.next_computational_work(body),
+         }
+     }
+@@ -482,6 +495,6 @@
+     }
+ 
+     fn terminal_is_empty(&self) -> bool {
+-        self.special.is_none() && self.steps.is_none() && self.route.is_none() && self.input.is_none() && self.values.terminal_is_empty()
++        self.special.is_none() && self.steps.is_none() && self.route.is_none() && self.input.is_none() && self.output.is_none() && self.values.terminal_is_empty()
+     }
+ }
+diff -ruN p/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🦀️.rs
+--- p/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🦀️.rs	2026-12-23 04:31:32
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🦀️.rs	2026-12-23 04:31:32
+@@ -12,7 +12,7 @@
+ #[cfg(test)]
+ use semio_framework_value::ValueType;
+ 
+-pub use semio_os_kernel_neural_engine_model::{accepts_errors, boundary_label, function_operator_info, Atom, CLUSTER_KIND, Cardinality, ChannelSpec, ColdDictionaryBuilder, ColdOwner, ColdRetire, ColdValueOwner, Dictionary, EvalChannels, EvalError, FieldSpec, INPUT_KIND, Key, NeuralEngineError, Neuron, OUTPUT_KIND, Operator, OperatorInfo, OperatorJob, OperatorJobStep, OperatorPendingPlan, OperatorPlanAdmission, OperatorProgress, OperatorWorkFailure, OriginalDictionaryLookup, PendingOperatorMetadata, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep, SCHEMA_KEY, Schema, SchemaRef, Synapse, Tree, TreeSnapshot, VALUE_TYPE_BOOLEAN, VALUE_TYPE_GEOMETRY, VALUE_TYPE_LIST, VALUE_TYPE_NUMBER, VALUE_TYPE_POINT, VALUE_TYPE_TEXT, VALUE_TYPE_VECTOR, Value, ValueRetirement, VariadicSpec, broadcast_item, broadcast_rows, channel_output, cluster_operator_info, cold, compute_dirty_set, contract_channel, declared_operator_info, derive_channel_names, missing_default, node_hash, operator_signature, retirement, validate_neuron_inputs, validate_operator_outputs, variadic_port_id, InputValidation, ItemNotice, NOTICES_KEY, Notice, NoticeText, Noticed, output_notice_line, output_notices, with_notices, without_notices};
++pub use semio_os_kernel_neural_engine_model::{accepts_errors, boundary_label, function_operator_info, Atom, CLUSTER_KIND, Cardinality, ChannelSpec, ColdDictionaryBuilder, ColdOwner, ColdRetire, ColdValueOwner, Dictionary, EvalChannels, EvalError, FieldSpec, INPUT_KIND, Key, NeuralEngineError, Neuron, OUTPUT_KIND, Operator, OperatorInfo, OperatorJob, OperatorJobStep, OperatorPendingPlan, OperatorPlanAdmission, OperatorProgress, OperatorWorkFailure, running_announcement, RUNNING_PHASE, OriginalDictionaryLookup, PendingOperatorMetadata, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep, SCHEMA_KEY, Schema, SchemaRef, Synapse, Tree, TreeSnapshot, VALUE_TYPE_BOOLEAN, VALUE_TYPE_GEOMETRY, VALUE_TYPE_LIST, VALUE_TYPE_NUMBER, VALUE_TYPE_POINT, VALUE_TYPE_TEXT, VALUE_TYPE_VECTOR, Value, ValueRetirement, VariadicSpec, broadcast_item, broadcast_rows, channel_output, cluster_operator_info, cold, compute_dirty_set, contract_channel, declared_operator_info, derive_channel_names, missing_default, node_hash, operator_signature, retirement, validate_neuron_inputs, validate_operator_outputs, variadic_port_id, InputValidation, ItemNotice, NOTICES_KEY, Notice, NoticeText, Noticed, output_notice_line, output_notices, with_notices, without_notices};
+ pub use semio_os_kernel_neural_engine_registry::{DirectRoute, admit_direct, admit_route, admit_with_direct_route, direct_route_bytes, immediate_operators, OperatorFinishCursor, OperatorImpl, OperatorPlanCursor, OperatorPlanStep, OperatorRecord, Registry, RegistryIdentity, RegistryLeaseRetirement, RegistryRetirement, SchemaComponent, SharedRegistry, SharedRegistryAdmissionStep, SharedRegistryIssuer, produced_channel_id, schema_component_info};
+ pub use semio_os_kernel_neural_engine_budgeted::{BudgetedEval, BudgetedEvalState, BudgetedEvalStep, BudgetedInputMerge, BudgetedOwnedEntry, BudgetedTreeCopy, EvalStepBudget, EvalStepDeadline, NeuralCache, NeuralCacheInsert, NeuralCacheRetirement, PendingExtensionEval, LevelPick, LevelRecord, LevelRecorder, budgeted_remaining, cache_insert, eval_error_dictionary, evaluate_cached_output, input, topology, tree_copy, waits_on_parked};
+ pub use semio_os_kernel_neural_engine_registry as registry;
+diff -ruN p/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧱️model/⚙️operator-record/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧱️model/⚙️operator-record/🦀️.rs
+--- p/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧱️model/⚙️operator-record/🦀️.rs	2026-12-23 04:31:32
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧱️model/⚙️operator-record/🦀️.rs	2026-12-23 04:31:32
+@@ -78,6 +78,15 @@
+     pub phase: &'static str,
+ }
+ 
++/// ☎️ The [`OperatorProgress::phase`] of a job whose next or latest step is one uninterruptible call. A driver publishes it
++/// before stepping again, so the announcement is visible and a cancel can follow.
++pub const RUNNING_PHASE: &str = "running-no-progress";
++
++/// 📣️ What [`RUNNING_PHASE`] says about `operator`, per language.
++pub fn running_announcement(operator: &str) -> [(&'static str, String); 2] {
++    [("en", format!("{operator} is running, no progress available")), ("de", format!("{operator} läuft, kein Fortschritt verfügbar"))]
++}
++
+ /// ⏱️ Outcome of one budgeted [`OperatorJob::step`].
+ #[derive(Clone, Debug, PartialEq)]
+ pub enum OperatorJobStep {

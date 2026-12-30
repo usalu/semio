@@ -1,0 +1,15 @@
+[
+  {
+    "name": "Sourcing must not link Flow",
+    "entry": "✏️s/🧑‍💻dev/🎭️variants/🪵️sourcing/🚀️entry/🟦️.ts",
+    "expected": []
+  },
+  {
+    "name": "Flow page links both real packages",
+    "entry": "✏️s/🧑‍💻dev/🎭️variants/🌊️flow/🚀️entry/🟦️.ts",
+    "expected": [
+      "@semio-tech/flow-core",
+      "@semio-tech/flow-core/🌐️flow-browser.js"
+    ]
+  }
+]

@@ -1,0 +1,278 @@
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\216\257\357\270\217projection/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\216\257\357\270\217projection/\360\237\246\200\357\270\217.rs"
+index a387124..ef0c323 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\216\257\357\270\217projection/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\216\257\357\270\217projection/\360\237\246\200\357\270\217.rs"
+@@ -188,9 +188,10 @@ pub struct SceneProjector<P: StructuralProjection> {
+     fingerprints: BTreeMap<String, String>,
+     sites: BTreeMap<String, String>,
+     previous: Option<StructuralScene>,
++    evaluated: (BTreeMap<String, EntityEvaluation>, BTreeMap<String, String>),
+ }
+ 
+-fn key_of<'a>(keys: &'a BTreeMap<&str, String>, default: &'a str, id: &str) -> &'a str {
++fn key_of<'a>(keys: &'a BTreeMap<String, String>, default: &'a str, id: &str) -> &'a str {
+     keys.get(id).map_or(default, String::as_str)
+ }
+ 
+@@ -200,7 +201,7 @@ fn hex(n: u64) -> String {
+ 
+ impl<P: StructuralProjection> SceneProjector<P> {
+     pub fn new(projection: P) -> Self {
+-        Self { projection, cache: FragmentCache::new(), index: DependencyIndex::new(), fingerprints: BTreeMap::new(), sites: BTreeMap::new(), previous: None }
++        Self { projection, cache: FragmentCache::new(), index: DependencyIndex::new(), fingerprints: BTreeMap::new(), sites: BTreeMap::new(), previous: None, evaluated: Default::default() }
+     }
+ 
+     pub fn projection(&self) -> &P {
+@@ -247,11 +248,15 @@ impl<P: StructuralProjection> SceneProjector<P> {
+         }
+         let ctx_key = ctx.cache_key();
+         let default_key = hex(fnv64([canonical_json(&EntityEvaluation::default()).as_str()]));
+-        let eval_keys: BTreeMap<&str, String> = eval.entities.iter().map(|(id, ev)| (id.as_str(), hex(fnv64([canonical_json(ev).as_str()])))).collect();
++        if self.evaluated.0 != eval.entities {
++            self.evaluated = (eval.entities.clone(), eval.entities.iter().map(|(id, ev)| (id.clone(), hex(fnv64([canonical_json(ev).as_str()])))).collect());
++        }
++        let eval_keys = &self.evaluated.1;
+         let eval_key = |id: &str| key_of(&eval_keys, &default_key, id);
+         let mut keys: Vec<u64> = Vec::with_capacity(refs.len());
+         let mut fragments = Vec::with_capacity(refs.len() + 1);
+         let mut parts: Vec<std::sync::Arc<Fragment>> = Vec::new();
++        let (mut lawful, mut lawful_fragments) = (Vec::with_capacity(refs.len() + 1), Vec::with_capacity(refs.len()));
+         let mut sealed = Vec::<Violation>::new();
+         for r in &refs {
+             let mut subjects: Vec<String> = vec![r.id.clone(), String::new()];
+@@ -270,7 +275,10 @@ impl<P: StructuralProjection> SceneProjector<P> {
+                 projection.project_entity(doc, r, &eval.of(&r.id), &eval.reports.slice(&subjects), ctx, &mut b);
+                 b.into_fragment()
+             }) {
+-                Ok(fragment) => fragments.push(fragment),
++                Ok((fragment, checked)) => {
++                    fragments.push(fragment);
++                    lawful_fragments.push(checked);
++                }
+                 Err(violations) => sealed.extend(violations),
+             }
+         }
+@@ -282,15 +290,19 @@ impl<P: StructuralProjection> SceneProjector<P> {
+             projection.project_global(doc, eval, ctx, &mut b);
+             b.into_fragment()
+         }) {
+-            Ok(fragment) => parts.push(fragment),
++            Ok((fragment, checked)) => {
++                parts.push(fragment);
++                lawful.push(checked);
++            }
+             Err(violations) => sealed.extend(violations),
+         }
+         if !sealed.is_empty() {
+             return Err(sealed);
+         }
+         parts.extend(fragments);
++        lawful.extend(lawful_fragments);
+         let projection = &self.projection;
+-        scene_builder::assemble_reusing_validated_with(&parts, SceneRevision { document_seq: ctx.document_seq, report_seq: eval.report_seq }, ctx, self.previous.as_ref(), |scene| {
++        scene_builder::assemble_reusing_validated_with(&parts, SceneRevision { document_seq: ctx.document_seq, report_seq: eval.report_seq }, ctx, &lawful, |scene| {
+             projection.finish(doc, eval, ctx, scene);
+             if let Some(basis) = projection.basis(doc) {
+                 basis.apply(scene);
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\216\257\357\270\217projection/\360\237\247\251\357\270\217fragment-cache/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\216\257\357\270\217projection/\360\237\247\251\357\270\217fragment-cache/\360\237\246\200\357\270\217.rs"
+index 6339792..810cd0e 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\216\257\357\270\217projection/\360\237\247\251\357\270\217fragment-cache/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\216\257\357\270\217projection/\360\237\247\251\357\270\217fragment-cache/\360\237\246\200\357\270\217.rs"
+@@ -13,7 +13,7 @@ pub fn fnv64<'a>(parts: impl IntoIterator<Item = &'a str>) -> u64 {
+ /// 🗃️ Fragments by entity id, valid while the stored key equals the requested key.
+ #[derive(Debug, Default)]
+ pub struct FragmentCache {
+-    entries: BTreeMap<String, (u64, Arc<Fragment>)>,
++    entries: BTreeMap<String, (u64, Arc<Fragment>, bool)>,
+     hits: usize,
+     misses: usize,
+ }
+@@ -23,11 +23,12 @@ impl FragmentCache {
+         Self::default()
+     }
+ 
+-    pub fn get_or_build_sealed(&mut self, id: &str, key: u64, build: impl FnOnce() -> Fragment) -> Result<Arc<Fragment>, Vec<Violation>> {
+-        if let Some((stored, fragment)) = self.entries.get(id) {
++    /// 🔏️ The fragment of `id` under `key`, and whether every entity of it passed its content laws when it was built.
++    pub fn get_or_build_sealed(&mut self, id: &str, key: u64, build: impl FnOnce() -> Fragment) -> Result<(Arc<Fragment>, bool), Vec<Violation>> {
++        if let Some((stored, fragment, lawful)) = self.entries.get(id) {
+             if *stored == key {
+                 self.hits += 1;
+-                return Ok(Arc::clone(fragment));
++                return Ok((Arc::clone(fragment), *lawful));
+             }
+         }
+         self.misses += 1;
+@@ -36,9 +37,11 @@ impl FragmentCache {
+         if !violations.is_empty() {
+             return Err(violations);
+         }
+-        let fragment = Arc::new(fragment);
+-        self.entries.insert(id.to_owned(), (key, Arc::clone(&fragment)));
+-        Ok(fragment)
++        let mut broken = Vec::new();
++        fragment.entities.iter().for_each(|entity| entity.check_content("$", &mut broken));
++        let (fragment, lawful) = (Arc::new(fragment), broken.is_empty());
++        self.entries.insert(id.to_owned(), (key, Arc::clone(&fragment), lawful));
++        Ok((fragment, lawful))
+     }
+ 
+     pub fn retain(&mut self, live: &BTreeSet<String>) {
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\216\257\357\270\217projection/\360\237\247\252\357\270\217tests/\360\237\224\217\357\270\217validation-cache/\360\237\220\215\357\270\217.py" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\216\257\357\270\217projection/\360\237\247\252\357\270\217tests/\360\237\224\217\357\270\217validation-cache/\360\237\220\215\357\270\217.py"
+index ff3eb33..c5d626d 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\216\257\357\270\217projection/\360\237\247\252\357\270\217tests/\360\237\224\217\357\270\217validation-cache/\360\237\220\215\357\270\217.py"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\216\257\357\270\217projection/\360\237\247\252\357\270\217tests/\360\237\224\217\357\270\217validation-cache/\360\237\220\215\357\270\217.py"
+@@ -14,3 +14,4 @@ for case in fixture["retryCases"]:
+ assert len({row["fragment"] for row in fixture["retryCases"]}) == 2
+ assert {row["rule"] for row in fixture["globalCases"]} == {"unique-entity-ids", "layer-exists", "owner-subject-exists"}
+ assert {row["rule"] for row in fixture["finishCases"]} == {"matches-content", "at-least-2-points"}
++assert {row["rule"] for row in fixture["contentCases"]} <= {row["rule"] for row in fixture["finishCases"]}
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\216\257\357\270\217projection/\360\237\247\252\357\270\217tests/\360\237\224\217\357\270\217validation-cache/\360\237\224\243\357\270\217.json" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\216\257\357\270\217projection/\360\237\247\252\357\270\217tests/\360\237\224\217\357\270\217validation-cache/\360\237\224\243\357\270\217.json"
+index f15972c..4a69552 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\216\257\357\270\217projection/\360\237\247\252\357\270\217tests/\360\237\224\217\357\270\217validation-cache/\360\237\224\243\357\270\217.json"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\216\257\357\270\217projection/\360\237\247\252\357\270\217tests/\360\237\224\217\357\270\217validation-cache/\360\237\224\243\357\270\217.json"
+@@ -7,6 +7,9 @@
+     {"change": "unsealed", "rule": "matches-content"},
+     {"change": "invalidGeometry", "rule": "at-least-2-points"}
+   ],
++  "contentCases": [
++    {"change": "invalidGeometry", "rule": "at-least-2-points"}
++  ],
+   "globalCases": [
+     {"change": "duplicateEntity", "rule": "unique-entity-ids"},
+     {"change": "missingLayer", "rule": "layer-exists"},
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\216\257\357\270\217projection/\360\237\247\252\357\270\217tests/\360\237\224\217\357\270\217validation-cache/\360\237\245\222\357\270\217.feature" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\216\257\357\270\217projection/\360\237\247\252\357\270\217tests/\360\237\224\217\357\270\217validation-cache/\360\237\245\222\357\270\217.feature"
+index dd6fe2a..2ba3ea8 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\216\257\357\270\217projection/\360\237\247\252\357\270\217tests/\360\237\224\217\357\270\217validation-cache/\360\237\245\222\357\270\217.feature"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\216\257\357\270\217projection/\360\237\247\252\357\270\217tests/\360\237\224\217\357\270\217validation-cache/\360\237\245\222\357\270\217.feature"
+@@ -11,3 +11,7 @@ Feature: Cached scene validation preserves every law
+     Given a valid previously projected scene
+     When finish introduces a duplicate entity or removes a referenced layer
+     Then the scene reports the relevant global violation
++  Scenario: A cached fragment keeps its content violations
++    Given a sealed entity that breaks a content law
++    When the same projection is retried with the same cache key
++    Then both attempts report the violation
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\216\257\357\270\217projection/\360\237\247\252\357\270\217tests/\360\237\224\217\357\270\217validation-cache/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\216\257\357\270\217projection/\360\237\247\252\357\270\217tests/\360\237\224\217\357\270\217validation-cache/\360\237\246\200\357\270\217.rs"
+index 87ba905..2a4702c 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\216\257\357\270\217projection/\360\237\247\252\357\270\217tests/\360\237\224\217\357\270\217validation-cache/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\216\257\357\270\217projection/\360\237\247\252\357\270\217tests/\360\237\224\217\357\270\217validation-cache/\360\237\246\200\357\270\217.rs"
+@@ -19,6 +19,7 @@ impl StructuralProjection for Probe {
+         MockProjection::default().project_entity(d, entity, ev, rows, ctx, &mut builder);
+         let mut fragment = builder.into_fragment();
+         if self.0.get() == 1 && entity.id == "m0" { fragment.entities[0].content_hash.clear(); }
++        if self.0.get() == 9 && entity.id == "m0" { break_axis(&mut fragment.entities[0]); }
+         out.absorb(fragment);
+     }
+     fn project_global(&self, d: &MockDoc, ev: &Evaluation, ctx: &ProjectionContext, out: &mut SceneBuilder) {
+@@ -33,15 +34,17 @@ impl StructuralProjection for Probe {
+     fn handles(&self, _: &MockDoc, _: &[EntityRef], _: &ProjectionContext) -> Vec<Handle> { Vec::new() }
+ }
+ 
++fn break_axis(entity: &mut SceneEntity) {
++    let Geometry::Member(member) = &mut entity.geometry else { panic!("member") };
++    let Path3::Polyline(line) = &mut member.axis else { panic!("polyline") };
++    line.points.clear();
++    entity.content_hash = entity.compute_hash();
++}
++
+ fn alter(scene: &mut StructuralScene, mode: u8) {
+     match mode {
+         3 => scene.entities[1].appearance.opacity = 0.5,
+-        4 => {
+-            let Geometry::Member(member) = &mut scene.entities[1].geometry else { panic!("member") };
+-            let Path3::Polyline(line) = &mut member.axis else { panic!("polyline") };
+-            line.points.clear();
+-            scene.entities[1].content_hash = scene.entities[1].compute_hash();
+-        }
++        4 => break_axis(&mut scene.entities[1]),
+         5 => scene.entities.push(scene.entities[1].clone()),
+         6 => scene.layers.clear(),
+         7 => scene.owners[0].id = "missing".into(),
+@@ -81,6 +84,21 @@ fn post_finish_changes_match_full_validation_and_failed_runs_keep_the_base() {
+         assert_eq!(actual, full, "{}", case["change"]);
+         assert!(actual.iter().any(|v| v.rule == case["rule"].as_str().unwrap()));
+         assert_eq!(projector.previous(), Some(&original));
++        let without_base = SceneProjector::new(Probe(flag.clone())).project_untracked(&doc(1), &eval(&[]), &ctx(1)).expect_err("a first paint checks finish changes too");
++        assert_eq!(without_base, full, "{}", case["change"]);
++    }
++}
++
++#[test]
++fn entities_breaking_a_content_law_are_reported_on_every_equal_key_retry() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
++    for case in fixture["contentCases"].as_array().unwrap() {
++        let flag = Rc::new(Cell::new(9));
++        let mut projector = SceneProjector::new(Probe(flag.clone()));
++        let first = projector.project_untracked(&doc(1), &eval(&[]), &ctx(1)).expect_err("invalid content");
++        let second = projector.project_untracked(&doc(1), &eval(&[]), &ctx(1)).expect_err("a cached fragment stays unvouched");
++        assert_eq!(first, second, "{}", case["change"]);
++        assert!(first.iter().any(|v| v.rule == case["rule"].as_str().unwrap()));
+     }
+ }
+ 
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\216\257\357\270\217projection/\360\237\247\261\357\270\217scene-builder/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\216\257\357\270\217projection/\360\237\247\261\357\270\217scene-builder/\360\237\246\200\357\270\217.rs"
+index 09f3332..ca03717 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\216\257\357\270\217projection/\360\237\247\261\357\270\217scene-builder/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\216\257\357\270\217projection/\360\237\247\261\357\270\217scene-builder/\360\237\246\200\357\270\217.rs"
+@@ -310,12 +310,13 @@ pub fn assemble_with(fragments: &[Arc<Fragment>], revision: SceneRevision, ctx:
+     scene.validate().map(|()| scene)
+ }
+ 
+-/// ✅️ Assembles and checks the finished scene against a previously validated scene.
+-pub(crate) fn assemble_reusing_validated_with(fragments: &[Arc<Fragment>], revision: SceneRevision, ctx: &ProjectionContext, previous: Option<&StructuralScene>, finish: impl FnOnce(&mut StructuralScene)) -> Result<StructuralScene, Vec<Violation>> {
++/// ✅️ Assembles and checks the finished scene; `lawful[i]` says that the entities of `fragments[i]` passed their local laws, so those `finish` left alone are not checked again.
++pub(crate) fn assemble_reusing_validated_with(fragments: &[Arc<Fragment>], revision: SceneRevision, ctx: &ProjectionContext, lawful: &[bool], finish: impl FnOnce(&mut StructuralScene)) -> Result<StructuralScene, Vec<Violation>> {
+     let mut scene = merge(fragments, revision);
+     finish(&mut scene);
+     apply_visibility(&mut scene, ctx);
+-    scene.validate_against(previous).map(|()| scene)
++    let vouched = fragments.iter().zip(lawful).flat_map(|(fragment, checked)| fragment.entities.iter().map(move |entity| checked.then_some(entity)));
++    scene.validate_vouched(vouched).map(|()| scene)
+ }
+ 
+ /// 🎬️ Assembly with the neutral global parts only.
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\247\254\357\270\217schema/\360\237\247\251\357\270\217entities/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\247\254\357\270\217schema/\360\237\247\251\357\270\217entities/\360\237\246\200\357\270\217.rs"
+index 6078e20..cf75b9a 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\247\254\357\270\217schema/\360\237\247\251\357\270\217entities/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\247\254\357\270\217schema/\360\237\247\251\357\270\217entities/\360\237\246\200\357\270\217.rs"
+@@ -2,7 +2,7 @@
+ 
+ use super::*;
+ 
+-use std::collections::{BTreeMap, BTreeSet};
++use std::collections::BTreeSet;
+ 
+ pub const SCENE_SCHEMA_ID: &str = "semio.norm.structural-scene/v1";
+ 
+@@ -678,24 +678,23 @@ impl Validate for SceneEntity {
+ 
+ impl Validate for StructuralScene {
+     fn check(&self, path: &str, out: &mut Vec<Violation>) {
+-        self.check_with(path, out, None);
++        self.check_with(path, out, std::iter::empty());
+     }
+ }
+ 
+ impl StructuralScene {
+-    /// ✅️ Reuses local checks only for entities identical to a previously fully validated scene.
+-    pub fn validate_against(&self, previous: Option<&StructuralScene>) -> Result<(), Vec<Violation>> {
+-        let prior: Option<BTreeMap<&str, &SceneEntity>> = previous.map(|scene| scene.entities.iter().map(|entity| (entity.entity.id.as_str(), entity)).collect());
++    /// ✅️ [`Validate::validate`] that skips the local laws of each entity still equal to the one at its position in `vouched`, the entities that already passed them in their fragment.
++    pub fn validate_vouched<'a>(&self, vouched: impl IntoIterator<Item = Option<&'a SceneEntity>>) -> Result<(), Vec<Violation>> {
+         let mut out = Vec::new();
+-        self.check_with("$", &mut out, prior.as_ref());
++        self.check_with("$", &mut out, vouched.into_iter());
+         if out.is_empty() { Ok(()) } else { Err(out) }
+     }
+ 
+-    fn check_with(&self, path: &str, out: &mut Vec<Violation>, prior: Option<&BTreeMap<&str, &SceneEntity>>) {
++    fn check_with<'a>(&self, path: &str, out: &mut Vec<Violation>, mut vouched: impl Iterator<Item = Option<&'a SceneEntity>>) {
+         expect(out, &at(path, "schema"), self.schema == SCENE_SCHEMA_ID, "schema-id");
+         self.bounds.check(&at(path, "bounds"), out);
+         for (index, entity) in self.entities.iter().enumerate() {
+-            if !prior.is_some_and(|entities| entities.get(entity.entity.id.as_str()).is_some_and(|old| *old == entity)) {
++            if vouched.next().flatten() != Some(entity) {
+                 let at = nth(path, "entities", index);
+                 entity.check_content(&at, out);
+                 entity.check_seal(&at, out);

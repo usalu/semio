@@ -1,0 +1,55 @@
+{
+  "source": "ISO 16757 selection row identity",
+  "cases": [
+    {
+      "ids": [
+        "height",
+        "length",
+        "width"
+      ],
+      "index": 1,
+      "expectedId": "length",
+      "accepted": true
+    },
+    {
+      "ids": [
+        "length",
+        "height",
+        "width"
+      ],
+      "index": 1,
+      "expectedId": "length",
+      "accepted": false
+    },
+    {
+      "ids": [
+        "height",
+        "length",
+        "length"
+      ],
+      "index": 1,
+      "expectedId": "length",
+      "accepted": false
+    },
+    {
+      "ids": [
+        "height",
+        "",
+        "width"
+      ],
+      "index": 1,
+      "expectedId": "",
+      "accepted": false
+    },
+    {
+      "ids": [
+        "height",
+        "length",
+        "width"
+      ],
+      "index": 3,
+      "expectedId": "length",
+      "accepted": false
+    }
+  ]
+}

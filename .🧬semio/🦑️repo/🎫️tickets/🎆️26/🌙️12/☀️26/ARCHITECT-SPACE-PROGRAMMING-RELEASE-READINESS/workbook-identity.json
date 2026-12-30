@@ -1,0 +1,106 @@
+{
+  "expected": {
+    "id": "space-42",
+    "name": "Hall \"Nord\" & Süd"
+  },
+  "cases": [
+    {
+      "name": "matching identity",
+      "headers": [
+        "id",
+        "name"
+      ],
+      "rows": [
+        [
+          "space-42",
+          "Hall \"Nord\" & Süd"
+        ],
+        [
+          "space-7",
+          "Kitchen"
+        ]
+      ],
+      "allowed": true
+    },
+    {
+      "name": "reordered columns",
+      "headers": [
+        "name",
+        "id"
+      ],
+      "rows": [
+        [
+          "Hall \"Nord\" & Süd",
+          "space-42"
+        ]
+      ],
+      "allowed": true
+    },
+    {
+      "name": "correct name wrong identity",
+      "headers": [
+        "id",
+        "name"
+      ],
+      "rows": [
+        [
+          "space-42",
+          "Wrong"
+        ],
+        [
+          "space-7",
+          "Hall \"Nord\" & Süd"
+        ]
+      ],
+      "allowed": false
+    },
+    {
+      "name": "duplicate identity",
+      "headers": [
+        "id",
+        "name"
+      ],
+      "rows": [
+        [
+          "space-42",
+          "Hall \"Nord\" & Süd"
+        ],
+        [
+          "space-42",
+          "Other"
+        ]
+      ],
+      "allowed": false
+    },
+    {
+      "name": "ambiguous id header",
+      "headers": [
+        "id",
+        "id",
+        "name"
+      ],
+      "rows": [
+        [
+          "other",
+          "space-42",
+          "Hall \"Nord\" & Süd"
+        ]
+      ],
+      "allowed": false
+    },
+    {
+      "name": "absent expected name",
+      "headers": [
+        "id",
+        "name"
+      ],
+      "rows": [
+        [
+          "space-42",
+          "Other"
+        ]
+      ],
+      "allowed": false
+    }
+  ]
+}

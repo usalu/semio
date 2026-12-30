@@ -111,5 +111,12 @@ test("a scheduler with the report schema as it was before refuses a report that 
  });
 });
 ''')
+new(D+'📣️optional.test.ts','''/** 📣️ Law by behaviour alone, so the same bytes are red on a text without the rule: a report with causes names the field an older scheduler does not know.
+ * @see ../../🌡️load/📣️refusal/🟦️.ts */
+import {expect,test} from "bun:test";
+import {remoteExecutionOptionalFieldsV1} from "../../🌡️load/📣️refusal/🟦️.ts";
+
+test("the causes of a report are named among the optional fields",()=>{expect(remoteExecutionOptionalFieldsV1({need:{withheld:["load"]}} as never)).toEqual(["need.withheld"]);});
+''')
 json.dump({"version":1,"id":ID,"lane":"agent","title":"Workers send what keeps them from a gate job","after":sorted(set(after)|{FIRST}),"bases":bases,"deletes":[]},open(S+'stage.json','w'),ensure_ascii=False,indent=2)
 print(len(bases),'files, after',sorted(set(after)|{FIRST}),'hold',hold)

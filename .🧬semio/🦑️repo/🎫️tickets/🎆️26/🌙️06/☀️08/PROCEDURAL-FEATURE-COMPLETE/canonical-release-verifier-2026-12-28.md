@@ -1,0 +1,13 @@
+# Independent canonical release transport verifier
+
+The new ticket-local `verify-release-transport.mjs` takes the release site, the managed captured source root, the explicit 64-hex digest supplied by the release owner, and an optional dedicated local deployment subpath:
+
+```sh
+repo tools exec --light bun -- '<ticket>/verify-release-transport.mjs' '<site>' '<capture-root>' '<full-owner-digest>' ['<local-subpath>']
+```
+
+It holds and byte-verifies the managed source generation before and after the check through the checkout owner, also rejecting extra source files. It requires the five source entry modules to belong to that capture and derives the roster, channel, site checker and bridge/shard generators from the captured tree. It rejects trial listings, unexpected or duplicate component identities, unsafe/nested paths, symlinks, non-regular or extra inventory, missing descriptors/cores/factories/bridges/shard, descriptor channel mismatches and byte differences against captured generators. File bytes are streamed into independent SHA-256 per-file and sorted site-identity checks. The captured strict site checker supplies the remaining authored package checks; owner-designated warnings are retained in the result. The listing's SHA is reported separately. An optional local destination must be a dedicated exact inventory and match the accepted listing and every file byte-for-byte; shared-root unrelated content is not admitted.
+
+The neutral JSON fixture and WebCrypto reference digest exercise a valid package and subpath plus wrong roster/channel/trial, traversal, extra file, symlink, missing core, altered build and mismatched subpath. Same-size bridge and shard substitutions remain rejected even after the attacker recomputes the build from the altered bytes. The missing implementation was red in `20261228T195617520Z-65039-om2tvz`; the final release and unchanged FCD fixture suites pass 14/14: `20261228T200058801Z-77248-4ynr8l`. Node syntax check passed `20261228T200028751Z-75926-wm8sa3`. The output is printed only after the owner has reverified the capture following the checks.
+
+An independent source review found no mismatch with the current checkout and captured API; captured imports can still resolve snapshot-managed dependency symlinks, so five required source entries do not alone prove fully isolated transitive code execution. The script has not run on the in-progress product-inclusive capture or a real assembled release. Actual source/product receipt admission remains the release owner's separate authority. Local file comparisons do not prove HTTP delivery, service-worker scope or browser behavior. No Pages, frozen tree, build or native compiler was changed or launched.

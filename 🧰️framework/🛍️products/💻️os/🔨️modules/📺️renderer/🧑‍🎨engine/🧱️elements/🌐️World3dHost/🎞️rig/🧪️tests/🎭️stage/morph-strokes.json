@@ -1,0 +1,8 @@
+{
+  "basePositions": [-0.5, 0, 0, 0.5, 0, 0],
+  "morphPositions": [3, 0, 0, 3, 0, 0],
+  "times": [0, 2],
+  "weights": [0, 1],
+  "seek": 1.5,
+  "expectedWeight": 0.75
+}

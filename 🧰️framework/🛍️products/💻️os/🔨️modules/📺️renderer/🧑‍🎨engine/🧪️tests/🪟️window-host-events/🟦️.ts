@@ -20,8 +20,8 @@ function pane(windowId: string, gestureMayBeOpen: () => boolean = () => true) {
   const outside = document.createElement("button");
   document.body.append(root, outside);
   const focus = (relatedTarget: EventTarget | null) => handlers.onBlur?.({ currentTarget: root, relatedTarget } as never);
-  const pointer = (name: "onPointerDownCapture" | "onPointerUpCapture" | "onPointerCancelCapture" | "onLostPointerCapture", pointerId: number) => handlers[name]?.({ pointerId } as never);
-  const key = (name: "onKeyDownCapture" | "onKeyUpCapture", pressed: string) => handlers[name]?.({ key: pressed, code: pressed } as never);
+  const pointer = (name: "onPointerDownCapture" | "onPointerUpCapture" | "onPointerCancelCapture" | "onLostPointerCapture", pointerId: number) => handlers[name]?.({ currentTarget: root, pointerId } as never);
+  const key = (name: "onKeyDownCapture" | "onKeyUpCapture", pressed: string) => handlers[name]?.({ currentTarget: root, key: pressed, code: pressed } as never);
   return { forwarded, focus, pointer, key, root, inner, outside };
 }
 

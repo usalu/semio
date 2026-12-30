@@ -161,7 +161,7 @@ async fn host_utility_change_clears_scratch_and_emits_no_history_entry() {
     let pen_view = pen_meta.view_state.as_ref().expect("host view");
     drop(rendered_drawing_canvas(&mut app, None, pen_view).await.expect("render after utility change"));
     assert_eq!(app.snapshot().unwrap(), before, "utility switching does not mutate the document");
-    let (up, _) = settled(&mut app, DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x: 40.0, y: 40.0, width: 800.0, height: 600.0, shift: false, ctrl: false, meta: false, cancelled: false }), &pen_meta).await;
+    let (up, _) = settled(&mut app, DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { world_x: None, world_y: None, alt: false, x: 40.0, y: 40.0, width: 800.0, height: 600.0, shift: false, ctrl: false, meta: false, cancelled: false }), &pen_meta).await;
     assert!(up.mutations.is_empty(), "the in-progress shape draft was cleared on utility switch");
 }
 
@@ -187,17 +187,16 @@ async fn canvas_point_to_world_matches_host_formula() {
     assert!((world_y - 55.0).abs() < 1e-9);
 }
 
-/// 🧰️ The React host arms utilities PER WINDOW (`active_utility_by_window_id`, keyed by the window
-/// instance) and mirrors only the shell's active window into the flat `active_utility_id`; a drag
-/// whose view state carries the map alone must still draw the rectangle, not marquee-select.
+/// 🧰️ An explicit null window utility lets the app-wide rectangle tool draw without reviving a stale projection.
 #[semio_framework_async_macros::async_test]
-async fn shape_rect_drag_commits_with_the_per_window_utility_map_alone() {
+async fn shape_rect_drag_commits_with_an_app_tool_and_null_window_utility() {
     let (mut app, meta) = inline_selection_app().await;
     let mut utility_meta = meta.clone();
     let view = meta.view_state.as_deref().expect("canvas window view").clone();
     utility_meta.view_state = Some(ViewModel {
-        active_utility_by_window_id: [("drawing-canvas".to_string(), Some("shapeRect".to_string()))].into(),
+        active_utility_by_window_id: [("drawing-canvas".to_string(), None)].into(),
         active_utility_id: None,
+        active_tool_id: Some("shapeRect".into()),
         ..view
     }.into());
     let before = app.snapshot().unwrap().layers.len();
@@ -207,13 +206,13 @@ async fn shape_rect_drag_commits_with_the_per_window_utility_map_alone() {
         &utility_meta,
     )
     .await;
-    settled(&mut app, DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x: 600.0, y: 500.0, width: 1000.0, height: 800.0, samples: Vec::new() }), &utility_meta).await;
-    let (_result, receipt) = settled(&mut app, DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x: 600.0, y: 500.0, width: 1000.0, height: 800.0, shift: false, ctrl: false, meta: false, cancelled: false }), &utility_meta).await;
+    settled(&mut app, DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { world_x: None, world_y: None, world_samples: Vec::new(), pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x: 600.0, y: 500.0, width: 1000.0, height: 800.0, samples: Vec::new() }), &utility_meta).await;
+    let (_result, receipt) = settled(&mut app, DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { world_x: None, world_y: None, alt: false, x: 600.0, y: 500.0, width: 1000.0, height: 800.0, shift: false, ctrl: false, meta: false, cancelled: false }), &utility_meta).await;
     let projection = app.snapshot().unwrap();
-    assert_eq!(projection.layers.len(), before + 1, "the per-window map arms the rectangle utility: {:?}", receipt.lanes);
+    assert_eq!(projection.layers.len(), before + 1, "the app-wide rectangle tool remains active with an explicit null window utility: {:?}", receipt.lanes);
     assert!(projection.layers.iter().any(|layer| matches!(layer, DrawingLayerNode::Shape(shape) if shape.shape_kind == "rect")));
-    assert!(receipt.effects.iter().any(|effect| matches!(effect, Effect::SetActiveUtility { utility_id, .. } if utility_id == "selectDirect")), "the canvas returns to select-direct: {:?}", receipt.effects);
-    assert_eq!(drawing_active_utility(&ViewModel { active_utility_id: Some("pen".into()), ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) }), "pen", "the flat field still resolves when no map entry addresses the window");
+    assert!(receipt.effects.iter().any(|effect| matches!(effect, Effect::SetActiveTool { tool_id } if tool_id.is_empty())), "the canvas returns to select-direct: {:?}", receipt.effects);
+    assert_eq!(drawing_active_utility(&ViewModel { active_tool_id: Some("pen".into()), ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) }), "pen", "the app tool resolves when no window utility is active");
     assert_eq!(drawing_active_utility(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)), DRAWING_DEFAULT_UTILITY);
     artifact_laws::close_registered_fixture_app(&mut app.0, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, app.1.cx()).expect("original caller paid app close");
     retire_owned_fixture_view(utility_meta);

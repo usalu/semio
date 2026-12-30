@@ -1,0 +1,9 @@
+# Bounded decimal validation
+
+Literal decimal rules now use the same direct-entry Stop, warning, draft retention and target-scope path as whole-number rules. All eight comparison operators share the existing comparison dispatch. Decimal literals accept a sign and decimal point, at most 32 bytes and 15 significant digits. The XML cursor refuses a second formula on a single-bound rule, including an explicitly empty second formula. Dynamic formulas, other numeric forms and unsupported draft types remain indeterminate.
+
+The full 32-case schema and SQLite/openpyxl custody oracle passed in run 20261229T180611531Z-46801-tpyvms. SQLite checked comparisons after independently parsing the bounded literals, and openpyxl plus XML inspection checked the authored formula and rule bytes. This does not evaluate validation inside Excel. The XML fixture law is mounted. The exact model and cursor with simulated XML ports passed 32 decimal, 40 whole comparison and 12 prior whole-between cases in 20261229T180821911Z-63106-ppwkdf. The same source passed 16 option cases in 20261229T180821964Z-63103-w3e3l4 and 21 list/scope cases in 20261229T180821986Z-63105-ma2jl0. Actual native Store and browser execution remain pending.
+
+Source SHA-256 values are 04fa39f70474c38974f18180395407d2104f4a699e13118cd7765927bdc8236a for the model and f85504de57a5b49bdfb1224c41daad6f0510f14d1064621442e8a5cd0e1f7456 for the XML cursor. The exact files and mounted fixture law passed Rust AST parsing in 20261229T180727146Z-55290-o03jfv.
+
+The receipt-pinned browser journey now adds a decimal 0.25–0.75 range, verifies the retained 0.8 draft and corrects it to the stored 0.5. Its independent fixture and XLSX custody samples passed in 20261229T181001855Z-73187-t1qfkl. The test listed sixteen steps in 20261229T181001849Z-73188-9nybga. There are still 37 matrix lanes and no actual candidate browser result.

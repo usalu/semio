@@ -19,6 +19,11 @@
     ]
    }
   },
+  "A-07": {
+   "numbers": {
+    "xu_d": 0.2
+   }
+  },
   "A-10": {
    "vectors": {
     "bar_y": [
@@ -73,9 +78,31 @@
     "exposure": "XC4"
    }
   },
+  "BR-03": {
+   "numbers": {
+    "fatigue": 1,
+    "rho": 0.003,
+    "sigma_cp": 0,
+    "sigma_n": 0
+   }
+  },
   "BR-05": {
+   "numbers": {
+    "act": 75000,
+    "n_ed": 0
+   },
    "texts": {
     "exposure": "XC4"
+   }
+  },
+  "BR-07": {
+   "numbers": {
+    "sigma_cp": 0
+   }
+  },
+  "BR-08": {
+   "numbers": {
+    "isolated": 1
    }
   },
   "D-01": {
@@ -101,6 +128,11 @@
   "D-06": {
    "texts": {
     "kind": "beam"
+   }
+  },
+  "DT-02": {
+   "numbers": {
+    "n_ed": 0
    }
   },
   "F-03": {
@@ -166,6 +198,13 @@
     ]
    }
   },
+  "FA-06": {
+   "numbers": {
+    "c2_left": 1000,
+    "c2_right": 1000,
+    "gamma_inst": 1
+   }
+  },
   "FA-08": {
    "vectors": {
     "ax": [
@@ -183,6 +222,9 @@
    }
   },
   "FA-11": {
+   "numbers": {
+    "gamma_inst": 1
+   },
    "vectors": {
     "ax": [
      -75,
@@ -205,6 +247,13 @@
    }
   },
   "FA-13": {
+   "numbers": {
+    "gamma_inst": 1,
+    "x_max": 300,
+    "x_min": -300,
+    "y_max": 300,
+    "y_min": -300
+   },
    "vectors": {
     "ax": [
      -75,
@@ -223,6 +272,11 @@
   "LQ-01": {
    "texts": {
     "exposure": "XC4"
+   }
+  },
+  "LQ-03": {
+   "numbers": {
+    "n_ed": 0
    }
   },
   "LQ-05": {
@@ -260,6 +314,11 @@
     "asw": 5000
    }
   },
+  "P-05": {
+   "numbers": {
+    "sigma_cp": 0
+   }
+  },
   "PR-04": {
    "vectors": {
     "x": [
@@ -280,6 +339,19 @@
   "R-01": {
    "texts": {
     "kind": "beam"
+   }
+  },
+  "R-02": {
+   "texts": {
+    "faces": "blr"
+   }
+  },
+  "R-03": {
+   "numbers": {
+    "bar_y": 150
+   },
+   "texts": {
+    "faces": "blr"
    }
   },
   "R-04": {
@@ -402,6 +474,10 @@
     "t_a": [
      140,
      140
+    ],
+    "t_pre": [
+     0,
+     0
     ]
    }
   },

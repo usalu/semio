@@ -1,0 +1,13 @@
+# Firefox startup
+
+Managed Playwright Firefox 1555 exits before product code with `Could not find profile folder` in runs 20261230T024850345Z-25580-pkxw7q, 20261230T024850559Z-25581-gin9br, and 20261230T024850873Z-25579-6gkysl. The first uses repository scratch and the others use the system temporary directory; changing TMPDIR between those two locations does not resolve it. No zero-touch working Firefox route was established in this audit. Chrome and WebKit results do not prove Firefox coverage.
+
+## Managed profile confirmed
+
+Playwright's managed Firefox started without permissions changes when supplied browser-specific app data and cache directories under this ticket (`MOZ_APP_DATA` and `MOZ_LOCAL_APP_DATA`). The original 800,000-byte reader regression then passed in actual Firefox (20261230T025042128Z-31541-5geayl). An independent reproduction confirms that profile startup in a previously existing Firefox install can fail on macOS 27 from a direct executable launch. See [Mozilla Bug 2060476](https://bugzilla.mozilla.org/show_bug.cgi?id=2060476) and [Playwright Issue 42768](https://github.com/microsoft/playwright/issues/42768).
+
+The standalone reader and Pages verification harness now prepare isolated, automatically removed test-owned directories for Firefox on macOS. Neither overrides the user's home or edits their Firefox profile. The Browser Store browser harness uses the managed run's own temporary environment. A mounted Firefox persistence run after explicit profile setup reached the installed Block2D editor, but the older Pages proof did not show the saved indicator within the strict scenario limit (20261230T025100135Z-32496-34y762). This is separate from launch and remains unverified on the fresh candidate.
+
+The automatic isolated launch passed the bounded reader without environment overrides (20261230T025201443Z-35783-kmfmqh). The regular Bun test lane can launch Firefox but its content subprocesses report a nested sandbox initialization refusal on this host (20261230T025304525Z-39191-bfal4h). The managed standalone runner uses the same production Browser Store browser harness and retained attachment fixture. It passed actual Firefox for an exact 150,013-byte multichunk attachment, duplicate through first purge, final purge, and a real second-tab database upgrade (20261230T025413533Z-42647-z209mo).
+
+The installed site's separate unleased Firefox smoke successfully mounted and reloaded Block2D. The host memory warden ended the process as Block3D mounted, when usage reached 3,726 MB against a 3,604 MB browser cap (20261230T025201435Z-35781-ivzpf3). That smoke does not establish a Block3D render defect. A funded independent replay is running.

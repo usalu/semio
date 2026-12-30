@@ -31,6 +31,7 @@
     },
     "newBeamWebThickness": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Beam web thickness t_wb (0 = not given)",

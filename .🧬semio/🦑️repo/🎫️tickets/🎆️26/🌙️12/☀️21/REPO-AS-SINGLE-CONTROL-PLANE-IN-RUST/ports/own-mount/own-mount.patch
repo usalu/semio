@@ -1,0 +1,890 @@
+--- a/🧰️framework/🔨️modules/🏃️process/💿️image-detach/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/💿️image-detach/🧬️schema/🔣️.json
+@@ -8,6 +8,8 @@
+         "version": 1,
+         "program": "/usr/bin/hdiutil",
+         "holderProgram": "/usr/sbin/lsof",
++        "foreignMountWarningHead": "lsof: WARNING: can't stat() ",
++        "foreignMountWarningMount": " file system ",
+         "listArguments": [
+           "info",
+           "-plist"
+--- a/🧰️framework/🔨️modules/🏃️process/💿️image-detach/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/💿️image-detach/🟦️.ts
+@@ -40,7 +40,7 @@
+ export type ImageDetachResultV1 = Readonly<{ detached: boolean; forced: boolean; reason?: ImageDetachReasonV1; status?: number | null; message?: string }>;
+ 
+ /** 🧪️ A finished command: status (null when it never ran), its output and the failure text. */
+-export type ImageRunV1 = Readonly<{ status: number | null; stdout?: string; message?: string }>;
++export type ImageRunV1 = Readonly<{ status: number | null; stdout?: string; stderr?: string; message?: string }>;
+ 
+ const protectedBy = (path: string, kind: "images" | "mounts", real: (path: string) => string) => {
+   for (const candidate of new Set([path, real(path)])) {
+@@ -156,25 +156,50 @@
+ /** ⚙️ The system runner: one program with a closed argument list and a time bound. */
+ export const systemImageRunV1: ImageDetachPortsV1["run"] = (program, args) => {
+   const ran = spawnSync(program, [...args], { encoding: "utf8", timeout: protocol.commandMilliseconds, maxBuffer: 1 << 26 });
+-  return { status: ran.status, stdout: ran.stdout ?? "", message: (ran.error?.message ?? ran.stderr ?? "").trim() };
++  return { status: ran.status, stdout: ran.stdout ?? "", stderr: ran.stderr ?? "", message: (ran.error?.message ?? ran.stderr ?? "").trim() };
+ };
+ /** ⚙️ The asynchronous system runner. */
+ export const systemImageRunAsyncV1: ImageDetachAsyncPortsV1["run"] = (program, args) => new Promise(done => {
+-  execFile(program, [...args], { encoding: "utf8", timeout: protocol.commandMilliseconds, maxBuffer: 1 << 26 }, (error, stdout, stderr) => done({ status: error === null ? 0 : typeof (error as { code?: unknown }).code === "number" ? (error as { code: number }).code : null, stdout: String(stdout ?? ""), message: (error === null ? String(stderr ?? "") : error.message).trim() }));
++  execFile(program, [...args], { encoding: "utf8", timeout: protocol.commandMilliseconds, maxBuffer: 1 << 26 }, (error, stdout, stderr) => done({ status: error === null ? 0 : typeof (error as { code?: unknown }).code === "number" ? (error as { code: number }).code : null, stdout: String(stdout ?? ""), stderr: String(stderr ?? ""), message: (error === null ? String(stderr ?? "") : error.message).trim() }));
+ });
+ 
+ /** 🔁️ Lifts a runner that throws on failure and answers its output text (the native image runners) to a port runner: a failure keeps its message and the status named in `exited with status N`. */
+ export function imageRunOfThrowingV1(run: (program: string, args: readonly string[]) => Promise<unknown>): ImageDetachAsyncPortsV1["run"] {
+   return async (program, args) => {
+     try { const out = await run(program, args); return { status: 0, stdout: typeof out === "string" ? out : String((out as { stdout?: unknown } | null)?.stdout ?? "") }; }
+-    catch (error) { const message = error instanceof Error ? error.message : String(error); return { status: Number(/exited with status (\d+)/u.exec(message)?.[1] ?? 1), message }; }
++    catch (error) { const message = error instanceof Error ? error.message : String(error); return { status: Number(/exited with status (\d+)/u.exec(message)?.[1] ?? 1), stderr: message.split("\n").slice(1).join("\n"), message }; }
+   };
+ }
+ 
+ type Step = Readonly<{ op: "list" } | { op: "run"; program: string; args: readonly string[] } | { op: "holders"; mounts: readonly string[] }>;
+ const fillArguments = (template: readonly string[], values: Readonly<Record<string, string>>) => template.map(part => fill(part, values));
+-const holderCount = (ran: ImageRunV1): number => ran.status === 1 ? 0 : ran.status === 0 ? new Set((ran.stdout ?? "").split("\n").filter(line => /^p[0-9]+$/u.test(line))).size : -1;
++const resolvedOrUnknown = (path: string): string | undefined => { try { return realpathSync(path); } catch { return undefined; } };
+ 
++/** 🔇️ The stderr of a holder census without the warnings about mounts that hold none of the asked paths: `lsof` warns about every mount it cannot read, such as a network share that went away, and that says nothing about an image elsewhere. A warning about a mount above an asked path stays, and so does every warning while an asked path cannot be resolved: what is unread is unknown, never free. `-w` would drop all of them, so no census passes it. */
++export function holderCensusStderrV1(stderr: string, paths: readonly string[], real: (path: string) => string | undefined = resolvedOrUnknown): string {
++  const lines = stderr.split("\n").filter(line => line !== "");
++  if (lines.length === 0) return "";
++  const resolved = paths.map(real);
++  if (resolved.includes(undefined)) return lines.join("\n");
++  const asked = [...paths, ...(resolved as string[])];
++  let foreign = false;
++  return lines.filter(line => {
++    const at = line.startsWith(protocol.foreignMountWarningHead) ? line.indexOf(protocol.foreignMountWarningMount, protocol.foreignMountWarningHead.length) : -1;
++    if (at >= 0) {
++      const mount = line.slice(at + protocol.foreignMountWarningMount.length), below = mount.endsWith("/") ? mount : mount + "/";
++      foreign = !asked.some(path => path === mount || path.startsWith(below));
++    } else if (!/^\s/u.test(line)) foreign = false;
++    return !foreign;
++  }).join("\n");
++}
++
++/** 🔢️ The holding processes of one mount, `-1` when the census could not tell. */
++const holderCount = (ran: ImageRunV1, mount: string): number => {
++  if (ran.status !== 0 && ran.status !== 1) return -1;
++  const count = ran.status === 0 ? new Set((ran.stdout ?? "").split("\n").filter(line => /^p[0-9]+$/u.test(line))).size : 0;
++  return count === 0 && holderCensusStderrV1(ran.stderr ?? "", [mount]) !== "" ? -1 : count;
++};
++
+ function* detachSteps(request: ImageDetachRequestV1, real: (path: string) => string): Generator<Step, ImageDetachResultV1, unknown> {
+   const owner = request.owner !== undefined && issued.has(request.owner) ? request.owner.id : undefined, force = request.force ?? "never";
+   const verdictOf = function* (): Generator<Step, ImageDetachVerdictV1, unknown> {
+@@ -203,7 +228,7 @@
+   return ran.status === 0 ? { detached: true, forced: true } : { detached: false, forced: true, reason: "failed", status: ran.status, message: ran.message };
+ }
+ 
+-const holdersOf = (mounts: readonly string[], one: (mount: string) => ImageRunV1) => mounts.reduce((sum, mount) => { const count = holderCount(one(mount)); return sum < 0 || count < 0 ? -1 : sum + count; }, 0);
++const holdersOf = (mounts: readonly string[], one: (mount: string) => ImageRunV1) => mounts.reduce((sum, mount) => { const count = holderCount(one(mount), mount); return sum < 0 || count < 0 ? -1 : sum + count; }, 0);
+ 
+ /** 🧱️ One row of the kernel mount table: the device that is mounted and where. */
+ export type MountRowV1 = Readonly<{ device: string; mount: string }>;
+@@ -305,7 +330,7 @@
+     const step = next.value;
+     if (step.op === "list") { if (ports.list !== undefined) answer = await ports.list(); else { const ran = await ports.run(protocol.program, protocol.listArguments); answer = ran.status === 0 ? diskImageRowsOfOutputV1(ran.stdout ?? "", real) : undefined; } }
+     else if (step.op === "run") answer = await ports.run(step.program, step.args);
+-    else { let sum = 0; for (const mount of step.mounts) { const count = holderCount(await ports.run(protocol.holderProgram, fillArguments(protocol.holderArguments, { mount }))); sum = sum < 0 || count < 0 ? -1 : sum + count; } answer = sum; }
++    else { let sum = 0; for (const mount of step.mounts) { const count = holderCount(await ports.run(protocol.holderProgram, fillArguments(protocol.holderArguments, { mount })), mount); sum = sum < 0 || count < 0 ? -1 : sum + count; } answer = sum; }
+   }
+ }
+ 
+--- a/🧰️framework/🔨️modules/🏃️process/💿️image-detach/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/💿️image-detach/🦀️.rs
+@@ -227,16 +227,41 @@
+     Some(rows_of_info(&parse_plist(&ran.stdout)?, real))
+ }
+ 
++fn resolved_or_unknown(path: &str) -> Option<String> { fs::canonicalize(path).ok().map(|found| found.to_string_lossy().into_owned()) }
++
++/// 🔇️ The stderr of a holder census without the warnings about mounts that hold none of the asked paths. A warning about a mount above an asked path stays, and so does every warning while an asked path cannot be resolved: what is unread is unknown, never free.
++/// @see ./🟦️.ts (`holderCensusStderrV1`)
++pub fn holder_census_stderr(stderr: &str, paths: &[String], real: &dyn Fn(&str) -> Option<String>) -> String {
++    let lines: Vec<&str> = stderr.split('\n').filter(|line| !line.is_empty()).collect();
++    if lines.is_empty() { return String::new(); }
++    let Some(resolved) = paths.iter().map(|path| real(path)).collect::<Option<Vec<_>>>() else { return lines.join("\n") };
++    let protocol = definition("Protocol");
++    let head = at(protocol, &["foreignMountWarningHead"]).as_str().unwrap_or_default();
++    let marker = at(protocol, &["foreignMountWarningMount"]).as_str().unwrap_or_default();
++    let mut foreign = false;
++    lines.into_iter().filter(|line| {
++        match line.strip_prefix(head).filter(|_| !head.is_empty()).and_then(|rest| rest.split_once(marker)) {
++            Some((_, mount)) => { let below = format!("{}/", mount.trim_end_matches('/')); foreign = !paths.iter().chain(&resolved).any(|path| path == mount || path.starts_with(&below)); }
++            None if !line.starts_with(char::is_whitespace) => foreign = false,
++            None => {}
++        }
++        !foreign
++    }).collect::<Vec<_>>().join("\n")
++}
++
+ fn holders(ports: &dyn Ports, mounts: &[String]) -> i64 {
+     let protocol = definition("Protocol");
+     let mut sum = 0;
+     for mount in mounts {
+         let ran = ports.run(at(protocol, &["holderProgram"]).as_str().unwrap_or("/usr/sbin/lsof"), &fill_all(at(protocol, &["holderArguments"]), &[("mount", mount)]));
+-        match ran.status {
+-            Some(1) => {}
+-            Some(0) => sum += ran.stdout.lines().filter(|line| line.len() > 1 && line.starts_with('p') && line[1..].bytes().all(|byte| byte.is_ascii_digit())).collect::<std::collections::BTreeSet<_>>().len() as i64,
++        let count = match ran.status {
++            Some(1) => 0,
++            Some(0) => ran.stdout.lines().filter(|line| line.len() > 1 && line.starts_with('p') && line[1..].bytes().all(|byte| byte.is_ascii_digit())).collect::<std::collections::BTreeSet<_>>().len() as i64,
+             _ => return -1,
+-        }
++        };
++        let text = match ran.message.split_once('\n') { Some((head, rest)) if head.contains("exited with status") => rest, None if ran.message.contains("exited with status") => "", _ => &ran.message };
++        if count == 0 && !holder_census_stderr(text, std::slice::from_ref(mount), &resolved_or_unknown).is_empty() { return -1; }
++        sum += count;
+     }
+     sum
+ }
+--- a/🧰️framework/🔨️modules/🏃️process/💿️image-detach/🟨️.mjs
++++ b/🧰️framework/🔨️modules/🏃️process/💿️image-detach/🟨️.mjs
+@@ -13,6 +13,8 @@
+         version: 1,
+         program: "/usr/bin/hdiutil",
+         holderProgram: "/usr/sbin/lsof",
++        foreignMountWarningHead: "lsof: WARNING: can't stat() ",
++        foreignMountWarningMount: " file system ",
+         listArguments: [
+           "info",
+           "-plist"
+@@ -369,10 +371,10 @@
+ }
+ var systemImageRunV1 = (program, args) => {
+   const ran = spawnSync(program, [...args], { encoding: "utf8", timeout: protocol.commandMilliseconds, maxBuffer: 1 << 26 });
+-  return { status: ran.status, stdout: ran.stdout ?? "", message: (ran.error?.message ?? ran.stderr ?? "").trim() };
++  return { status: ran.status, stdout: ran.stdout ?? "", stderr: ran.stderr ?? "", message: (ran.error?.message ?? ran.stderr ?? "").trim() };
+ };
+ var systemImageRunAsyncV1 = (program, args) => new Promise((done) => {
+-  execFile(program, [...args], { encoding: "utf8", timeout: protocol.commandMilliseconds, maxBuffer: 1 << 26 }, (error, stdout, stderr) => done({ status: error === null ? 0 : typeof error.code === "number" ? error.code : null, stdout: String(stdout ?? ""), message: (error === null ? String(stderr ?? "") : error.message).trim() }));
++  execFile(program, [...args], { encoding: "utf8", timeout: protocol.commandMilliseconds, maxBuffer: 1 << 26 }, (error, stdout, stderr) => done({ status: error === null ? 0 : typeof error.code === "number" ? error.code : null, stdout: String(stdout ?? ""), stderr: String(stderr ?? ""), message: (error === null ? String(stderr ?? "") : error.message).trim() }));
+ });
+ function imageRunOfThrowingV1(run) {
+   return async (program, args) => {
+@@ -381,13 +383,49 @@
+       return { status: 0, stdout: typeof out === "string" ? out : String(out?.stdout ?? "") };
+     } catch (error) {
+       const message = error instanceof Error ? error.message : String(error);
+-      return { status: Number(/exited with status (\d+)/u.exec(message)?.[1] ?? 1), message };
++      return { status: Number(/exited with status (\d+)/u.exec(message)?.[1] ?? 1), stderr: message.split(`
++`).slice(1).join(`
++`), message };
+     }
+   };
+ }
+ var fillArguments = (template, values) => template.map((part) => fill(part, values));
+-var holderCount = (ran) => ran.status === 1 ? 0 : ran.status === 0 ? new Set((ran.stdout ?? "").split(`
+-`).filter((line) => /^p[0-9]+$/u.test(line))).size : -1;
++var resolvedOrUnknown = (path) => {
++  try {
++    return realpathSync(path);
++  } catch {
++    return;
++  }
++};
++function holderCensusStderrV1(stderr, paths, real = resolvedOrUnknown) {
++  const lines = stderr.split(`
++`).filter((line) => line !== "");
++  if (lines.length === 0)
++    return "";
++  const resolved = paths.map(real);
++  if (resolved.includes(undefined))
++    return lines.join(`
++`);
++  const asked = [...paths, ...resolved];
++  let foreign = false;
++  return lines.filter((line) => {
++    const at = line.startsWith(protocol.foreignMountWarningHead) ? line.indexOf(protocol.foreignMountWarningMount, protocol.foreignMountWarningHead.length) : -1;
++    if (at >= 0) {
++      const mount = line.slice(at + protocol.foreignMountWarningMount.length), below = mount.endsWith("/") ? mount : mount + "/";
++      foreign = !asked.some((path) => path === mount || path.startsWith(below));
++    } else if (!/^\s/u.test(line))
++      foreign = false;
++    return !foreign;
++  }).join(`
++`);
++}
++var holderCount = (ran, mount) => {
++  if (ran.status !== 0 && ran.status !== 1)
++    return -1;
++  const count = ran.status === 0 ? new Set((ran.stdout ?? "").split(`
++`).filter((line) => /^p[0-9]+$/u.test(line))).size : 0;
++  return count === 0 && holderCensusStderrV1(ran.stderr ?? "", [mount]) !== "" ? -1 : count;
++};
+ function* detachSteps(request, real) {
+   const owner = request.owner !== undefined && issued.has(request.owner) ? request.owner.id : undefined, force = request.force ?? "never";
+   const verdictOf = function* () {
+@@ -421,7 +459,7 @@
+   return ran.status === 0 ? { detached: true, forced: true } : { detached: false, forced: true, reason: "failed", status: ran.status, message: ran.message };
+ }
+ var holdersOf = (mounts, one) => mounts.reduce((sum, mount) => {
+-  const count = holderCount(one(mount));
++  const count = holderCount(one(mount), mount);
+   return sum < 0 || count < 0 ? -1 : sum + count;
+ }, 0);
+ function parseMountTableV1(text, real = (path) => path) {
+@@ -547,7 +585,7 @@
+     else {
+       let sum = 0;
+       for (const mount of step.mounts) {
+-        const count = holderCount(await ports.run(protocol.holderProgram, fillArguments(protocol.holderArguments, { mount })));
++        const count = holderCount(await ports.run(protocol.holderProgram, fillArguments(protocol.holderArguments, { mount })), mount);
+         sum = sum < 0 || count < 0 ? -1 : sum + count;
+       }
+       answer = sum;
+@@ -632,6 +670,7 @@
+   diskImageRowsOfInfoV1,
+   diskImageRowsOfOutputV1,
+   guardedImageDetachArgumentsV1,
++  holderCensusStderrV1,
+   imageDetachRefusalTextV1,
+   imageRunOfThrowingV1,
+   isBusyDetachFailureV1,
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛡️detach/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛡️detach/🟨️.mjs
+@@ -13,6 +13,8 @@
+         version: 1,
+         program: "/usr/bin/hdiutil",
+         holderProgram: "/usr/sbin/lsof",
++        foreignMountWarningHead: "lsof: WARNING: can't stat() ",
++        foreignMountWarningMount: " file system ",
+         listArguments: [
+           "info",
+           "-plist"
+@@ -369,10 +371,10 @@
+ }
+ var systemImageRunV1 = (program, args) => {
+   const ran = spawnSync(program, [...args], { encoding: "utf8", timeout: protocol.commandMilliseconds, maxBuffer: 1 << 26 });
+-  return { status: ran.status, stdout: ran.stdout ?? "", message: (ran.error?.message ?? ran.stderr ?? "").trim() };
++  return { status: ran.status, stdout: ran.stdout ?? "", stderr: ran.stderr ?? "", message: (ran.error?.message ?? ran.stderr ?? "").trim() };
+ };
+ var systemImageRunAsyncV1 = (program, args) => new Promise((done) => {
+-  execFile(program, [...args], { encoding: "utf8", timeout: protocol.commandMilliseconds, maxBuffer: 1 << 26 }, (error, stdout, stderr) => done({ status: error === null ? 0 : typeof error.code === "number" ? error.code : null, stdout: String(stdout ?? ""), message: (error === null ? String(stderr ?? "") : error.message).trim() }));
++  execFile(program, [...args], { encoding: "utf8", timeout: protocol.commandMilliseconds, maxBuffer: 1 << 26 }, (error, stdout, stderr) => done({ status: error === null ? 0 : typeof error.code === "number" ? error.code : null, stdout: String(stdout ?? ""), stderr: String(stderr ?? ""), message: (error === null ? String(stderr ?? "") : error.message).trim() }));
+ });
+ function imageRunOfThrowingV1(run) {
+   return async (program, args) => {
+@@ -381,13 +383,49 @@
+       return { status: 0, stdout: typeof out === "string" ? out : String(out?.stdout ?? "") };
+     } catch (error) {
+       const message = error instanceof Error ? error.message : String(error);
+-      return { status: Number(/exited with status (\d+)/u.exec(message)?.[1] ?? 1), message };
++      return { status: Number(/exited with status (\d+)/u.exec(message)?.[1] ?? 1), stderr: message.split(`
++`).slice(1).join(`
++`), message };
+     }
+   };
+ }
+ var fillArguments = (template, values) => template.map((part) => fill(part, values));
+-var holderCount = (ran) => ran.status === 1 ? 0 : ran.status === 0 ? new Set((ran.stdout ?? "").split(`
+-`).filter((line) => /^p[0-9]+$/u.test(line))).size : -1;
++var resolvedOrUnknown = (path) => {
++  try {
++    return realpathSync(path);
++  } catch {
++    return;
++  }
++};
++function holderCensusStderrV1(stderr, paths, real = resolvedOrUnknown) {
++  const lines = stderr.split(`
++`).filter((line) => line !== "");
++  if (lines.length === 0)
++    return "";
++  const resolved = paths.map(real);
++  if (resolved.includes(undefined))
++    return lines.join(`
++`);
++  const asked = [...paths, ...resolved];
++  let foreign = false;
++  return lines.filter((line) => {
++    const at = line.startsWith(protocol.foreignMountWarningHead) ? line.indexOf(protocol.foreignMountWarningMount, protocol.foreignMountWarningHead.length) : -1;
++    if (at >= 0) {
++      const mount = line.slice(at + protocol.foreignMountWarningMount.length), below = mount.endsWith("/") ? mount : mount + "/";
++      foreign = !asked.some((path) => path === mount || path.startsWith(below));
++    } else if (!/^\s/u.test(line))
++      foreign = false;
++    return !foreign;
++  }).join(`
++`);
++}
++var holderCount = (ran, mount) => {
++  if (ran.status !== 0 && ran.status !== 1)
++    return -1;
++  const count = ran.status === 0 ? new Set((ran.stdout ?? "").split(`
++`).filter((line) => /^p[0-9]+$/u.test(line))).size : 0;
++  return count === 0 && holderCensusStderrV1(ran.stderr ?? "", [mount]) !== "" ? -1 : count;
++};
+ function* detachSteps(request, real) {
+   const owner = request.owner !== undefined && issued.has(request.owner) ? request.owner.id : undefined, force = request.force ?? "never";
+   const verdictOf = function* () {
+@@ -421,7 +459,7 @@
+   return ran.status === 0 ? { detached: true, forced: true } : { detached: false, forced: true, reason: "failed", status: ran.status, message: ran.message };
+ }
+ var holdersOf = (mounts, one) => mounts.reduce((sum, mount) => {
+-  const count = holderCount(one(mount));
++  const count = holderCount(one(mount), mount);
+   return sum < 0 || count < 0 ? -1 : sum + count;
+ }, 0);
+ function parseMountTableV1(text, real = (path) => path) {
+@@ -547,7 +585,7 @@
+     else {
+       let sum = 0;
+       for (const mount of step.mounts) {
+-        const count = holderCount(await ports.run(protocol.holderProgram, fillArguments(protocol.holderArguments, { mount })));
++        const count = holderCount(await ports.run(protocol.holderProgram, fillArguments(protocol.holderArguments, { mount })), mount);
+         sum = sum < 0 || count < 0 ? -1 : sum + count;
+       }
+       answer = sum;
+@@ -632,6 +670,7 @@
+   diskImageRowsOfInfoV1,
+   diskImageRowsOfOutputV1,
+   guardedImageDetachArgumentsV1,
++  holderCensusStderrV1,
+   imageDetachRefusalTextV1,
+   imageRunOfThrowingV1,
+   isBusyDetachFailureV1,
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🖼️fixed-images/🛡️detach/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🖼️fixed-images/🛡️detach/🟨️.mjs
+@@ -1,8 +1,8 @@
+-/* 🟦️.ts */
++/* 🧰️framework/🔨️modules/🏃️process/💿️image-detach/🟦️.ts */
+ import { execFile, spawnSync } from "node:child_process";
+ import { realpathSync } from "node:fs";
+ import { resolve } from "node:path";
+-/* 🧬️schema/🔣️.json */
++/* 🧰️framework/🔨️modules/🏃️process/💿️image-detach/🧬️schema/🔣️.json */
+ var __️_default = {
+   $schema: "http://json-schema.org/draft-07/schema#",
+   $id: "semio:framework:process:image-detach",
+@@ -13,6 +13,8 @@
+         version: 1,
+         program: "/usr/bin/hdiutil",
+         holderProgram: "/usr/sbin/lsof",
++        foreignMountWarningHead: "lsof: WARNING: can't stat() ",
++        foreignMountWarningMount: " file system ",
+         listArguments: [
+           "info",
+           "-plist"
+@@ -201,7 +203,7 @@
+   }
+ };
+ 
+-/* 🟦️.ts */
++/* 🧰️framework/🔨️modules/🏃️process/💿️image-detach/🟦️.ts */
+ var protocol = __️_default.definitions.Protocol.const;
+ var guarded = __️_default.definitions.Protected.const;
+ var refusals = __️_default.definitions.Refusals.const;
+@@ -369,10 +371,10 @@
+ }
+ var systemImageRunV1 = (program, args) => {
+   const ran = spawnSync(program, [...args], { encoding: "utf8", timeout: protocol.commandMilliseconds, maxBuffer: 1 << 26 });
+-  return { status: ran.status, stdout: ran.stdout ?? "", message: (ran.error?.message ?? ran.stderr ?? "").trim() };
++  return { status: ran.status, stdout: ran.stdout ?? "", stderr: ran.stderr ?? "", message: (ran.error?.message ?? ran.stderr ?? "").trim() };
+ };
+ var systemImageRunAsyncV1 = (program, args) => new Promise((done) => {
+-  execFile(program, [...args], { encoding: "utf8", timeout: protocol.commandMilliseconds, maxBuffer: 1 << 26 }, (error, stdout, stderr) => done({ status: error === null ? 0 : typeof error.code === "number" ? error.code : null, stdout: String(stdout ?? ""), message: (error === null ? String(stderr ?? "") : error.message).trim() }));
++  execFile(program, [...args], { encoding: "utf8", timeout: protocol.commandMilliseconds, maxBuffer: 1 << 26 }, (error, stdout, stderr) => done({ status: error === null ? 0 : typeof error.code === "number" ? error.code : null, stdout: String(stdout ?? ""), stderr: String(stderr ?? ""), message: (error === null ? String(stderr ?? "") : error.message).trim() }));
+ });
+ function imageRunOfThrowingV1(run) {
+   return async (program, args) => {
+@@ -381,13 +383,49 @@
+       return { status: 0, stdout: typeof out === "string" ? out : String(out?.stdout ?? "") };
+     } catch (error) {
+       const message = error instanceof Error ? error.message : String(error);
+-      return { status: Number(/exited with status (\d+)/u.exec(message)?.[1] ?? 1), message };
++      return { status: Number(/exited with status (\d+)/u.exec(message)?.[1] ?? 1), stderr: message.split(`
++`).slice(1).join(`
++`), message };
+     }
+   };
+ }
+ var fillArguments = (template, values) => template.map((part) => fill(part, values));
+-var holderCount = (ran) => ran.status === 1 ? 0 : ran.status === 0 ? new Set((ran.stdout ?? "").split(`
+-`).filter((line) => /^p[0-9]+$/u.test(line))).size : -1;
++var resolvedOrUnknown = (path) => {
++  try {
++    return realpathSync(path);
++  } catch {
++    return;
++  }
++};
++function holderCensusStderrV1(stderr, paths, real = resolvedOrUnknown) {
++  const lines = stderr.split(`
++`).filter((line) => line !== "");
++  if (lines.length === 0)
++    return "";
++  const resolved = paths.map(real);
++  if (resolved.includes(undefined))
++    return lines.join(`
++`);
++  const asked = [...paths, ...resolved];
++  let foreign = false;
++  return lines.filter((line) => {
++    const at = line.startsWith(protocol.foreignMountWarningHead) ? line.indexOf(protocol.foreignMountWarningMount, protocol.foreignMountWarningHead.length) : -1;
++    if (at >= 0) {
++      const mount = line.slice(at + protocol.foreignMountWarningMount.length), below = mount.endsWith("/") ? mount : mount + "/";
++      foreign = !asked.some((path) => path === mount || path.startsWith(below));
++    } else if (!/^\s/u.test(line))
++      foreign = false;
++    return !foreign;
++  }).join(`
++`);
++}
++var holderCount = (ran, mount) => {
++  if (ran.status !== 0 && ran.status !== 1)
++    return -1;
++  const count = ran.status === 0 ? new Set((ran.stdout ?? "").split(`
++`).filter((line) => /^p[0-9]+$/u.test(line))).size : 0;
++  return count === 0 && holderCensusStderrV1(ran.stderr ?? "", [mount]) !== "" ? -1 : count;
++};
+ function* detachSteps(request, real) {
+   const owner = request.owner !== undefined && issued.has(request.owner) ? request.owner.id : undefined, force = request.force ?? "never";
+   const verdictOf = function* () {
+@@ -421,7 +459,7 @@
+   return ran.status === 0 ? { detached: true, forced: true } : { detached: false, forced: true, reason: "failed", status: ran.status, message: ran.message };
+ }
+ var holdersOf = (mounts, one) => mounts.reduce((sum, mount) => {
+-  const count = holderCount(one(mount));
++  const count = holderCount(one(mount), mount);
+   return sum < 0 || count < 0 ? -1 : sum + count;
+ }, 0);
+ function parseMountTableV1(text, real = (path) => path) {
+@@ -547,7 +585,7 @@
+     else {
+       let sum = 0;
+       for (const mount of step.mounts) {
+-        const count = holderCount(await ports.run(protocol.holderProgram, fillArguments(protocol.holderArguments, { mount })));
++        const count = holderCount(await ports.run(protocol.holderProgram, fillArguments(protocol.holderArguments, { mount })), mount);
+         sum = sum < 0 || count < 0 ? -1 : sum + count;
+       }
+       answer = sum;
+@@ -583,13 +621,56 @@
+   return fillArguments(request.force === true ? protocol.forceArguments : protocol.politeArguments, { target: verdict.target });
+ }
+ var isBusyDetachFailureV1 = (text) => new RegExp(protocol.busyPattern, "u").test(text);
++async function detachUnmountedDiskImageAsyncV1(request, ports, real = realPathV1) {
++  const refused = (reason) => ({ detached: false, forced: false, reason });
++  if (isProtectedDiskImageV1(request.image, real))
++    return refused("protected-image");
++  if (!/^\/dev\/disk[0-9]+$/u.test(request.device))
++    return refused("not-a-device");
++  const list = async () => {
++    if (ports.list)
++      return ports.list();
++    const ran = await ports.run(protocol.program, protocol.listArguments);
++    return ran.status === 0 ? diskImageRowsOfOutputV1(ran.stdout ?? "", real) : undefined;
++  };
++  const inspect = (rows) => {
++    if (rows === undefined)
++      return "listing-failed";
++    const image = real(request.image), matches = rows.filter((row) => real(row.image) === image);
++    if (matches.length !== 1)
++      return "unlisted";
++    const row = matches[0];
++    if (isProtectedDiskImageV1(row.image, real))
++      return "protected-image";
++    if (row.mounts.length !== 0)
++      return "busy";
++    if (!row.devices.includes(request.device))
++      return "unlisted";
++    if (rows.some((other) => other !== row && other.devices.includes(request.device)))
++      return "device-reused";
++    return;
++  };
++  for (let pass = 0;pass < 2; pass++) {
++    request.check?.();
++    await request.verify();
++    request.check?.();
++    const reason = inspect(await list());
++    if (reason !== undefined)
++      return refused(reason);
++  }
++  request.check?.();
++  const result = await ports.run(protocol.program, fillArguments(protocol.politeArguments, { target: request.device }));
++  return result.status === 0 ? { detached: true, forced: false } : { detached: false, forced: false, reason: "failed", status: result.status, message: result.message };
++}
+ export {
+   IMAGE_DETACH_PROTOCOL_V1,
+   detachDiskImageAsyncV1,
+   detachDiskImageV1,
++  detachUnmountedDiskImageAsyncV1,
+   diskImageRowsOfInfoV1,
+   diskImageRowsOfOutputV1,
+   guardedImageDetachArgumentsV1,
++  holderCensusStderrV1,
+   imageDetachRefusalTextV1,
+   imageRunOfThrowingV1,
+   isBusyDetachFailureV1,
+--- a/🧰️framework/🔨️modules/🏃️process/💿️image-detach/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/💿️image-detach/🧪️tests/🦀️.rs
+@@ -184,3 +184,27 @@
+     assert_eq!(unmount_volume(&cas, &ask, None, &real, NEVER).reason.as_deref(), Some("protected-mount"));
+     assert!(plan_unmount(&[MountRow { device: "/dev/disk30s1".into(), mount: "/Users/u/.cache/semio/cas".into() }], &ask, None, &real) == Err("protected-mount".into()));
+ }
++
++struct Warned { stderr: String, calls: RefCell<Vec<String>> }
++impl Ports for Warned {
++    fn run(&self, program: &str, args: &[String]) -> Ran {
++        self.calls.borrow_mut().push(format!("{program} {}", args.join(" ")));
++        if args.first().map(String::as_str) == Some("info") { return Ran { status: Some(0), stdout: plist(&[own()]), message: String::new() }; }
++        if program.ends_with("lsof") { return Ran { status: Some(1), stdout: String::new(), message: self.stderr.trim().to_owned() }; }
++        let forced = args.get(1).map(String::as_str) == Some("-force");
++        Ran { status: Some(if forced { 0 } else { 16 }), stdout: String::new(), message: String::new() }
++    }
++}
++
++#[test]
++fn an_unreadable_own_mount_is_unknown_and_foreign_warnings_are_dropped() {
++    let vectors = Json::parse(include_str!("🕳️foreign-mounts/🔣️.json")).expect("vectors");
++    let cases = vectors.get("cases").unwrap().as_array();
++    for case in cases {
++        let resolved = |path: &str| match case.get("resolved").and_then(|map| map.get(path)) { Some(found) => found.as_str().map(str::to_owned), None => Some(path.to_owned()) };
++        assert_eq!(holder_census_stderr(&text(case, "stderr").unwrap(), &strings(case.get("paths")), &resolved), text(case, "kept").unwrap(), "{}", text(case, "name").unwrap());
++    }
++    let script = Warned { stderr: text(&cases[2], "stderr").unwrap().replace("/private/tmp/x/mnt", "/tmp/x/mnt"), calls: RefCell::new(Vec::new()) };
++    assert_eq!(detach(&script, &request(Some("/tmp/x/mnt"), None, Force::Unheld), None, &real, NEVER).reason.as_deref(), Some("holders-unknown"));
++    assert!(!script.calls.borrow().iter().any(|call| call.contains("-force")));
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/💿️image-detach/🧪️tests/🕳️foreign-mounts/🔣️.json
+@@ -0,0 +1,75 @@
++{
++ "$comment": "What a holder census keeps of the stderr of lsof: warnings about mounts that are not above an asked path are dropped, everything else stays. A path without a row in `resolved` resolves to itself; `null` means it cannot be resolved. The first case is the text lsof printed while a network share could not be read.",
++ "cases": [
++  {
++   "name": "a share that went away elsewhere says nothing about the image",
++   "paths": [
++    "/private/tmp/a/fixed.dmg"
++   ],
++   "stderr": "lsof: WARNING: can't stat() nfs file system /Volumes/semio-store\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\n",
++   "kept": ""
++  },
++  {
++   "name": "two shares elsewhere",
++   "paths": [
++    "/private/tmp/a/m"
++   ],
++   "stderr": "lsof: WARNING: can't stat() nfs file system /Volumes/semio-store\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\nlsof: WARNING: can't stat() nfs file system /Volumes/other disk\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\n",
++   "kept": ""
++  },
++  {
++   "name": "an unreadable own mount stays",
++   "paths": [
++    "/private/tmp/x/mnt"
++   ],
++   "stderr": "lsof: WARNING: can't stat() apfs file system /private/tmp/x/mnt\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\n",
++   "kept": "lsof: WARNING: can't stat() apfs file system /private/tmp/x/mnt\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table"
++  },
++  {
++   "name": "a warning about the mount that holds the image stays",
++   "paths": [
++    "/Volumes/semio-store/a/fixed.dmg"
++   ],
++   "stderr": "lsof: WARNING: can't stat() nfs file system /Volumes/semio-store\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\n",
++   "kept": "lsof: WARNING: can't stat() nfs file system /Volumes/semio-store\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table"
++  },
++  {
++   "name": "an own mount asked through a link stays",
++   "paths": [
++    "/tmp/x/mnt"
++   ],
++   "resolved": {
++    "/tmp/x/mnt": "/private/tmp/x/mnt"
++   },
++   "stderr": "lsof: WARNING: can't stat() apfs file system /private/tmp/x/mnt\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\n",
++   "kept": "lsof: WARNING: can't stat() apfs file system /private/tmp/x/mnt\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table"
++  },
++  {
++   "name": "every warning stays while an asked path cannot be resolved",
++   "paths": [
++    "/tmp/x/mnt"
++   ],
++   "resolved": {
++    "/tmp/x/mnt": null
++   },
++   "stderr": "lsof: WARNING: can't stat() nfs file system /Volumes/semio-store\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\n",
++   "kept": "lsof: WARNING: can't stat() nfs file system /Volumes/semio-store\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table"
++  },
++  {
++   "name": "a mount that only shares a name prefix is foreign",
++   "paths": [
++    "/Volumes/semio-store-2/fixed.dmg"
++   ],
++   "stderr": "lsof: WARNING: can't stat() nfs file system /Volumes/semio-store\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\n",
++   "kept": ""
++  },
++  {
++   "name": "any other message stays beside a foreign warning",
++   "paths": [
++    "/private/tmp/a/fixed.dmg"
++   ],
++   "stderr": "lsof: WARNING: can't stat() nfs file system /Volumes/semio-store\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\nlsof: status error on /private/tmp/a/fixed.dmg: No such file or directory\n",
++   "kept": "lsof: status error on /private/tmp/a/fixed.dmg: No such file or directory"
++  }
++ ]
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/💿️image-detach/🧪️tests/🕳️foreign-mounts/🐍️.py
+@@ -0,0 +1,26 @@
++"""Independent answer for the holder census stderr cases: drop each warning block of a mount that is not above an asked path."""
++import json
++import posixpath
++import re
++import sys
++
++HEAD = "lsof: WARNING: can't stat() "
++
++
++def kept(case):
++    resolved = [case.get("resolved", {}).get(path, path) for path in case["paths"]]
++    blocks = [block for block in re.split(r"\n(?=\S)", case["stderr"].rstrip("\n")) if block]
++    if None in resolved:
++        return "\n".join(blocks)
++    result = []
++    for block in blocks:
++        first = block.split("\n", 1)[0]
++        if first.startswith(HEAD) and " file system " in first:
++            mount = first.split(" file system ", 1)[1]
++            if all(posixpath.commonpath([mount, path]) != mount for path in case["paths"] + resolved):
++                continue
++        result.append(block)
++    return "\n".join(result)
++
++
++print(json.dumps([kept(case) for case in json.load(sys.stdin)["cases"]]))
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/💿️image-detach/🧪️tests/🕳️foreign-mounts/🟦️.ts
+@@ -0,0 +1,37 @@
++/** 🧪️ Contract: a holder census drops what `lsof` says about mounts that hold none of the asked paths and answers "unknown, wait" whenever the own mount cannot be read. The kept stderr equals an independent answer.
++ * @see ./🔣️.json */
++import { expect, test } from "bun:test";
++import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import vectors from "./🔣️.json" with { type: "json" };
++import { IMAGE_DETACH_PROTOCOL_V1, detachDiskImageV1, holderCensusStderrV1, type ImageRunV1 } from "../../🟦️.ts";
++
++const cases = vectors.cases as { name: string; paths: string[]; stderr: string; kept: string; resolved?: Record<string, string | null> }[];
++const realOf = (row: (typeof cases)[number]) => (path: string) => row.resolved !== undefined && path in row.resolved ? row.resolved[path] ?? undefined : path;
++
++test("the kept stderr of every case equals the independent answer and the frozen value", () => {
++  const oracle = Bun.spawnSync(["python3", "-I", join(import.meta.dirname, "🐍️.py")], { stdin: readFileSync(join(import.meta.dirname, "🔣️.json")) });
++  expect(oracle.exitCode, oracle.stderr.toString()).toBe(0);
++  expect(JSON.parse(oracle.stdout.toString())).toEqual(cases.map(row => row.kept));
++  for (const row of cases) expect(holderCensusStderrV1(row.stderr, row.paths, realOf(row)), row.name).toBe(row.kept);
++});
++
++test("an unreadable own mount is unknown and never forced, an unreadable foreign mount changes nothing", () => {
++  const scratch = realpathSync(mkdtempSync(join(tmpdir(), "semio-own-mount-"))), image = join(scratch, "fixed.dmg"), mount = scratch;
++  writeFileSync(image, "");
++  const listing = `<?xml version="1.0"?><plist version="1.0"><dict><key>images</key><array><dict><key>image-path</key><string>${image}</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk9</string><key>mount-point</key><string>${mount}</string></dict></array></dict></array></dict></plist>`;
++  for (const [stderr, expected] of [[cases[2]!.stderr.replaceAll("/private/tmp/x/mnt", mount), "holders-unknown"], [cases[0]!.stderr, undefined]] as const) {
++    const calls: string[] = [];
++    const run = (program: string, args: readonly string[]): ImageRunV1 => {
++      calls.push([program, ...args].join(" "));
++      if (args[0] === "info") return { status: 0, stdout: listing };
++      if (program === IMAGE_DETACH_PROTOCOL_V1.protocol.holderProgram) return { status: 1, stdout: "", stderr };
++      return { status: args[1] === "-force" ? 0 : 16, message: "" };
++    };
++    const result = detachDiskImageV1({ image, mount, force: "unheld" }, { run }, path => path);
++    expect(result.reason).toBe(expected);
++    expect(calls.some(call => call.includes("-force"))).toBe(expected === undefined);
++  }
++  rmSync(scratch, { recursive: true, force: true });
++});
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔁️detach/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔁️detach/🟦️.ts
+@@ -1,7 +1,7 @@
+ import{requireNativeStorageRootCapabilityV1}from"../../🛂️root-capability/🟦️.ts";
+ import{processIdentityOfV1}from"../../../../../🔖️identity/🟦️.ts";
+ import{nativeImageHdiutilProgramV1}from"../🛠️hdiutil/🟦️.ts";
+-import{detachDiskImageAsyncV1,imageRunOfThrowingV1,listDiskImagesAsyncV1,realPathV1,requireImageDetachedV1}from"../../../../../💿️image-detach/🟦️.ts";
++import{detachDiskImageAsyncV1,holderCensusStderrV1,imageRunOfThrowingV1,listDiskImagesAsyncV1,realPathV1,requireImageDetachedV1}from"../../../../../💿️image-detach/🟦️.ts";
+ import{parseNativeImageMountTableV1,readNativeImageMountTableV1}from"../🧩️shard/🔎️inventory/🟦️.ts";
+ import{execFile}from"node:child_process";
+ import schema from"./🧬️schema/🔣️.json"with{type:"json"};
+@@ -93,17 +93,6 @@
+  const head=fill(policy.exitedTemplate,{command,status:typeof failure.code==="number"?String(failure.code):"null",signal:signal??"null"}),tail=(failure.stderr??"").trim().slice(-policy.maximumDiagnosticCharacters);
+  return tail===""?head:head+"\n"+tail;
+ }
+-/** 🔇️ The stderr of a holder census without the warnings about mounts that hold none of the asked paths: `lsof` warns about every mount it cannot read, such as a network share that went away, and that says nothing about who uses an image elsewhere. A warning about a mount above an asked path stays. Pure and language-agnostic. */
+-export function nativeImageCensusStderrV1(stderr:string,args:readonly string[]):string{
+- const warning=new RegExp(policy.foreignMountWarningPattern,"u"),paths=args.filter(argument=>argument.startsWith("/")),kept:string[]=[];let foreign=false;
+- for(const line of stderr.split("\n")){
+-  const mount=warning.exec(line)?.[1];
+-  if(mount!==undefined)foreign=!paths.some(path=>path===mount||path.startsWith(mount.endsWith("/")?mount:mount+"/"));
+-  else if(!/^\s/u.test(line))foreign=false;
+-  if(!foreign&&line!=="")kept.push(line);
+- }
+- return kept.join("\n");
+-}
+ /** 🔬️ Accepts only complete holder records or an empty status-one census from the exact process; the `f` file-set lines of newer `lsof` (one per open file, emitted although only `p` and `c` were asked for) are ignored, they carry no record. */
+ export function requireNativeImageCensusV1(program:string,args:readonly string[],result:Readonly<{status:number|null;signal:string|null;stdout:string;stderr:string}>,expected:NativeImageExpectedExitV1):string {
+  const records=result.stdout.endsWith("\n")?result.stdout.slice(0,-1).split("\n").filter(line=>!/^f/u.test(line)):[];
+@@ -112,7 +101,7 @@
+   const pid=Number(line.slice(1));
+   return /^p[1-9][0-9]*$/u.test(line)&&Number.isSafeInteger(pid);
+  });
+- if(result.signal===null&&result.status!==null&&expected.acceptedStatuses.includes(result.status)&&nativeImageCensusStderrV1(result.stderr,args)===""){
++ if(result.signal===null&&result.status!==null&&expected.acceptedStatuses.includes(result.status)&&holderCensusStderrV1(result.stderr,args.filter(argument=>argument.startsWith("/")))===""){
+   if(result.status===1&&result.stdout===""||result.status===0&&complete)return result.stdout;
+  }
+  throw Error(nativeImageExitMessageV1(program,args,{code:result.status,signal:result.signal,message:"Incomplete holder census",stderr:result.stderr}));
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔁️detach/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔁️detach/🧬️schema/🔣️.json
+@@ -11,7 +11,6 @@
+         "holderProgram": "lsof",
+         "holderArguments": ["-F", "pc", "+f", "--", "<mountPoint>"],
+         "holderCensusMilliseconds": 10000,
+-        "foreignMountWarningPattern": "^lsof: WARNING: can't stat\\(\\) \\S+ file system (.+)$",
+         "holderAcceptedStatuses": [0, 1],
+         "holderMaximumBytes": 65536,
+         "holderMaximumLines": 4096,
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔁️detach/🧪️tests/🕳️foreign-mounts/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔁️detach/🧪️tests/🕳️foreign-mounts/🟦️.ts
+@@ -1,30 +1,31 @@
+-/** 🧪️ Contract: a holder census ignores what `lsof` says about mounts that hold none of the asked paths, ends within its own limit and names what it waited for. The stderr rows equal an independent answer.
++/** 🧪️ Contract: a native holder census ignores foreign mount warnings, ends within its own limit and names what it waited for.
+  * @see ./🔣️.json */
+ import {afterAll,expect,test} from "bun:test";
+-import {chmodSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+-import {spawnSync} from "node:child_process";
++import {chmodSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {join} from "node:path";
+-import {fileURLToPath} from "node:url";
+-import {createNativeImageExecRunnerV1,nativeImageCensusSilentTextV1,nativeImageCensusStderrV1,waitNativeImageBackingFreeV1,NATIVE_IMAGE_DETACH_POLICY_V1 as policy} from "../../🟦️.ts";
+-import {testPythonV1} from "../../../../../../../📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
++import {createNativeImageExecRunnerV1,nativeImageCensusSilentTextV1,waitNativeImageBackingFreeV1,NATIVE_IMAGE_DETACH_POLICY_V1 as policy} from "../../🟦️.ts";
++import schema from "../../🧬️schema/🔣️.json";
++import {IMAGE_DETACH_PROTOCOL_V1} from "../../../../../../../💿️image-detach/🟦️.ts";
+ 
+-const path=fileURLToPath(new URL("./🔣️.json",import.meta.url)),vectors=JSON.parse(readFileSync(path,"utf8")) as {cases:{name:string;paths:string[];stderr:string;kept:string}[]};
+-const scratch=mkdtempSync(join(tmpdir(),"semio-census-"));
++const vectors=JSON.parse(readFileSync(new URL("../../../../../../../💿️image-detach/🧪️tests/🕳️foreign-mounts/🔣️.json",import.meta.url),"utf8")) as {cases:{stderr:string}[]};
++const foreign=vectors.cases[0]!.stderr,own=vectors.cases[2]!.stderr;
++const detach=schema.definitions.Policy.const,scratch=mkdtempSync(join(tmpdir(),"semio-census-"));
+ afterAll(()=>rmSync(scratch,{recursive:true,force:true}));
+ const fake=(name:string,body:string)=>{const file=join(scratch,name);writeFileSync(file,"#!/bin/sh\n"+body+"\n");chmodSync(file,0o755);return file;};
+ const census={acceptedStatuses:policy.backingHolderAcceptedStatuses,holderCensus:true,milliseconds:500} as const;
+ 
+-test("the kept stderr of every row equals the independent answer and the frozen value",()=>{
+- const run=spawnSync(testPythonV1()??"python3",["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url))],{input:readFileSync(path),encoding:"utf8"});
+- expect(run.status,run.stderr).toBe(0);expect(JSON.parse(run.stdout)).toEqual(vectors.cases.map(row=>row.kept));
+- for(const row of vectors.cases)expect(nativeImageCensusStderrV1(row.stderr,["-F","pc","--",...row.paths]),row.name).toBe(row.kept);
++test.skipIf(process.platform==="win32")("an lsof that warns about an unreadable share and exits 1 reports no holder, one that cannot read the image's own mount is refused",async()=>{
++ const image=join(realpathSync(scratch),"fixed.dmg");writeFileSync(image,"");
++ const warns=(name:string,stderr:string)=>fake(name,"cat >&2 <<'END'\n"+stderr+"END\nexit 1");
++ expect(await createNativeImageExecRunnerV1()(warns("warns",foreign),["--",image],undefined,census)).toBe("");
++ await expect(createNativeImageExecRunnerV1()(warns("own",own.replaceAll("/private/tmp/x/mnt",realpathSync(scratch))),["--",image],undefined,census)).rejects.toThrow("can't stat()");
+ });
+ 
+-test.skipIf(process.platform==="win32")("an lsof that warns about an unreadable share and exits 1 reports no holder",async()=>{
+- const warned=vectors.cases[0]!,program=fake("warns","cat >&2 <<'END'\n"+warned.stderr+"END\nexit 1");
+- expect(await createNativeImageExecRunnerV1()(program,["--",...warned.paths],undefined,census)).toBe("");
+- await expect(createNativeImageExecRunnerV1()(program,["--",...vectors.cases[2]!.paths],undefined,census)).rejects.toThrow("/Volumes/semio-store");
++test("no census call passes -w: it would also silence the warning about the image's own mount, and an unreadable own mount would read as free",()=>{
++ const source=(relative:string)=>readFileSync(new URL(relative,import.meta.url),"utf8");
++ for(const list of [detach.holderArguments,detach.backingHolderArguments,IMAGE_DETACH_PROTOCOL_V1.protocol.holderArguments])expect(list).not.toContain("-w");
++ for(const file of ["../../🟦️.ts","../../../../🧹️cleanup/🎛️command/🟦️.ts","../../../../../../../💿️image-detach/🟦️.ts","../../../../../../../💿️image-detach/🦀️.rs"])expect(source(file),file).not.toMatch(/["']-w["']/u);
+ });
+ 
+ test.skipIf(process.platform==="win32")("an lsof that hangs is ended after its own limit and named",async()=>{
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔁️detach/🧪️tests/🕳️foreign-mounts/🐍️.py
++++ /dev/null
+@@ -1,21 +0,0 @@
+-"""Independent answer for the holder census stderr rows: drop each warning block of a mount that is not above an asked path."""
+-import json
+-import posixpath
+-import re
+-import sys
+-
+-
+-def kept(stderr, paths):
+-    blocks = [block for block in re.split(r"\n(?=\S)", stderr.rstrip("\n")) if block]
+-    result = []
+-    for block in blocks:
+-        head = block.split("\n", 1)[0]
+-        if head.startswith("lsof: WARNING: can't stat() ") and " file system " in head:
+-            mount = head.split(" file system ", 1)[1]
+-            if all(posixpath.commonpath([mount, path]) != mount for path in paths):
+-                continue
+-        result.append(block)
+-    return "\n".join(result)
+-
+-
+-print(json.dumps([kept(row["stderr"], row["paths"]) for row in json.load(sys.stdin)["cases"]]))
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔁️detach/🧪️tests/🕳️foreign-mounts/🔣️.json
++++ /dev/null
+@@ -1,45 +0,0 @@
+-{
+- "$comment": "What a holder census keeps of the stderr of lsof: warnings about mounts that are not above an asked path are dropped, everything else stays. The first row is the text lsof printed while a network share could not be read.",
+- "cases": [
+-  {
+-   "name": "a share that went away elsewhere says nothing about the image",
+-   "paths": [
+-    "/private/tmp/a/fixed.dmg"
+-   ],
+-   "stderr": "lsof: WARNING: can't stat() nfs file system /Volumes/semio-store\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\n",
+-   "kept": ""
+-  },
+-  {
+-   "name": "two shares elsewhere",
+-   "paths": [
+-    "/private/tmp/a/m"
+-   ],
+-   "stderr": "lsof: WARNING: can't stat() nfs file system /Volumes/semio-store\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\nlsof: WARNING: can't stat() nfs file system /Volumes/other disk\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\n",
+-   "kept": ""
+-  },
+-  {
+-   "name": "a warning about the mount that holds the image stays",
+-   "paths": [
+-    "/Volumes/semio-store/a/fixed.dmg"
+-   ],
+-   "stderr": "lsof: WARNING: can't stat() nfs file system /Volumes/semio-store\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\n",
+-   "kept": "lsof: WARNING: can't stat() nfs file system /Volumes/semio-store\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table"
+-  },
+-  {
+-   "name": "a mount that only shares a name prefix is foreign",
+-   "paths": [
+-    "/Volumes/semio-store-2/fixed.dmg"
+-   ],
+-   "stderr": "lsof: WARNING: can't stat() nfs file system /Volumes/semio-store\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\n",
+-   "kept": ""
+-  },
+-  {
+-   "name": "any other message stays beside a foreign warning",
+-   "paths": [
+-    "/private/tmp/a/fixed.dmg"
+-   ],
+-   "stderr": "lsof: WARNING: can't stat() nfs file system /Volumes/semio-store\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\nlsof: status error on /private/tmp/a/fixed.dmg: No such file or directory\n",
+-   "kept": "lsof: status error on /private/tmp/a/fixed.dmg: No such file or directory"
+-  }
+- ]
+-}
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/backing-probe.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/backing-probe.test.ts
+@@ -3,16 +3,16 @@
+ import{readFileSync}from"node:fs";
+ import ts from"typescript";
+ import cases from"./backing-probe.json";
+-import detach from"../../🍎️image/🔁️detach/🧬️schema/🔣️.json";
++import {holderCensusStderrV1} from"../../../../../💿️image-detach/🟦️.ts";
+ import {hermeticInvocationEnvironmentV1} from "../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
+ 
+ function declaration(path:string,name:string):string{const source=ts.createSourceFile(path,readFileSync(new URL(path,import.meta.url),"utf8"),ts.ScriptTarget.Latest,true),node=source.statements.find(value=>ts.isFunctionDeclaration(value)&&value.name?.text===name);if(!node)throw Error(name+" missing");return node.getText(source).replace(/^export /u,"");}
+-const text=declaration("../../🍎️image/🔁️detach/🟦️.ts","nativeImageCensusStderrV1")+"\n"+declaration("../../🍎️image/🔁️detach/🟦️.ts","requireNativeImageCensusV1")+"\n"+declaration("./🔭️probe.ts","within")+"\n"+declaration("./🔭️probe.ts","nativeImageOwnedProbeRunnerV1");
++const text=declaration("../../🍎️image/🔁️detach/🟦️.ts","requireNativeImageCensusV1")+"\n"+declaration("./🔭️probe.ts","within")+"\n"+declaration("./🔭️probe.ts","nativeImageOwnedProbeRunnerV1");
+ const js=ts.transpileModule(text+";return nativeImageOwnedProbeRunnerV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+ test.each(cases)("owned backing census: $name",async row=>{
+  using db=new Database(":memory:");const oracle=db.query("select (?1 is null and ?2='' and ((?3=1 and ?4='') or (?3=0 and ?4='p123\ncworker\n'))) as accepted").get(row.signal,row.stderr,row.status,row.stdout) as {accepted:number};expect(Boolean(oracle.accepted)).toBe(row.accept);
+  let captured=0;const actual={version:1,...row},control={signal:new AbortController().signal};
+- const make=new Function("policy","captureOwnedCommandV1","captureOwnedCommandResultV1","nativeImageExitMessageV1",js)(detach.definitions.Policy.const,()=>{throw Error("census used tail capture");},async(_p:string,_a:unknown,_c:string,options:any)=>{captured++;expect(options.output.overflow).toBe("refuse");expect(options.control).toBe(control);return actual;},()=>"census refused");
++ const make=new Function("holderCensusStderrV1","captureOwnedCommandV1","captureOwnedCommandResultV1","nativeImageExitMessageV1",js)(holderCensusStderrV1,()=>{throw Error("census used tail capture");},async(_p:string,_a:unknown,_c:string,options:any)=>{captured++;expect(options.output.overflow).toBe("refuse");expect(options.control).toBe(control);return actual;},()=>"census refused");
+  const run=make("/test",control,{maximumBytes:1024,maximumLines:20}),result=run("lsof",["-F","pc","--","/test/image"],undefined,{holderCensus:true,acceptedStatuses:[0,1]});
+  if(row.accept)expect(await result).toBe(row.stdout);else await expect(result).rejects.toThrow();expect(captured).toBe(1);
+ });

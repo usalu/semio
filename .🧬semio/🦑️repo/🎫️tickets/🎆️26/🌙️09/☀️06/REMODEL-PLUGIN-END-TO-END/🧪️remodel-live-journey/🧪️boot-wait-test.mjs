@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import { waitForShellBoot } from "./📜️boot-wait.mjs";
+let clock = 0, calls = 0;
+const rows = [{kind:"error",text:"old failure"}];
+await waitForShellBoot({records:rows,since:1,now:()=>clock,timeout:1000,waitForReady:async ms=>{clock+=ms;return ++calls===2;}});
+assert.equal(calls,2);
+clock=0; calls=0;
+await assert.rejects(waitForShellBoot({records:rows,since:1,now:()=>clock,timeout:5000,waitForReady:async ms=>{clock+=ms;calls++;rows.push({kind:"error",text:"Framework OS boot failed Error: original trap"});return false;}}),/Framework OS boot failed Error: original trap/);
+assert.equal(calls,1);
+clock=0; calls=0;
+await assert.rejects(waitForShellBoot({records:[{kind:"error",text:"ordinary transient error"}],now:()=>clock,timeout:1000,waitForReady:async ms=>{clock+=ms;calls++;return false;}}),/ready marker not observed/);
+assert.equal(calls,2);

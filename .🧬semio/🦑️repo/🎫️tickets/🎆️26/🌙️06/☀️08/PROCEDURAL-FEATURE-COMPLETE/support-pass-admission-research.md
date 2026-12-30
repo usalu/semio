@@ -1,0 +1,5 @@
+# Support pass admission research
+
+The managed fcd support run planned four separate single-component passes. Its first local growth request was 1,793 MB, with the next final forecast at 3,072 MB; removing other components from the roster does not remove their roots from that first-pass forecast. The job-slot scheduler forecasts per-component final peaks from package-specific unpressured history or a profile-family fallback, so a different selected component can have a different forecast; the observed log does not establish a lower request for any other one. Restarting relinquishes the current fair-queue wait. At 04:00 UTC the log showed 611 seconds of cargo-growth waiting and zero units processed.
+
+The site owner’s engine command invokes actual selected engine producers sequentially; no engine-input-only branch was found there. The site input command freezes site bundle inputs without invoking those producers, but it can take missing captured files from the live checkout and records them as added. It does not establish or create exact-capture engine inputs or products. No build, cancellation, or source modification was performed.

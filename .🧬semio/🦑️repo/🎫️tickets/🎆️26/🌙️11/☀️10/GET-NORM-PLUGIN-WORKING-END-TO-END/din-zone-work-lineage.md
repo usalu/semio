@@ -1,0 +1,7 @@
+# DIN zone recovery Work lineage lookahead
+
+ZoneRecoveryPostOwner::birth records OriginalWorkBindingIdentity from the physical effect, including Work scope, issuer and Source dispatch. Live local_admission is born using advance_effect on the Source, but drive_admission_live compares this binding to native decoder Work. This repeats the distinct issuer problem fixed for the initial live arm.
+
+After an admitted native predecessor, birth_after currently calls preceding.binding.matches_effect(effect) and requires a resident Post. Live transfer, take, reconcile, consumer, reset and clear are all born using separate Source effects. Their first native actions require the new binding to equal both the predecessor binding and the native Work identity. A native-bound predecessor therefore cannot satisfy a distinct Source-effect issuer at successor birth, even under the same Source dispatch. The retirement-side admission, transfer, take, reset and arm-cancellation births instead use native retirement effects and need separate validation.
+
+The safe design must distinguish an authenticated, pristine pre-action owner from a pending or settled Post. A same-Source lineage transition may be valid before a newly born frame starts, with predecessor Post present and the first native identity matching its authenticated predecessor. Once a frame has pending recovery or a settled Post, its exact Work/proof binding must remain intact. This is a source-level reachability finding, not a claim that the next native run has reached any particular branch.

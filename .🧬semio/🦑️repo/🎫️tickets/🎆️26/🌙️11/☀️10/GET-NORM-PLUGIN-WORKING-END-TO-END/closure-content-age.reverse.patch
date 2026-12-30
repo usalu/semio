@@ -1,0 +1,301 @@
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/📖️texts/🔣️.json a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/📖️texts/🔣️.json
+index bd050be..8e884a5 100644
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/📖️texts/🔣️.json
++++ a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/📖️texts/🔣️.json
+@@ -130,8 +130,6 @@
+     "gc.graph.closures.done": { "en": "Removed {removed} of {candidates} unreferenced closure inventories ({megabytes} MB); {busy} attempts found a writer busy", "de": "{removed} von {candidates} unreferenzierten Abschluss-Inventaren ({megabytes} MB) entfernt; {busy} Versuche fanden einen Schreiber belegt" },
+     "gc.graph.ce.plan": { "en": "Would remove {entries} superseded closure entries, {layers} unreferenced layers and {values} unreferenced values ({megabytes} MB) of {stores} closure stores; they leave after a grace of {minutes} minutes", "de": "Würde {entries} ersetzte Closure-Einträge, {layers} unreferenzierte Schichten und {values} unreferenzierte Werte ({megabytes} MB) aus {stores} Closure-Speichern entfernen; sie gehen nach einer Schonfrist von {minutes} Minuten" },
+     "gc.graph.ce.done": { "en": "Removed {entries} superseded closure entries, {layers} unreferenced layers and {values} unreferenced values ({megabytes} MB) of {stores} closure stores; {kept} entries remain", "de": "{entries} ersetzte Closure-Einträge, {layers} unreferenzierte Schichten und {values} unreferenzierte Werte ({megabytes} MB) aus {stores} Closure-Speichern entfernt; {kept} Einträge bleiben" },
+-    "gc.graph.content.plan": {"en": "Would remove {records} closure content records unused for {days} days ({megabytes} MB); {kept} stay", "de": "Würde {records} seit {days} Tagen unbenutzte Inhaltsnachweise entfernen ({megabytes} MB); {kept} bleiben"},
+-    "gc.graph.content.done": {"en": "Removed {records} closure content records unused for {days} days ({megabytes} MB); {kept} stay", "de": "{records} seit {days} Tagen unbenutzte Inhaltsnachweise entfernt ({megabytes} MB); {kept} bleiben"},
+     "gc.graph.closures.unvouched": { "en": "Closure inventories kept: not every graph leaf is vouched for by a member index yet (run the collector again after indexing)", "de": "Abschluss-Inventare behalten: noch nicht jedes Graph-Blatt ist durch einen Mitgliederindex gedeckt (Sammler nach der Indexierung erneut ausführen)" },
+     "gc.graph.indexed": { "en": "Indexed {indexed} optional graph leaves in {groups} groups ({busy} groups busy, {refused} leaves refused, {compacted} indexes compacted)", "de": "{indexed} optionale Graph-Blätter in {groups} Gruppen indexiert ({busy} Gruppen belegt, {refused} Blätter abgelehnt, {compacted} Indizes verdichtet)" },
+     "verify.start": { "en": "Verifying {groups} graph groups deeply (every indexed leaf is read and hashed again)", "de": "Prüfe {groups} Graph-Gruppen tief (jedes indexierte Blatt wird erneut gelesen und gehasht)" },
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧬️schema/🔣️.json a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧬️schema/🔣️.json
+index 6b70e77..6dc4231 100644
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧬️schema/🔣️.json
++++ a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧬️schema/🔣️.json
+@@ -21,7 +21,6 @@
+         "closureStoreGraceMilliseconds": 3600000,
+         "closureStoreEmergencyGraceMilliseconds": 60000,
+         "closureStoreCollectIntervalMilliseconds": 600000,
+-        "closureContentAgeMilliseconds": 259200000,
+         "closureValueCacheBytes": 67108864,
+         "closureValueCacheEntries": 64,
+         "closureEntryValueItemBytes": 16,
+@@ -83,7 +82,6 @@
+           "closureStoreGraceMilliseconds": "How long a superseded closure entry, and a layer or value that no entry names any more, stays on disk before the collector removes it (one hour): readers and peers a little behind still find what they hold; a writer refreshes the time of everything it reuses.",
+           "closureStoreEmergencyGraceMilliseconds": "The grace (one minute) the collector applies when a write of the closure store meets a full image: it removes what is superseded or unreferenced for that long, then the write is tried once more before it fails.",
+           "closureStoreCollectIntervalMilliseconds": "The least time between two collections of the closure store of one image, across processes (ten minutes); the first save of a process starts one when the last is older.",
+-          "closureContentAgeMilliseconds": "How long a content record of a module closure (`.cache/f/closure-content`) stays after it was last written or used before the cache collection removes it (three days, longer than any run). No reader needs an older one: without its record a row does not hold and the work runs again.",
+           "closureValueCacheBytes": "The byte budget of the parsed closure values of a process (64 MiB, charged per item of the value); an entry that names a value found there parses nothing.",
+           "closureValueCacheEntries": "The most parsed closure values kept in a process.",
+           "closureEntryValueItemBytes": "The bytes one item of the value of an in-process closure entry is charged: the strings of values are shared, so an item pins a reference and its share of a string.",
+@@ -142,7 +140,6 @@
+           "closureStoreGraceMilliseconds": "Wie lange ein ersetzter Closure-Eintrag sowie eine Schicht oder ein Wert, den kein Eintrag mehr nennt, auf der Platte bleibt, bevor der Sammler ihn entfernt (eine Stunde): Leser und etwas nachhinkende Peers finden noch, was sie halten; ein Schreiber erneuert die Zeit von allem, was er wiederverwendet.",
+           "closureStoreEmergencyGraceMilliseconds": "Die Schonfrist (eine Minute), die der Sammler anwendet, wenn ein Schreibzugriff des Closure-Speichers auf ein volles Image trifft: er entfernt, was so lange ersetzt oder unreferenziert ist, danach wird der Schreibzugriff noch einmal versucht, bevor er scheitert.",
+           "closureStoreCollectIntervalMilliseconds": "Die kleinste Zeit zwischen zwei Sammlungen des Closure-Speichers eines Images, prozessübergreifend (zehn Minuten); das erste Speichern eines Prozesses startet eine, wenn die letzte älter ist.",
+-          "closureContentAgeMilliseconds": "Wie lange ein Inhaltsnachweis eines Modulabschlusses (`.cache/f/closure-content`) nach dem letzten Schreiben oder Verwenden bleibt, bevor die Cache-Bereinigung ihn entfernt (drei Tage, länger als jeder Lauf). Kein Leser braucht einen älteren: ohne Nachweis gilt eine Zeile nicht, und die Arbeit läuft erneut.",
+           "closureValueCacheBytes": "Das Bytebudget der geparsten Closure-Werte eines Prozesses (64 MiB, berechnet je Element des Werts); ein Eintrag, dessen Wert dort liegt, parst nichts.",
+           "closureValueCacheEntries": "Die meisten geparsten Closure-Werte, die ein Prozess hält.",
+           "closureEntryValueItemBytes": "Die Bytes, die ein Element des Werts eines Closure-Eintrags im Prozess kostet: die Zeichenketten der Werte werden geteilt, ein Element hält also eine Referenz und seinen Anteil an einer Zeichenkette.",
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🌳️closure-graph/🧪️tests/🧾️content-key/🟦️.ts a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🌳️closure-graph/🧪️tests/🧾️content-key/🟦️.ts
+index 1883a3a..8a8a4ee 100644
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🌳️closure-graph/🧪️tests/🧾️content-key/🟦️.ts
++++ a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🌳️closure-graph/🧪️tests/🧾️content-key/🟦️.ts
+@@ -1,7 +1,7 @@
+ /** 🧾️ Contract: a `closure-graph` row holds or fails on the bytes of the files its closure reached, whatever graph the judging process has: the writer leaves a side record per closure digest (every reached file of the workspace with the sha-256 of its bytes), and a fresh process whose machine graph never reached the disk (a writer killed inside the save delay) judges `hit` after an edit of a file outside the closure and `stale` after an edit of a file inside it. The record is compared with an independent walk of the tree.
+  * @see ../../🟨️.mjs */
+ import{expect,setDefaultTimeout,test}from"bun:test";
+-import{mkdtempSync,readdirSync,readFileSync,realpathSync,rmSync,statSync,unlinkSync,utimesSync,writeFileSync}from"node:fs";
++import{mkdtempSync,readdirSync,readFileSync,realpathSync,rmSync,unlinkSync,writeFileSync}from"node:fs";
+ import{spawnSync}from"node:child_process";
+ import{tmpdir}from"node:os";
+ import{join}from"node:path";
+@@ -55,11 +55,6 @@ test("a fresh process judges a row by the bytes of its closure when no stored gr
+   expect(record.lookups).toEqual(expected.lookups);
+   const judge=()=>run({...env,MODE:"judge",GIVEN:JSON.stringify({fact:written.fact,segments:written.segments})}).holds as boolean;
+   expect(judge()).toBe(true);
+-  const file=join(written.directory,readdirSync(written.directory)[0]!),long=new Date(Date.now()-30*86400000),age=()=>{utimesSync(file,long,long);},used=()=>statSync(file).mtimeMs>long.getTime()+86400000;
+-  age();expect(judge()).toBe(true);expect(used()).toBe(true);
+-  age();run({...env,MODE:"write"});expect(used()).toBe(true);
+-  unlinkSync(file);expect(judge()).toBe(false);
+-  run({...env,MODE:"write"});expect(judge()).toBe(true);
+   writeFileSync(join(root,"unrelated.ts"),"export const u=2;\n");
+   expect(judge()).toBe(true);
+   writeFileSync(join(root,"c.js"),"export const c=9;\n");
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🟨️.mjs a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🟨️.mjs
+index b87c281..38f42dd 100644
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🟨️.mjs
++++ a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🟨️.mjs
+@@ -5,7 +5,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
+ /** 🫥️ Whether an observed field read failed because the field is absent: the stable refusal key of the observation. */
+ export const fieldAbsentV1=error=>String(error?.key).endsWith("observation.field-absent");
+ import { assertNotReadParentV1, readParentV1 } from "../../../👁️observation/🚧️read-parent/🟨️.mjs";
+-import { existsSync as vExistsV1, readdirSync as vReaddirV1, closeSync as vCloseV1, fstatSync as vFstatV1, lstatSync as vLstatV1, mkdirSync as vMkdirV1, openSync as vOpenV1, readFileSync as vReadV1, writeFileSync as vWriteV1, utimesSync as vTouchV1, renameSync as vRenameV1, rmSync as vRmV1 } from "node:fs";
++import { existsSync as vExistsV1, readdirSync as vReaddirV1, closeSync as vCloseV1, fstatSync as vFstatV1, lstatSync as vLstatV1, mkdirSync as vMkdirV1, openSync as vOpenV1, readFileSync as vReadV1, writeFileSync as vWriteV1, renameSync as vRenameV1, rmSync as vRmV1 } from "node:fs";
+ import { tmpdir as vTmpV1 } from "node:os";
+ import { setTimeout as claimDelayV1 } from "node:timers/promises";
+ import { createBoundedCacheV1 } from "../../../🧊️bounded/🟨️.mjs";
+@@ -956,27 +956,23 @@ function writeClosureContentV1(workspaceRoot, graph, keys, segments, fact) {
+     const directory = closureContentDirectoryV1(workspaceRoot);
+     if (!vExistsV1(dirname(directory))) return;
+     const target = join(directory, closureContentNameV1(segments, fact));
+-    if (vExistsV1(target)) return void closureContentUsedV1(target);
++    if (vExistsV1(target)) return;
+     vMkdirV1(directory, { recursive: true });
+     const temporary = target + "." + process.pid + ".tmp";
+     vWriteV1(temporary, JSON.stringify({ version: 1, digest: fact.digest, answer: fact.answer, segments, files: [...files].sort((left, right) => left[0] < right[0] ? -1 : left[0] > right[0] ? 1 : 0), lookups: closureLookupsV1(resolve(workspaceRoot), [...files.keys()]) }));
+     vRenameV1(temporary, target);
+   } catch {}
+ }
+-/** 🕰️ Marks a content record as used now, so the age limit of its collection counts from the last use. */
+-function closureContentUsedV1(path) { try { const now = new Date(); vTouchV1(path, now, now); } catch {} }
+ /** 🧾️ Whether the bytes of every file the content record of a row names are the recorded ones now (and the record answers what the row recorded); false without a record. */
+ function closureContentHoldsV1(workspaceRoot, segments, fact) {
+   if (typeof fact?.digest !== "string" || !/^[0-9a-f]{64}$/u.test(fact.digest)) return false;
+-  const path = join(closureContentDirectoryV1(workspaceRoot), closureContentNameV1(segments, fact));
+-  let record; try { record = JSON.parse(vReadV1(path, "utf8")); } catch { return false; }
++  let record; try { record = JSON.parse(vReadV1(join(closureContentDirectoryV1(workspaceRoot), closureContentNameV1(segments, fact)), "utf8")); } catch { return false; }
+   if (record?.version !== 1 || record.digest !== fact.digest || record.answer !== fact.answer || JSON.stringify(record.segments) !== JSON.stringify(segments) || !Array.isArray(record.files) || !Array.isArray(record.lookups)) return false;
+   const root = resolve(workspaceRoot);
+   if (JSON.stringify(closureLookupsV1(root, record.files.map(entry => entry?.[0]).filter(workspaceNameAdmittedV1))) !== JSON.stringify(record.lookups)) return false;
+   for (const entry of record.files) {
+     if (!Array.isArray(entry) || entry.length !== 2 || !workspaceNameAdmittedV1(entry[0]) || fileSha256V1(resolve(root, entry[0].slice(WORKSPACE_NAME_V1.length))) !== entry[1]) return false;
+   }
+-  closureContentUsedV1(path);
+   return true;
+ }
+ /** 🪪️ Whether the `closure-graph` row of a walk still holds: what the running round answered for its question, else what the stored nodes of the machine's graph give while every node the question reaches is witnessed ({@link closureGraphDigestSyncV1}); it holds while the closure digest is the recorded one, or, after the digest moved, while the answer through the row's view is the recorded one (an edit the view leaves out). A question that cannot be decided without visiting modules does not hold here (an asynchronous judge prepares it first, {@link prepareClosureGraphRowsV1}), so the verdict is never wrong, at worst an entry is derived again. */
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🧹️retention/🐍️oracle/🐍️.py a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🧹️retention/🐍️oracle/🐍️.py
+index 4975fa5..e598f2f 100644
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🧹️retention/🐍️oracle/🐍️.py
++++ a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🧹️retention/🐍️oracle/🐍️.py
+@@ -5,8 +5,6 @@ def slot(r):
+     return json.dumps([r.get("fn"), r.get("projectRoot"), o.get("command"), o.get("cwd"), r.get("role"), r.get("name"), r.get("view"), r.get("port"), r.get("entries")], separators=(",", ":"), ensure_ascii=False)
+ 
+ def plan(c):
+-    if "records" in c:
+-        return {"content": sorted(r["name"] for r in c["records"] if c["now"] - r["mtimeMs"] >= c["age"])}
+     now, grace = c["now"], c["grace"]
+     drop = {"entries": [], "layers": [], "values": []}
+     kept = [e for e in c["entries"] if e["record"]]
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🧹️retention/🟨️.d.mts a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🧹️retention/🟨️.d.mts
+index dd21e72..57de4c8 100644
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🧹️retention/🟨️.d.mts
++++ a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🧹️retention/🟨️.d.mts
+@@ -10,11 +10,3 @@ export interface ClosureRetentionRowV1{readonly name:string;readonly mtimeMs:num
+ export function closureSlotOfV1(recipe: Readonly<Record<string,unknown>>|undefined): string;
+ /** 🧮️ The pure retention rule: per slot the newest entry (ties: the larger name) is current; an older entry is superseded and goes once the current one is at least `grace` old; a damaged entry goes once it is `grace` old; a layer or value that no kept entry names goes once it was neither written nor reused for `grace`. */
+ export function planClosureRetentionV1(input: Readonly<{entries:readonly ClosureRetentionRowV1[];layers:readonly Readonly<{name:string;mtimeMs:number}>[];values:readonly Readonly<{name:string;mtimeMs:number}>[];now:number;grace:number}>): Readonly<{entries:string[];layers:string[];values:string[]}>;
+-
+-/** 🧮️ The content records that leave: those neither written nor used for `age` milliseconds.
+- * @see ./🟨️.mjs */
+-export function planClosureContentRetentionV1(input:Readonly<{records:readonly Readonly<{name:string;mtimeMs:number}>[];now:number;age:number}>):string[];
+-
+-/** 🧹️ Collects the content records of a workspace; removes nothing when `dryRun`.
+- * @see ./🟨️.mjs */
+-export function collectClosureContentV1(options:{readonly directory:string;readonly ageMilliseconds:number;readonly now?:number;readonly dryRun?:boolean;readonly cancelled?:()=>boolean}):Promise<Readonly<{cancelled:boolean;dryRun?:boolean;removed?:number;kept?:number;bytes?:number}>>;
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🧹️retention/🟨️.mjs a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🧹️retention/🟨️.mjs
+index eab6ab5..3d52a65 100644
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🧹️retention/🟨️.mjs
++++ a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🧹️retention/🟨️.mjs
+@@ -47,13 +47,3 @@ export async function collectClosureStoreV1({directory,graceMilliseconds,now=Dat
+  if(!dryRun)for(const[kind,folder]of[["entries","e"],["layers","l"],["values","v"]])for(let at=0;at<gone[kind].files.length;at+=BATCH){if(cancelled())return{...report,cancelled:true};await Promise.all(gone[kind].files.slice(at,at+BATCH).map(file=>rm(join(directory,folder,file),{force:true})));}
+  return{...report,kept:{entries:entries.length-gone.entries.count,layers:layers.length-gone.layers.count,values:values.length-gone.values.count},removed:{entries:gone.entries.count,layers:gone.layers.count,values:gone.values.count},bytes:gone.entries.bytes+gone.layers.bytes+gone.values.bytes};
+ }
+-
+-/** 🧮️ The content records that leave: those neither written nor used for `age`. Any record may leave, since a judge without it answers that the row does not hold and the work runs again. @see ../🟨️.mjs (`closureContentHoldsV1`) */
+-export function planClosureContentRetentionV1({records,now,age}){return records.filter(row=>now-row.mtimeMs>=age).map(row=>row.name);}
+-
+-/** 🧹️ Collects the content records of a workspace (`closureContentDirectoryV1`) under `planClosureContentRetentionV1`; removes nothing when `dryRun`. */
+-export async function collectClosureContentV1({directory,ageMilliseconds,now=Date.now(),dryRun=false,cancelled=()=>false}){
+- const records=await listing(directory),gone=new Set(planClosureContentRetentionV1({records,now,age:ageMilliseconds})),files=records.filter(row=>gone.has(row.name));
+- if(!dryRun)for(let at=0;at<files.length;at+=BATCH){if(cancelled())return{cancelled:true};await Promise.all(files.slice(at,at+BATCH).map(row=>rm(join(directory,row.name),{force:true})));}
+- return{cancelled:false,dryRun,removed:files.length,kept:records.length-files.length,bytes:files.reduce((sum,row)=>sum+row.bytes,0)};
+-}
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🧹️retention/🧪️tests/🟦️.ts a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🧹️retention/🧪️tests/🟦️.ts
+index 542275d..a487ac1 100644
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🧹️retention/🧪️tests/🟦️.ts
++++ a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🧹️retention/🧪️tests/🟦️.ts
+@@ -5,8 +5,7 @@ import{tmpdir}from"node:os";
+ import{join}from"node:path";
+ import{INFERENCE_LIMITS_V1}from"../../../🧬️schema/🟨️.mjs";
+ import{createClosureStoreV1}from"../../💾️entries/🟨️.mjs";
+-import{collectClosureContentV1,collectClosureStoreV1,planClosureContentRetentionV1,planClosureRetentionV1}from"../🟨️.mjs";
+-import contentVectors from"../🧫️fixtures/🔣️.json";
++import{collectClosureStoreV1,planClosureRetentionV1}from"../🟨️.mjs";
+ 
+ const GRACE=1000,tmp=()=>mkdtempSync(join(realpathSync(tmpdir()),"closure-retention-"));
+ const recipe=(slot:number)=>({fn:"target-sources",projectRoot:"p"+slot,target:{options:{command:"c"+slot,cwd:"."}}});
+@@ -91,15 +90,3 @@ test("a write that meets a full image prunes what is superseded or unreferenced
+  try{const store=createClosureStoreV1({directory});await store.remember(source,key);await store.rememberNeutral(neutral,key);expect(await store.travelled(source)).toBe(key);expect((await store.travelledNeutral(neutral))?.key).toBe(key);}
+  finally{rmSync(directory,{recursive:true,force:true});}
+ });
+-
+-test("the content records that leave equal the vectors and an independent Python model, and a dry run removes none",async()=>{
+- const out=Bun.spawnSync(["python3",join(import.meta.dir,"../🐍️oracle/🐍️.py")],{stdin:new TextEncoder().encode(JSON.stringify(contentVectors.cases))});
+- const model=JSON.parse(out.stdout.toString());
+- contentVectors.cases.forEach((value,index)=>{const got=[...planClosureContentRetentionV1(value)].sort();expect(got,value.name).toEqual(value.removed);expect(model[index].content,value.name).toEqual(value.removed);});
+- const directory=tmp(),now=Date.now(),age=INFERENCE_LIMITS_V1.closureContentAgeMilliseconds;
+- try{
+-  for(const[name,behind]of[["old.json",age+1000],["young.json",1000]]as const){writeFileSync(join(directory,name),"{}");utimesSync(join(directory,name),new Date(now-behind),new Date(now-behind));}
+-  expect(await collectClosureContentV1({directory,ageMilliseconds:age,now,dryRun:true})).toMatchObject({removed:1,kept:1});expect(readdirSync(directory)).toHaveLength(2);
+-  expect(await collectClosureContentV1({directory,ageMilliseconds:age,now})).toMatchObject({removed:1,kept:1,bytes:2});expect(readdirSync(directory)).toEqual(["young.json"]);
+- }finally{rmSync(directory,{recursive:true,force:true});}
+-});
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🧹️retention/🧫️fixtures/🔣️.json a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🧹️retention/🧫️fixtures/🔣️.json
+deleted file mode 100644
+index b7ac92c..0000000
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🧹️retention/🧫️fixtures/🔣️.json
++++ /dev/null
+@@ -1,50 +0,0 @@
+-{
+- "cases": [
+-  {
+-   "name": "a record unused for the age leaves, a younger one stays",
+-   "now": 1000000,
+-   "age": 1000,
+-   "records": [
+-    {
+-     "name": "old",
+-     "mtimeMs": 998000
+-    },
+-    {
+-     "name": "at-the-age",
+-     "mtimeMs": 999000
+-    },
+-    {
+-     "name": "young",
+-     "mtimeMs": 999001
+-    },
+-    {
+-     "name": "used-now",
+-     "mtimeMs": 1000000
+-    }
+-   ],
+-   "removed": [
+-    "at-the-age",
+-    "old"
+-   ]
+-  },
+-  {
+-   "name": "an empty directory removes nothing",
+-   "now": 1000000,
+-   "age": 1000,
+-   "records": [],
+-   "removed": []
+-  },
+-  {
+-   "name": "a time ahead of the clock is no age",
+-   "now": 1000000,
+-   "age": 1000,
+-   "records": [
+-    {
+-     "name": "ahead",
+-     "mtimeMs": 1005000
+-    }
+-   ],
+-   "removed": []
+-  }
+- ]
+-}
+\ No newline at end of file
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/⌨️command/🟦️.ts a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/⌨️command/🟦️.ts
+index e48273a..7f21b3b 100644
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/⌨️command/🟦️.ts
++++ a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/⌨️command/🟦️.ts
+@@ -247,7 +247,6 @@ async function graphReclaim(root:string,dryRun:boolean,language:CacheLanguageV1,
+   supersede:async(image,dryRun)=>{const scan=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🗂️members/🔎️scan/🟦️.ts"),{buildGraphWriterResourceV1}=await import("../../📥️inputs/💾️storage/🔒️writer/🟨️.mjs");return scan.supersedeBuildGraphObservationBlocksV1((image as Image).root,{lease:(kind,identity)=>exclusive(buildGraphWriterResourceV1(root,kind,identity))},{cancelled:()=>phaseControl.signal.aborted,progress:()=>{}},{dryRun});},
+   index:async image=>{const scan=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🗂️members/🔎️scan/🟦️.ts"),{buildGraphWriterResourceV1}=await import("../../📥️inputs/💾️storage/🔒️writer/🟨️.mjs"),{resolve}=await import("node:path"),imageRoot=(image as Image).root;return scan.indexBuildGraphMembersV1(imageRoot,{lease:(kind,identity)=>exclusive(kind==="canonical"?"repository-graph-facts:"+resolve(root):buildGraphWriterResourceV1(root,kind,identity)),read:scan.closureReadChildPortV1(imageRoot,phaseControl)},{cancelled:()=>phaseControl.signal.aborted,progress:()=>{}});},
+   closures:async(image,dryRun)=>{const scan=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🗂️members/🔎️scan/🟦️.ts"),{buildGraphWriterResourceV1}=await import("../../📥️inputs/💾️storage/🔒️writer/🟨️.mjs"),{resolve}=await import("node:path"),imageRoot=(image as Image).root;const resourceOf=(kind:"selection"|"dataset"|"canonical",identity:string)=>kind==="canonical"?"repository-graph-facts:"+resolve(root):buildGraphWriterResourceV1(root,kind,identity);return scan.supersedeBuildGraphClosuresV1(imageRoot,{lease:(kind,identity)=>exclusive(resourceOf(kind,identity)),read:scan.closureReadChildPortV1(imageRoot,phaseControl)},{cancelled:()=>phaseControl.signal.aborted,progress:()=>{}},{dryRun});},
+-  content:async dryRun=>{const[{closureContentDirectoryV1},{collectClosureContentV1},{INFERENCE_LIMITS_V1}]=await Promise.all([import("../../🕸️graph/📥️inference/🧭️script-inputs/🟨️.mjs"),import("../../🕸️graph/📥️inference/🧭️script-inputs/🧹️retention/🟨️.mjs"),import("../../🕸️graph/📥️inference/🧬️schema/🟨️.mjs")]),age=INFERENCE_LIMITS_V1.closureContentAgeMilliseconds,report=await collectClosureContentV1({directory:closureContentDirectoryV1(root),ageMilliseconds:age,dryRun,cancelled:()=>phaseControl.signal.aborted});return{records:report.removed??0,kept:report.kept??0,bytes:report.bytes??0,days:Math.round(age/86400000),cancelled:report.cancelled};},
+   closureStores:async image=>{const{readdir}=await import("node:fs/promises"),{join}=await import("node:path"),{collectClosureStoreV1}=await import("../../🕸️graph/📥️inference/🧭️script-inputs/🧹️retention/🟨️.mjs"),{INFERENCE_LIMITS_V1}=await import("../../🕸️graph/📥️inference/🧬️schema/🟨️.mjs"),base=join((image as Image).root,"inference","selections"),total={stores:0,entries:0,layers:0,values:0,kept:0,bytes:0,graceMilliseconds:INFERENCE_LIMITS_V1.closureStoreGraceMilliseconds,cancelled:false};for(const id of await readdir(base).catch(()=>[] as string[])){const report=await collectClosureStoreV1({directory:join(base,id,"ce"),graceMilliseconds:INFERENCE_LIMITS_V1.closureStoreGraceMilliseconds,dryRun,cancelled:()=>phaseControl.signal.aborted});if(report.cancelled){total.cancelled=true;break;}total.stores++;total.entries+=report.removed!.entries;total.layers+=report.removed!.layers;total.values+=report.removed!.values;total.kept+=report.kept!.entries;total.bytes+=report.bytes!;}return total;},
+   publications:async(image,dryRun)=>graphProducerPublicationsV1((image as Image).root,dryRun,phaseControl.signal),
+   journals:async(image,dryRun)=>graphStaleBuildJournalsV1((image as Image).root,dryRun,phaseControl.signal),
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🚰️reclaim/🟦️.ts a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🚰️reclaim/🟦️.ts
+index 17ac52b..fbabe0c 100644
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🚰️reclaim/🟦️.ts
++++ a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🚰️reclaim/🟦️.ts
+@@ -17,7 +17,6 @@ export type GraphReclaimPortsV1=Readonly<{
+  publications?(image:object,dryRun:boolean):Promise<Readonly<{candidates:number;removed:number;bytes:number;cancelled:boolean}>>;
+  journals?(image:object,dryRun:boolean):Promise<Readonly<{candidates:number;removed:number;bytes:number;kept:number;cancelled:boolean;holder?:Readonly<{pid:number;command:string}>}>>;
+  closureStores?(image:object,dryRun:boolean):Promise<Readonly<{stores:number;entries:number;layers:number;values:number;kept:number;bytes:number;graceMilliseconds:number;cancelled:boolean}>>;
+- content?(dryRun:boolean):Promise<Readonly<{records:number;kept:number;bytes:number;days:number;cancelled:boolean}>>;
+  free(image:object):Promise<number>;
+  selected(image:object,request:Readonly<{minimumAvailableBytes:number;wait:false}>):Promise<unknown>;
+  optional?(image:object,request:Readonly<{minimumAvailableBytes:number}>):Promise<Readonly<{consumed:true;acquired:false}|{consumed:true;acquired:true;availableBytes:number}>>;
+@@ -82,15 +81,13 @@ export async function graphStaleBuildJournalsV1(imageRoot:string,dryRun:boolean,
+ export async function reclaimGraphOptionalV1(workspace:string,ledger:CacheLedgerV1,dryRun:boolean,language:CacheLanguageV1,ports:GraphReclaimPortsV1):Promise<string>{
+  const text=(key:string,variables:Readonly<Record<string,string|number>>={})=>cacheTextV1(language,key,variables),reclaim=ledger.areas.find(row=>row.id==="graph-inference")?.reclaim;
+  if(!reclaim)return text("gc.graph.undeclared");
+- const content=await ports.content?.(dryRun),noted=content?.records?[text(dryRun?"gc.graph.content.plan":"gc.graph.content.done",{records:content.records,kept:content.kept,megabytes:Math.round(content.bytes/1048576),days:content.days})]:[];
+- if(content?.cancelled)return[...noted,text("error.cancelled")].join("\n");
+- if(ports.exists&&!ports.exists())return[...noted,text("gc.graph.absent")].join("\n");
++ if(ports.exists&&!ports.exists())return text("gc.graph.absent");
+  const image=await ports.open();
+  let lease:Awaited<ReturnType<GraphReclaimPortsV1["exclusive"]>>;
+  try{
+   lease=await ports.exclusive("repository-graph-optional-collector:"+workspace);
+   if(!lease)return text("gc.graph.running");
+-  const lines=[...noted],finish=(line:string)=>[...lines,line].join("\n"),targetAvailableBytes=reclaim.targetAvailableBytes;
++  const lines:string[]=[],finish=(line:string)=>[...lines,line].join("\n"),targetAvailableBytes=reclaim.targetAvailableBytes;
+   const recovered=(before:number,after:number)=>finish(text("gc.graph.done",{freed:formatCacheBytesV1(Math.max(0,after-before)),free:formatCacheBytesV1(after),target:formatCacheBytesV1(targetAvailableBytes)}));
+   const before=dryRun?undefined:await ports.free(image),pressed=before!==undefined&&before<targetAvailableBytes;
+   if(ports.publications){const report=await ports.publications(image,dryRun);if(report.candidates)lines.push(text(dryRun?"gc.graph.publications.plan":"gc.graph.publications.done",{count:report.candidates,bytes:formatCacheBytesV1(report.bytes)}));if(report.cancelled)return finish(text("error.cancelled"));}
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/♻️quota/🟦️.ts a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/♻️quota/🟦️.ts
+index 5681075..211a24b 100644
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/♻️quota/🟦️.ts
++++ a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/♻️quota/🟦️.ts
+@@ -47,11 +47,3 @@ test("the closure stores are reported and collected before the free-space check,
+   expect(text).toContain(expected);expect(log).toContain("stores:"+dryRun);
+  }
+ });
+-
+-test("the closure content records are collected without a graph image, and their line stands before the report that there is none",async()=>{
+- const report={records:779,kept:1040,bytes:990000000,days:3,cancelled:false};
+- for(const[language,dryRun,first,last]of[["en",true,"Would remove 779 closure content records unused for 3 days (944 MB); 1040 stay","never creates an image"],["de",false,"779 seit 3 Tagen unbenutzte Inhaltsnachweise entfernt (944 MB); 1040 bleiben","legt nie ein Image an"]]as const){
+-  const log:string[]=[],text=await reclaimGraphOptionalV1("/w",ledger,dryRun,language,{...fake(target,log,over),exists:()=>false,content:async flag=>{log.push("content:"+flag);return report;}});
+-  expect(text.split("\n")[0]).toBe(first);expect(text).toContain(last);expect(log).toEqual(["content:"+dryRun]);
+- }
+-});

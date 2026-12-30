@@ -1,0 +1,3 @@
+# XLSX scoped budget follow-up
+
+Retained scan 20261227T091833672Z-38047-6e29mn covered 46 manifests with a non-test wasm configuration. Its sole numeric overage was semio-s-artifact-stdio-xlsx-base: 36 files, 390200 bytes, 6015 active lines. This is the old root/composer owner, excluded from the current requested scope if removed from the guest. The other reported measured owners were number-format 23334 bytes, model 152008 bytes, and worksheet-cells 44393 bytes. Calculation reported compiler-owned generated source and was not measured. This older scan predates the new actual inferences failure and does not establish exact current feature selection or current cleanliness.

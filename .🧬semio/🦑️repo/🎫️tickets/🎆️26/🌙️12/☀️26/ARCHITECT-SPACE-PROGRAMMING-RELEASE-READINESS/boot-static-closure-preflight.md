@@ -1,0 +1,5 @@
+# Static generation boot closure
+
+Read-only AST receipt 20261228T095838310Z-23423-6syz8h followed explicit relative static imports/re-exports and literal dynamic imports through two levels from the current Semio backend, Flow task, site task, static task and Vite generation boundaries. Of 106 checked files the only missing owner was the known static-task/🟦️.ts: the backend imports it dynamically at 🔧️tools/🐙️semio/🔌️backend/🟦️.ts:159; scheduler:14 and exec:11 have type-only imports.
+
+A separate named runtime import/export scan 20261228T095922287Z-29567-cp5rte inspected 77 files and found zero missing direct named exports; 19 wildcard cases were not resolved. The backend Flow and site calls and Vite generation predicate are present. flowPrerequisiteOutcomeV1 is re-exported by flow-task/🟦️.ts:1 from its real dependencies owner. This bounded scan does not prove package aliases, computed dynamic imports, files beyond two levels or successful execution. No promotion or source mutation was performed.

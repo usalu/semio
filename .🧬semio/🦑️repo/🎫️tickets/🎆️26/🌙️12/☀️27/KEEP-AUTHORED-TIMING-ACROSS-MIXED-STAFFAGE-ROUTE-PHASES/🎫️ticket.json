@@ -1,0 +1,60 @@
+{
+  "title": "Keep authored timing across mixed Staffage route phases",
+  "emoji": "🚦️",
+  "status": "closed",
+  "description": "Use authored root travel independently per automatic movement phase. Keep authored idling and acceleration when another phase has no usable travel profile, retain distance anchors and manual timing, make the fallback visible in the localized inspector, and verify live playback, bake sampling and export parity.",
+  "summary": "Preserved authored movement independently in each automatic route phase, exposed constant travel fallback in English and German, and completed authored parked actions after the endpoint. Verified the combined browser release with mobile and tablet touch selection, trusted plan drag, mixed routes, fine GLB/FBX export and an independent two-placement DWG readback. The publisher staged 2,941 byte-verified files in the local Staffage Pages checkout. The typecheck and focused regressions passed. The isolated live-worktree suite had 646 passing tests, one skip and a catalog watch assertion from the next ticket, which passed its targeted rerun after adjustment.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2886"
+  },
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 05:13:39",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Use authored root travel independently per automatic movement phase. Keep authored idling and acceleration when another phase has no usable travel profile, retain distance anchors and manual timing, make the fallback visible in the localized inspector, and verify live playback, bake sampling and export parity."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 05:39:48",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Preserved authored movement independently in each automatic route phase, exposed constant travel fallback in English and German, and completed authored parked actions after the endpoint. Verified the combined browser release with mobile and tablet touch selection, trusted plan drag, mixed routes, fine GLB/FBX export and an independent two-placement DWG readback. The publisher staged 2,941 byte-verified files in the local Staffage Pages checkout. The typecheck and focused regressions passed. The isolated live-worktree suite had 646 passing tests, one skip and a catalog watch assertion from the next ticket, which passed its targeted rerun after adjustment.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🎞️timeline/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🎛️asset/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔠️english/🧪️playground.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔡️german/🧪️playground.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚦️route-playback/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚦️route-playback/🥒️.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/KEEP-AUTHORED-TIMING-ACROSS-MIXED-STAFFAGE-ROUTE-PHASES/mixed-route.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/KEEP-AUTHORED-TIMING-ACROSS-MIXED-STAFFAGE-ROUTE-PHASES/overlap-plan-drag.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/KEEP-AUTHORED-TIMING-ACROSS-MIXED-STAFFAGE-ROUTE-PHASES/📝️verification.md"
+        }
+      ]
+    }
+  ]
+}

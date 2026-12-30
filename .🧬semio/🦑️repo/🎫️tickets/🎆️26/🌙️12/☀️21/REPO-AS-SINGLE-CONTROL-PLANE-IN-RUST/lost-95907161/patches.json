@@ -1,0 +1,50 @@
+{
+ "1-fill-grid3d": {
+  "files": [
+   "fill3",
+   "fill3t",
+   "prev3",
+   "prev3t"
+  ],
+  "header": "# WFC grid3d fill: delta and keyframe ticks, ledger, fold, preview consumer, tests\n# Commit 95907161be5 (17 Dec 04:24) wrote the older state back over 15 Dec work of 53df9fd9c7c. Restored by three-way merge (today, 95907161be5, 53df9fd9c7c). Not compiled, not run. Claim the files before applying; apply from the repository root with `patch -p1`.\n# By hand: resync on backtrack kept next to today's visible_turns; progress stays completed=visible_turns, total=None; Total counter counts open cells (a delta lists only changes); observed_trace reads the ledger ring; today's job_config and semantic-step test kept.\n"
+ },
+ "1-fill-grid2d": {
+  "files": [
+   "fill2",
+   "fill2t",
+   "prev2",
+   "prev2t"
+  ],
+  "header": "# WFC grid2d fill: delta and keyframe ticks, ledger, fold, preview consumer, tests\n# Commit 95907161be5 (17 Dec 04:24) wrote the older state back over 15 Dec work of 53df9fd9c7c. Restored by three-way merge (today, 95907161be5, 53df9fd9c7c). Not compiled, not run. Claim the files before applying; apply from the repository root with `patch -p1`.\n# By hand: as for grid3d; Total counter is total_cells; today's symmetry-derived rules kept.\n"
+ },
+ "2-panel-grid2d": {
+  "files": [
+   "panel"
+  ],
+  "header": "# WFC grid2d artifact panel: solver rows and WFC_GRID2D_TREE_SOLVER, which its unit test still uses\n# Commit 95907161be5 (17 Dec 04:24) wrote the older state back over 15 Dec work of 53df9fd9c7c. Restored by three-way merge (today, 95907161be5, 53df9fd9c7c). Not compiled, not run. Claim the files before applying; apply from the repository root with `patch -p1`.\n# Clean merge; no other solver rows exist in today's editor.\n"
+ },
+ "3-graph-3d": {
+  "files": [
+   "graph"
+  ],
+  "header": "# WFC 3d graph window: move-slot and resize-slot keep z and depth when omitted (command vocabulary already takes Option)\n# Commit 95907161be5 (17 Dec 04:24) wrote the older state back over 15 Dec work of 53df9fd9c7c. Restored by three-way merge (today, 95907161be5, 53df9fd9c7c). Not compiled, not run. Claim the files before applying; apply from the repository root with `patch -p1`.\n# By hand: change-solver keeps today's solver_args(), which replaced the inline list of 53df9fd9c7c.\n"
+ },
+ "5-native-retirement": {
+  "files": [
+   "retire"
+  ],
+  "header": "# SQLite snapshot native retirement: work is the difference of the native owner's actual_work, as in the other codecs\n# Commit 95907161be5 (17 Dec 04:24) wrote the older state back over 15 Dec work of 53df9fd9c7c. Restored by three-way merge (today, 95907161be5, 53df9fd9c7c). Not compiled, not run. Claim the files before applying; apply from the repository root with `patch -p1`.\n# Clean merge. The performed_work sum of today is the 23 Nov form.\n"
+ },
+ "6-xlsx-range-cache-test": {
+  "files": [
+   "xlsx"
+  ],
+  "header": "# xlsx base: test target range_cache_laws and its dev-dependency\n# Commit 95907161be5 (17 Dec 04:24) wrote the older state back over 15 Dec work of 53df9fd9c7c. Restored by three-way merge (today, 95907161be5, 53df9fd9c7c). Not compiled, not run. Claim the files before applying; apply from the repository root with `patch -p1`.\n# Only this part: anchor-revision is solved another way today (module of the reference-work crate).\n"
+ },
+ "7-deriver-phases": {
+  "files": [
+   "deriver"
+  ],
+  "header": "# Owner discovery farm child: phase profile wired in again (fact.phases)\n# Commit 95907161be5 (17 Dec 04:24) wrote the older state back over 15 Dec work of 53df9fd9c7c. Restored by three-way merge (today, 95907161be5, 53df9fd9c7c). Not compiled, not run. Claim the files before applying; apply from the repository root with `patch -p1`.\n# Clean merge. Live code in graph derivation; the farm/📊️phases module and its test exist.\n"
+ }
+}

@@ -1,0 +1,7 @@
+# Physical cleanup deadline settlement
+
+Finite physical cleanup enrolled its whole-operation timer with the credited fixed deadline clock, but settlement checked an uncredited epoch and monotonic deadline. An actual admission wait could therefore leave the timer funded while settlement rejected the same cleanup. The scope now retains the enrolled clock and uses it for both decisions. Its clock still takes the minimum of the epoch and explicit monotonic limits before applying actual admission wait credit. Ordinary cleanup retains its existing renewable clock and settlement behavior.
+
+The language-neutral fixture and focused Bun tests exercise admission waits before and during finite cleanup, ordinary elapsed time, ordinary expiration during admission, and ordinary renewal. SQLite independently checks the fixture arithmetic. Before the change the finite admission test failed with “Original physical cleanup deadline exhausted” while the ordinary expiration test passed (run 20261227T062704290Z-32204-88nzyl). After the change all five focused tests passed (run 20261227T063044251Z-63758-agcl77). Existing ordinary cleanup tests passed (run 20261227T062830373Z-43257-jtn0cs), as did the ordinary parent cancellation test (run 20261227T062841157Z-44973-3z4evo).
+
+This establishes the clock inconsistency and its focused correction; it does not establish that the Flow failure was caused by this condition. No native or site build was run for this change.

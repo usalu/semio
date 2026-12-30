@@ -15,6 +15,9 @@
     "lightingPowerWM2": 6.0,
     "thermalMassClass": "Medium",
     "cWirkWhM2k": 90.0,
-    "fanSchedule": null
+    "fanSchedule": null,
+    "occupancyProfile": null,
+    "facadeDaylight": null,
+    "lightingRoomIndex": null
   }
 }

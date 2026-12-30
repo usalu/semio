@@ -1,0 +1,11 @@
+# Procedural site engine custody and Architect prerequisites
+
+The live Vite artifact selector `frameworkOsViteArtifactInputsV1` with React and the renderer facet names exact Surface, Editor and NodeGraph Wasm package owners. Its read-only probe `inspect-engine-artifacts.ts` found all three publication directories absent for both prototype and release, plus release fonts absent (`20261227T072656088Z-60466-v7mqgj`). Prototype fonts exist, but this existence check does not authenticate any output.
+
+The Procedural site engine list names those same three producer scripts, following Flow and preceding fonts. `EngineScript` calls them sequentially with the inherited build-mode and owned-source authority. The held source cut is mandatory; the producer's `ownedSourceProductsRootV1` resolves that authority to `products/c/<sourceDigest>`, while the default uncaptured Architect prototype and release Vite readers request their respective live products roots. Thus site artifacts are not automatically available at the Architect live path. Compatible use requires the same source-cut identity and normal admitted artifact reader and mode; moving bytes or claiming equivalence merely from filenames is insufficient.
+
+The active site engine lease at this checkpoint names Flow's browser-package Wasm producer (PID 96452); the ordered Surface, Editor and NodeGraph producers follow it. Their eventual completion, exact mode, matching cut and authenticated receipts remain unverified. No duplicate producer was started.
+
+## Controlled cross-cut reuse
+
+The Wasm producer uses the shared `.cache/f/inputs` store independent of product destination. Its input manifest normalizes the source root and keys the exact owner, mode, relative source digests, compiler arguments and shaping environment, tool binaries, host and builder. It refuses to store/reuse a package when build-script inputs are unknown, and does not keep a build with deferred source provenance. A lookup re-reads and hashes each retained output. Therefore a later independently admitted producer can reuse bytes from another cut only when its complete normalized input identity matches, then publishes through its own authorized destination and receipt; release and prototype cannot match because mode is part of the key. Neither a future hit nor any current finished producer output was demonstrated.

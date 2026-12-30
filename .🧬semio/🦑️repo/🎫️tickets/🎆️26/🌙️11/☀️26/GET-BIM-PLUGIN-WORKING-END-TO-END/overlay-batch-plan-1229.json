@@ -1,0 +1,110 @@
+{
+  "maxEntries": 2,
+  "maxBytes": 8,
+  "changes": [
+    {
+      "path": "lib/large.rs",
+      "bytes": 6
+    },
+    {
+      "path": "lib/tiny.rs",
+      "bytes": 2
+    },
+    {
+      "path": "lib/gone.rs",
+      "bytes": 0
+    },
+    {
+      "path": "lib/new.rs",
+      "bytes": 7
+    },
+    {
+      "path": "lib/clipped.rs",
+      "bytes": 2
+    }
+  ],
+  "expected": [
+    [
+      "lib/large.rs",
+      "lib/tiny.rs"
+    ],
+    [
+      "lib/gone.rs",
+      "lib/new.rs"
+    ],
+    [
+      "lib/clipped.rs"
+    ]
+  ],
+  "closure": {
+    "folder": "proof",
+    "stages": [
+      [
+        {
+          "path": "lib/.rs",
+          "before": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "after": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "bytes": 5
+        },
+        {
+          "path": "lib/🧬.rs",
+          "before": null,
+          "after": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "bytes": 5
+        }
+      ],
+      [
+        {
+          "path": "lib/gone.rs",
+          "before": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "after": null,
+          "bytes": 0
+        }
+      ]
+    ],
+    "sha256": "cd6336c8847b249718e172255830712a70dfa3c13310084ab7f34ed1905edfc6"
+  },
+  "owners": {
+    "live": [
+      {
+        "name": "common",
+        "root": "packages/common",
+        "manifest": "packages/common/Cargo.toml",
+        "packages": []
+      },
+      {
+        "name": "live",
+        "root": "packages/live",
+        "manifest": "packages/live/Cargo.toml",
+        "packages": []
+      }
+    ],
+    "overlay": [
+      {
+        "name": "common",
+        "root": "packages/common",
+        "manifest": "packages/common/Cargo.toml",
+        "packages": []
+      },
+      {
+        "name": "z-add",
+        "root": "packages/z-add",
+        "manifest": "packages/z-add/Cargo.toml",
+        "packages": []
+      },
+      {
+        "name": "a-add",
+        "root": "packages/a-add",
+        "manifest": "packages/a-add/Cargo.toml",
+        "packages": []
+      }
+    ],
+    "expected": [
+      "common",
+      "live",
+      "a-add",
+      "z-add"
+    ]
+  },
+  "review": {"path": "renderer/path.ts", "hashes": ["1111111111111111111111111111111111111111111111111111111111111111", "2222222222222222222222222222222222222222222222222222222222222222", "3333333333333333333333333333333333333333333333333333333333333333", "4444444444444444444444444444444444444444444444444444444444444444", "5555555555555555555555555555555555555555555555555555555555555555"], "patch": "--- current-live/renderer/path.ts\n+++ proposed/renderer/path.ts\n@@ -1 +1 @@\n-previous\n+reviewed\n", "markdown": "# Review\n\n## `renderer/path.ts`\n\nPrior live SHA-256 `1111111111111111111111111111111111111111111111111111111111111111`; current live SHA-256 `2222222222222222222222222222222222222222222222222222222222222222`; reviewed overlay SHA-256 `3333333333333333333333333333333333333333333333333333333333333333`; current NEXT SHA-256 `4444444444444444444444444444444444444444444444444444444444444444`; proposed SHA-256 `5555555555555555555555555555555555555555555555555555555555555555`.\n\nDetails.\n\n```diff\n--- current-live/renderer/path.ts\n+++ proposed/renderer/path.ts\n@@ -1 +1 @@\n-previous\n+reviewed\n```\n"}
+}

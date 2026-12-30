@@ -1,13 +1,29 @@
-"""🔮️ Independent oracle of the EN 1996 scene: mesh volumes of the wall zones against the closed-form wall volume with openings, the Annex G reduction factor Φ_m, the power law of f_k and
-its caps, the 60° load spreading, the isotropic yield-line load 24 m/l² and the tabulated fire thickness. Reads
+"""🔮️ Independent oracle of the EN 1996 scene: mesh volumes of the wall zones against the closed-form wall volume with openings, the Annex G reduction factor Φ_m, every point of the f_k curves against
+the compliance oracle with its caps and the tables of the German annex, the 60° load spreading, the isotropic yield-line load 24 m/l² and the tabulated fire thickness. Reads
 {"scene", "diagrams", "walls", "kE", "yieldSquare"} as JSON on stdin and prints {"ok": bool, "checks": n, "failures": [...]}."""
 
+import argparse
+import importlib.util
 import json
 import math
+import pathlib
 import sys
 
 FIRE_CLASSES = [30, 60, 90, 120, 180, 240]
 FIRE_CLAY_GROUP_1_MM = [100, 100, 150, 175, 240, 240]
+
+
+MATERIALS = {"Clay": "clay", "CalciumSilicate": "calcium_silicate", "Concrete": "concrete", "Aerated": "aerated"}
+MORTARS = {"GeneralPurpose": "gp", "ThinLayer": "tl", "Lightweight": "lw"}
+
+
+def compliance():
+    """⚖️ The compliance oracle of the norm."""
+    path = pathlib.Path(__file__).resolve().parents[2] / "🔮️oracles" / "⚖️compliance" / "🐍️.py"
+    spec = importlib.util.spec_from_file_location("en1996_compliance", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def mesh_volume(entity):
@@ -49,7 +65,9 @@ def beta(a1_over_h, ab_over_aef):
 
 
 def main():
+    argparse.ArgumentParser(description="EN 1996 scene oracle: one JSON document on stdin.", allow_abbrev=False).parse_args()
     data = json.load(sys.stdin)
+    strength = compliance()
     failures = []
     checks = [0]
 
@@ -97,13 +115,12 @@ def main():
         if kind == "fk":
             curves = {sid: s["points"] for sid, s in series.items() if sid.startswith("fk-m") and sid != "fk-wall"}
             for sid, pts in curves.items():
-                slopes = [math.log(b["y"] / a["y"]) / math.log(b["x"] / a["x"]) for a, b in zip(pts, pts[1:]) if b["y"] < 0.79 * b["x"] and a["y"] < 0.79 * a["x"]]
-                check(all(abs(s - slopes[0]) < 1e-6 for s in slopes), f"{diagram['id']}: {sid} is not a power law")
+                f_m = int(sid.removeprefix("fk-m")) / 10.0
+                unit = (wall["annex"].lower(), MATERIALS[wall["material"]], int(wall["group"][-1]), MORTARS[wall["mortar"]])
+                check(all(abs(q["y"] - strength.f_k_mpa(*unit, q["x"], f_m)) < 1e-9 * q["y"] for q in pts), f"{diagram['id']}: {sid} differs from the strength of the oracle")
                 check(all(q["y"] <= 0.8 * q["x"] + 1e-9 for q in pts), f"{diagram['id']}: {sid} exceeds 0.8 f_b")
                 check(all(b["y"] >= a["y"] - 1e-12 for a, b in zip(pts, pts[1:])), f"{diagram['id']}: {sid} not monotone")
-            if "fk-m50" in curves and "fk-m100" in curves:
-                ratios = [b["y"] / a["y"] for a, b in zip(curves["fk-m50"], curves["fk-m100"]) if b["y"] < 0.79 * b["x"]]
-                check(all(abs(r - ratios[0]) < 1e-6 for r in ratios), f"{diagram['id']}: f_m exponent not constant")
+            check(len(curves) == 4, f"{diagram['id']}: {len(curves)} strength curves")
         if kind == "beta":
             wall, load = bearing_loads[wall_id]
             ratio = load["ab"] / load["aEf"]

@@ -1,0 +1,6 @@
+{
+  "asset": "entry.js",
+  "previewed": "export const drawing = 1;\n",
+  "changed": "export const drawing = 2;\n",
+  "index": "<!doctype html><html><head></head><body></body></html>"
+}

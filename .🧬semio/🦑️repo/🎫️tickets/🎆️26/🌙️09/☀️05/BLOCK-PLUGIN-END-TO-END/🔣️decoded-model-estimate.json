@@ -1,0 +1,20 @@
+{
+  "vertexBufferBytes": 72,
+  "indexBufferBytes": 6,
+  "textureSide": 16,
+  "assembledObjectCount": 3,
+  "objectCredit": 1024,
+  "geometryCredit": 256,
+  "materialCredit": 1024,
+  "textureCredit": 256,
+  "bytesPerDecodedPixel": 4,
+  "sharedPixelBufferBytes": 128,
+  "uniqueMipBufferBytes": 16,
+  "materialTextureCount": 2,
+  "generatedMipPixels": 85,
+  "strip": {
+    "width": 17,
+    "height": 1,
+    "generatedMipPixels": 15
+  }
+}

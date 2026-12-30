@@ -153,6 +153,7 @@ import { type ChangeConnKind, parseChangeConnKind } from "./🔗️change-conn-k
 import { type ChangeConnMaterialId, parseChangeConnMaterialId } from "./🔗️change-conn-material-id/🧬️schema/🟦️.ts";
 import { type ChangeConnMemberId, parseChangeConnMemberId } from "./🔗️change-conn-member-id/🧬️schema/🟦️.ts";
 import { type ChangeConnWeldsBetaW, parseChangeConnWeldsBetaW } from "./🔗️change-conn-welds-beta-w/🧬️schema/🟦️.ts";
+import { type ChangeConnWeldsDirection, parseChangeConnWeldsDirection } from "./🔗️change-conn-welds-direction/🧬️schema/🟦️.ts";
 import { type ChangeConnWeldsFillerAlloy, parseChangeConnWeldsFillerAlloy } from "./🔗️change-conn-welds-filler-alloy/🧬️schema/🟦️.ts";
 import { type ChangeConnWeldsHazExtent, parseChangeConnWeldsHazExtent } from "./🔗️change-conn-welds-haz-extent/🧬️schema/🟦️.ts";
 import { type ChangeConnWeldsLength, parseChangeConnWeldsLength } from "./🔗️change-conn-welds-length/🧬️schema/🟦️.ts";
@@ -282,6 +283,7 @@ export type En1999Mutation =
   | ChangeConnWeldsFillerAlloy
   | ChangeConnWeldsLength
   | ChangeConnWeldsBetaW
+  | ChangeConnWeldsDirection
   | ChangeConnWeldsHazExtent
   | ChangeConnActionKind
   | ChangeConnActionCategory
@@ -503,6 +505,7 @@ export const parseEn1999Mutation: NormWireReader<En1999Mutation> = normWireTagge
   changeConnWeldsFillerAlloy: parseChangeConnWeldsFillerAlloy,
   changeConnWeldsLength: parseChangeConnWeldsLength,
   changeConnWeldsBetaW: parseChangeConnWeldsBetaW,
+  changeConnWeldsDirection: parseChangeConnWeldsDirection,
   changeConnWeldsHazExtent: parseChangeConnWeldsHazExtent,
   changeConnActionKind: parseChangeConnActionKind,
   changeConnActionCategory: parseChangeConnActionCategory,

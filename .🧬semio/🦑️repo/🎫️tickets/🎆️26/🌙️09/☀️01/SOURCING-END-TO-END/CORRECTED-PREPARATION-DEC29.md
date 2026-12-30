@@ -1,0 +1,7 @@
+# Corrected native pre-snapshot preparation — 29 December
+
+The bounded native-corrected-dec29.log shows concrete-slabs and wood-columns locks reported current. For wood-columns it then enters a further preparation selection, reports a reused verified shared schema-generator output, and reaches cargo:fetch. The log does not prove a network download, a reason a particular selection witness missed, or a fetch duration; preparation is visibly advancing and no source snapshot digest is present in those records.
+
+The native driver prepares each selected Cargo pass sequentially before capturing one source checkout (🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts:205–220, 446–453). The ordinary Cargo owner skips a child only if its selected manifest/package witness holds (🦀️cargo/🟦️.ts:818–837). Its preparation owner plans and verifies the receipt under shared custody, reuses verified recipe outputs, and runs an exclusive update when needed and a locked fetch when renewal is required (🦀️cargo/🛠️preparation/🟦️.ts:76, 160). A cargo:fetch line names a controlled locked operation, not evidence that bytes were actually fetched.
+
+The regular path already reuses current witnesses and generator outputs. A held run-owned source can be reused by its authority (driver-stages:210–214), but the earlier known bad source cannot establish the corrected live cut. There is no evidenced lawful manual shortcut that preserves current source selection and admission; let the active run finish its governed checks. No build, cache change or direct compiler was started.

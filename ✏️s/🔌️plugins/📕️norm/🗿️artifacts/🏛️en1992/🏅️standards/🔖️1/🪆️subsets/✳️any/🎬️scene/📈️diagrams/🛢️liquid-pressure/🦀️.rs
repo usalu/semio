@@ -18,20 +18,20 @@ pub fn diagram(input: &SceneInput, m: &RcMember, kind: EntityKind, path: &str) -
     }
     let head = m.hd_over_h * m.height;
     let curve: Vec<[f64; 2]> = (0..SAMPLES).map(|i| head * i as f64 / (SAMPLES - 1) as f64).map(|z| [WATER_UNIT_WEIGHT * (head - z), z]).collect();
-    let check = input.report.checks.iter().filter(|c| c.subject.entity_id == m.id && c.id.starts_with("en1992-3.crack.")).max_by(|a, b| a.utilization.total_cmp(&b.utilization));
-    let tone = check.map_or(Tone::Info, |c| super::scene::utilisation_tone(c.utilization));
+    let check = super::norm::governing_check(input.report.checks.iter().filter(|c| c.subject.entity_id == m.id && c.id.starts_with("en1992-3.crack.")));
+    let tone = check.map_or(Tone::Info, |c| super::scene::verdict_tone(c.status, c.utilization));
     let mut g = base(
         m,
         "liquid-pressure",
         titled(m, "Liquid pressure on the wall", "Flüssigkeitsdruck auf die Wand"),
-        loc(&format!("Hydrostatic pressure on the liquid-retaining wall (EN 1992-3, tightness class {class:?}) over the head h_D = (h_D/h) h; the colour follows the utilisation of the crack-width check against the class limit."), &format!("Hydrostatischer Druck auf die Flüssigkeitsbehälter-Wand (EN 1992-3, Dichtheitsklasse {class:?}) über die Druckhöhe h_D = (h_D/h) h; die Farbe folgt der Ausnutzung des Rissbreitennachweises gegen den Klassengrenzwert.")),
+        loc(&format!("Hydrostatic pressure on the liquid-retaining wall (EN 1992-3, tightness class {class:?}) over the head h_D = (h_D/h) h; the colour follows the verdict of the crack-width check against the class limit."), &format!("Hydrostatischer Druck auf die Flüssigkeitsbehälter-Wand (EN 1992-3, Dichtheitsklasse {class:?}) über die Druckhöhe h_D = (h_D/h) h; die Farbe folgt dem Ergebnis des Rissbreitennachweises gegen den Klassengrenzwert.")),
         vec![axis("Pressure p", "Druck p", QuantityKind::Stress, "kPa"), axis("Height above foot z", "Höhe über Fuß z", QuantityKind::Length, "m")],
         kind,
         path,
     );
     g.series.push(Series::Polyline { id: "pressure".into(), label: loc("Hydrostatic pressure", "Hydrostatischer Druck"), points: xy(&curve), style: stroke(2.0, Dash::Solid, tone) });
     let bound_check = check.map(|c| c.id.clone());
-    g.markers.push(Marker { id: super::marker_id("foot", &bound_check), at: Vec2::new(WATER_UNIT_WEIGHT * head, 0.0), shape: MarkerShape::Diamond, tone, label: loc(&format!("Foot pressure {:.1} kPa at h_D = {head:.2} m", WATER_UNIT_WEIGHT * head), &format!("Fußdruck {:.1} kPa bei h_D = {head:.2} m", WATER_UNIT_WEIGHT * head)), utilisation: check.map(|c| c.utilization), bound_check, binding: None });
+    g.markers.push(Marker { id: super::marker_id("foot", &bound_check), at: Vec2::new(WATER_UNIT_WEIGHT * head, 0.0), shape: MarkerShape::Diamond, tone, label: loc(&format!("Foot pressure {:.1} kPa at h_D = {head:.2} m", WATER_UNIT_WEIGHT * head), &format!("Fußdruck {} kPa bei h_D = {} m", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", WATER_UNIT_WEIGHT * head)), semio_s_plugin_norm_compliance::german_number(format_args!("{head:.2}")))), utilisation: check.map(|c| c.utilization), bound_check, binding: None });
     g.table_twin = DataTable { columns: vec![column("Height z", "Höhe z", "m", curve.iter().map(|p| p[1]).collect()), column("Pressure p", "Druck p", "kPa", curve.iter().map(|p| p[0]).collect())] };
     Some(g)
 }

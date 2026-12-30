@@ -1,8 +1,148 @@
 {
-  "windows": ["model:1", "model:2"],
-  "selection": [{ "domain": "object", "ids": ["a"] }],
-  "bounds": [10, 20, 200, 80],
-  "point": { "x": 110, "y": 60 },
-  "cancel": ["refocus", "escape", "pointer", "window", "controller", "surface", "disabled"],
-  "replace": ["window", "controller", "surface", "disabled"]
+  "windows": [
+    "model:1",
+    "model:2"
+  ],
+  "selection": [
+    {
+      "domain": "object",
+      "ids": [
+        "a"
+      ]
+    }
+  ],
+  "bounds": [
+    10,
+    20,
+    200,
+    80
+  ],
+  "point": {
+    "x": 110,
+    "y": 60
+  },
+  "cancel": [
+    "refocus",
+    "escape",
+    "pointer",
+    "window",
+    "controller",
+    "surface",
+    "disabled"
+  ],
+  "replace": [
+    "window",
+    "controller",
+    "surface",
+    "disabled"
+  ],
+  "keyboardOwnership": [
+    {
+      "key": "Escape",
+      "composing": true,
+      "prevented": false,
+      "selectionCleared": false,
+      "menuOpened": false
+    },
+    {
+      "key": "Escape",
+      "composing": false,
+      "prevented": true,
+      "selectionCleared": false,
+      "menuOpened": false
+    },
+    {
+      "key": "Escape",
+      "composing": false,
+      "prevented": false,
+      "selectionCleared": true,
+      "menuOpened": false
+    },
+    {
+      "key": "ContextMenu",
+      "composing": true,
+      "prevented": false,
+      "selectionCleared": false,
+      "menuOpened": false
+    },
+    {
+      "key": "ContextMenu",
+      "composing": false,
+      "prevented": true,
+      "selectionCleared": false,
+      "menuOpened": false
+    },
+    {
+      "key": "ContextMenu",
+      "composing": false,
+      "prevented": false,
+      "selectionCleared": false,
+      "menuOpened": true
+    }
+  ],
+  "arrowOwnership": [
+    {
+      "bound": false,
+      "selected": true,
+      "translation": true,
+      "owner": false,
+      "camera": false
+    },
+    {
+      "bound": true,
+      "selected": true,
+      "translation": false,
+      "owner": true,
+      "camera": false
+    },
+    {
+      "bound": false,
+      "selected": false,
+      "translation": false,
+      "owner": false,
+      "camera": true
+    }
+  ],
+  "touchRelease": [
+    {
+      "release": "pointercancel",
+      "selected": false
+    },
+    {
+      "release": "pointerup",
+      "selected": true
+    }
+  ],
+  "provisionalPick": [
+    {
+      "name": "only preview",
+      "real": false,
+      "expected": null,
+      "source": "authored"
+    },
+    {
+      "name": "preview over real",
+      "real": true,
+      "expected": 1,
+      "source": "authored"
+    },
+    {
+      "name": "context id preview over real",
+      "real": true,
+      "expected": 1,
+      "source": "id"
+    },
+    {
+      "name": "context alias preview over real",
+      "real": true,
+      "expected": 1,
+      "source": "alias"
+    },
+    {
+      "name": "disabled target",
+      "real": false,
+      "expected": -1,
+      "source": "disabled"
+    }
+  ]
 }

@@ -1,0 +1,5 @@
+# Wide 200 reload audit
+
+The retained `🗑️generated/fresh-wide-200/journey.json` records a successful pre-reload download independently checked as 200 numbered pages, a 205,911 ms reopen, and no download within 240,000 ms after Save. Its sole recorded fault is `pdf.thumbnails` exceeding its 8,388,608-byte reconciliation budget at 8,393,982 bytes. The archive grew from 15,743 to 275,604 bytes; history grew from 239 to 260,099 bytes, including one 254,709-byte record.
+
+The evidence does not attribute either delay to a particular route. Thumbnail rendering is a confirmed fault and possible competing work; the large single history record and restore/replay and save paths are additional candidates, not proven causes. Capture per-stage restore, render and save progress after the thumbnail fix before changing another route. The existing wide journey covers the 200-page pre-reload output and post-reload Save, but the latter failed and the console contains no timing breakdown. No build or test was run in this audit.

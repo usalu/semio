@@ -1,0 +1,7 @@
+# XLSX editor test recovery, 09:40 UTC
+
+Signed direct fleet reads 20261227T093501717Z-76995-5du2f2 and 20261227T093554281Z-79855-x4ppo1 found m11 matching the live fill and find importer hashes. The fill test had already arrived and matched the signed test hash. Created its two missing JSON fixtures plus the exact find unit test and its three included JSON fixtures, using exclusive creation and signed SHA-256 verification (20261227T093630420Z-81496-g0yckh). A further missing sheet-find.json was recovered from m11 only after its scan.rs importer matched exactly (20261227T093813983Z-86856-ubqkea).
+
+The clipboard importer full hash differs from peers, but its tested FillDirection, FillSelection, impl FillSelection and fill_selection bodies are byte-identical (20261227T093711254Z-83210-9aljb1). After rechecking the full local parent hash, created the exact signed fill-selection test and JSON fixture exclusively (20261227T093724519Z-83935-urmf4b). JSON files parse successfully.
+
+The reader then identified two other scan test inputs: viewer-owned picture.xlsx and merged-navigation.json. Both were retrieved from the signed m11 response with the exact current scan.rs importer and created exclusively (20261227T093922063Z-89681-gc1d1h and 20261227T094028358Z-92730-iz7n9o). Test-cfg Rust source closure now resolves for fill (4 files), find (14) and clipboard (3) in 20261227T094041524Z-93484-7x1853. This checks source parsing and embedded file presence, not a Rust typecheck or Cargo test. No product code or compiler was changed.

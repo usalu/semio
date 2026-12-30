@@ -1,0 +1,25 @@
+{
+  "first": {
+    "owner": "Asset",
+    "field": "extensions",
+    "ordinal": 0,
+    "path": [
+      1,
+      0,
+      4
+    ],
+    "payloadFixture": "frontier-pack.json"
+  },
+  "second": {
+    "owner": "Document",
+    "field": "extras",
+    "ordinal": 1,
+    "path": [
+      1,
+      18
+    ],
+    "json": "\"second-scope\"",
+    "text": "second-scope",
+    "bodyHex": "010c7365636f6e642d73636f706501000c010d04000a03030600040c00050c00"
+  }
+}

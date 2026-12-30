@@ -1,0 +1,7 @@
+# Browser cache build pin
+
+The page formerly treated a posted service worker message as a completed build pin. The worker checked the latest listing before persisting the client pin, so the page could inspect or download files while the worker still served another build through its current-cache fallback.
+
+The controlling worker now confirms the requested identity through a message port only after writing the client pin. A slow latest-listing refresh no longer delays this confirmation. Control changes send a new request to the current worker within the same deadline. A mismatched or failed confirmation uses the existing uncached startup path. An offline announcement cannot displace an existing current build merely because the server is unreachable.
+
+The neutral unit cases for confirmation, mismatch and worker rejection failed before the change and passed after it. The final focused run passed six tests, including the registration deadline, replacement controller and acknowledgement timeout. Repo receipts `20261227T055328045Z-20670-0588bd` and `20261227T060242555Z-43268-kj1df7`. The real Chromium check served the actual service worker over loopback, withheld the version listing, and confirmed that the older page got its own cached module while the current build was different. Fetching the same module offline also succeeded. See [worker-pin-browser.mjs](worker-pin-browser.mjs), repo receipt `20261227T055433218Z-23279-whg7ns`. This does not cover every full-editor dependency or validate a fresh site assembly.

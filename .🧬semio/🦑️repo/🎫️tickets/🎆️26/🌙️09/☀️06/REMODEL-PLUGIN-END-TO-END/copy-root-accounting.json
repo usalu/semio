@@ -1,0 +1,37 @@
+[
+  {
+    "id": "different",
+    "source": "A",
+    "target": "B",
+    "bound": false,
+    "valid": true
+  },
+  {
+    "id": "same",
+    "source": "A",
+    "target": "A",
+    "bound": false,
+    "valid": false
+  },
+  {
+    "id": "empty",
+    "source": "",
+    "target": "B",
+    "bound": false,
+    "valid": false
+  },
+  {
+    "id": "excess",
+    "source": "AAAAAAAAAAAAAAAAA",
+    "target": "B",
+    "bound": false,
+    "valid": false
+  },
+  {
+    "id": "already-bound",
+    "source": "C",
+    "target": "B",
+    "bound": true,
+    "valid": false
+  }
+]

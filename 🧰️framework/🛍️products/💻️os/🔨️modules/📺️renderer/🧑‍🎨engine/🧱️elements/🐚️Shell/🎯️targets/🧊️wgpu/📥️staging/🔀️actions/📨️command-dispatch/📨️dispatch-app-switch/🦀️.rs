@@ -25,6 +25,27 @@ mod command_receipt_tests {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+fn native_export_window<'a>(arguments: &'a std::collections::BTreeMap<String, semio_framework_value::DslValue>, focused: Option<&'a str>) -> Option<&'a str> {
+    match arguments.get("windowId") { Some(value) => value.as_str(), None => focused }
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod native_window_selection_tests {
+    use super::*;
+    #[test]
+    fn implicit_commands_require_a_real_focus() {
+        let empty = std::collections::BTreeMap::new();
+        assert_eq!(native_export_window(&empty, None), None);
+        assert_eq!(native_export_window(&empty, Some("focused")), Some("focused"));
+        let mut explicit = std::collections::BTreeMap::new();
+        explicit.insert("windowId".into(), semio_framework_value::DslValue::String("chosen".into()));
+        assert_eq!(native_export_window(&explicit, Some("focused")), Some("chosen"));
+        explicit.insert("windowId".into(), semio_framework_value::DslValue::Null);
+        assert_eq!(native_export_window(&explicit, Some("focused")), None);
+    }
+}
+
 impl<'ctx> ActionsCtx<'ctx> {
     /// 🖼️ Publishes effect-free transaction surfaces while retaining the original turn.
     #[cfg(not(target_arch = "wasm32"))]
@@ -93,8 +114,9 @@ impl<'ctx> ActionsCtx<'ctx> {
             if matches!(invocation.address.owner, semio_framework::manifest::CommandOwnerAddress::Os) {
                 return Err("os commands must be dispatched by the shell".into());
             }
-            let window_id = invocation.arguments.get("windowId").and_then(semio_framework_value::DslValue::as_str);
-            let session = self.docs.command_session(&invocation.address.owner, window_id, &self.plugins).cloned().ok_or("command has no mounted app owner")?;
+            let window_id = invocation.arguments.get("windowId").map(|value| value.as_str().ok_or("command.window-owner")).transpose()?;
+            let context = window_id.or(self.windows.active_window_id.as_deref());
+            let session = self.docs.command_session(&invocation.address.owner, context, &self.plugins).cloned().ok_or("command has no mounted app owner")?;
             self.dispatch_session_command(invocation, session).await
         })
     }
@@ -112,16 +134,44 @@ impl<'ctx> ActionsCtx<'ctx> {
     /// 🎫️ Returns the operation started by this exact command invocation.
     pub fn dispatch_session_command_with_view_receipt<'a>(&'a mut self, mut invocation: semio_framework::manifest::CommandInvocation, session: ActiveSession, view: Option<LiveViewState>, receipt: Option<&'a mut Option<(u64, u64)>>) -> ShellTurn<'a, Result<(), String>> {
         shell_turn(async move {
-            if matches!(invocation.address.command_id.as_str(), semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID | semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID) {
-                let args = (!invocation.arguments.is_empty()).then(|| semio_framework_value::DslValue::Object(invocation.arguments.iter().map(|(key, value)| (key.clone(), value.clone())).collect()));
-                return self.dispatch_action(ActionDescriptor { controller_id: session.app.controller_id.clone(), action: invocation.address.command_id.clone(), args }).await;
-            }
             let owner_plugin_id = match &invocation.address.owner {
                 semio_framework::manifest::CommandOwnerAddress::Plugin { plugin_id } | semio_framework::manifest::CommandOwnerAddress::App { plugin_id, .. } | semio_framework::manifest::CommandOwnerAddress::Mode { plugin_id, .. } => plugin_id,
                 semio_framework::manifest::CommandOwnerAddress::Os => return Err("os commands must be dispatched by the shell".into()),
             };
+            let definition = match &invocation.address.owner {
+                semio_framework::manifest::CommandOwnerAddress::Plugin { .. } => self.plugins.plugins.iter().find(|entry| entry.plugin_id == *owner_plugin_id).and_then(|entry| entry.manifest.commands.iter().find(|command| command.id == invocation.address.command_id)),
+                semio_framework::manifest::CommandOwnerAddress::App { app_id, .. } if app_id == &session.app.id => session.app.commands.iter().find(|command| command.id == invocation.address.command_id),
+                semio_framework::manifest::CommandOwnerAddress::Mode { app_id, mode_id, .. } if app_id == &session.app.id => session.app.modes.iter().find(|mode| &mode.id == mode_id).and_then(|mode| mode.commands.iter().find(|command| command.id == invocation.address.command_id)),
+                _ => None,
+            };
+            if definition.is_some_and(|command| !semio_framework::manifest::command_host_ingress_available(command.required_host_ingress, None)) {
+                return Err("command host ingress unavailable".into());
+            }
+            let mut live_view_state = match view {
+                Some(view) => view,
+                None => {
+                    let live = self.as_session().live_view_state(&session);
+                    if let Some(window) = invocation.arguments.get("windowId") {
+                        let window = window.as_str().ok_or("command.window-owner")?;
+                        let id = if window == "spawned" {
+                            self.docs.spawned_session.as_ref().filter(|owner| same_session(owner, &session)).and_then(|owner| owner.view_state.window_id.as_deref()).ok_or("command.window-owner")?
+                        } else {
+                            window
+                        };
+                        let scoped = live.for_window_instance(id).ok_or("command.window-owner")?;
+                        invocation.arguments.insert("windowId".into(), semio_framework_value::DslValue::String(id.to_owned()));
+                        LiveViewState(scoped)
+                    } else {
+                        LiveViewState(live.for_focused_window())
+                    }
+                }
+            };
+            if matches!(invocation.address.command_id.as_str(), semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID | semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID) {
+                let args = (!invocation.arguments.is_empty()).then(|| semio_framework_value::DslValue::Object(invocation.arguments.iter().map(|(key, value)| (key.clone(), value.clone())).collect()));
+                let owner = Some((session.plugin_id.clone(), session.instance_id));
+                return self.dispatch_action_for_owner(ActionDescriptor { controller_id: session.app.controller_id.clone(), action: invocation.address.command_id.clone(), args }, owner).await;
+            }
             let program = self.plugins.plugins.iter().find(|entry| entry.plugin_id == *owner_plugin_id).cloned().ok_or("command program missing")?;
-            let mut live_view_state = view.unwrap_or_else(|| LiveViewState(self.as_session().live_view_state(&session)));
             if live_view_state.window_id.is_none() {
                 if let Some(focused) = live_view_state.focused_window_id.clone().and_then(|window| live_view_state.for_window_instance(&window)) {
                     live_view_state = LiveViewState(focused);
@@ -167,7 +217,16 @@ impl<'ctx> ActionsCtx<'ctx> {
                 }
                 self.docs.bind_workspace_paste(&mut invocation)?;
             }
+            #[cfg(target_arch = "wasm32")]
             let command_json = semio_framework_pack_json::to_json_string(&invocation);
+            #[cfg(not(target_arch = "wasm32"))]
+            let window = if invocation.address.command_id == "exportBrepSource" || invocation.address.command_id == "openImportBrep" && session.plugin_id == "block" && session.app.id == "s.block.block3d@1/*#editor" {
+                native_export_window(&invocation.arguments, self.windows.active_window_id.as_deref())
+                    .and_then(|window| self.docs.capture_native_window(&session.plugin_id, session.instance_id, &session.app.id, &live_view_state, window))
+            } else { None };
+            #[cfg(not(target_arch = "wasm32"))]
+            let answer = program.handle_mounted_command(session.instance_id, &session.app.id, &invocation, &live_view_state, window).await;
+            #[cfg(target_arch = "wasm32")]
             let answer = program.handle_command(session.instance_id, &command_json, &live_view_state).await;
             let mut result = answer.map_err(|refusal| self.prefs.refused_guest_call(refusal, &session.app, &mut self.chrome))?;
             let operation = command_operation_receipt(result.output.get("operationId").and_then(|value| value.as_str()), result.output.get("generation").and_then(|value| value.as_str()));
@@ -176,11 +235,19 @@ impl<'ctx> ActionsCtx<'ctx> {
             #[cfg(not(target_arch = "wasm32"))]
             self.opening.filter_native_drop_effects(&(session.plugin_id.clone(), session.instance_id), operation.map(|(id, _)| id), &mut result.requested_effects);
             if let Some(receipt) = receipt { *receipt = operation; }
-            self.apply_settled_session_command(&invocation.address.command_id, session, result).await
+            #[cfg(not(target_arch = "wasm32"))]
+            let command_receipt = operation.filter(|(id, generation)| program.capture_native_operation(session.instance_id, &session.app.id, *id, *generation).is_some());
+            #[cfg(target_arch = "wasm32")]
+            let command_receipt = None;
+            self.apply_settled_session_command_with_receipt_provenance(&invocation.address.command_id, session, result, command_receipt).await
         })
     }
 
-    pub async fn apply_settled_session_command(&mut self, command_id: &str, session: ActiveSession, mut result: semio_framework::kernel::InvocationResult) -> Result<(), String> {
+    pub async fn apply_settled_session_command(&mut self, command_id: &str, session: ActiveSession, result: semio_framework::kernel::InvocationResult) -> Result<(), String> {
+        self.apply_settled_session_command_with_receipt_provenance(command_id, session, result, None).await
+    }
+
+    async fn apply_settled_session_command_with_receipt_provenance(&mut self, command_id: &str, session: ActiveSession, mut result: semio_framework::kernel::InvocationResult, command_receipt: Option<(u64, u64)>) -> Result<(), String> {
         debug_log(&format!("[TRACE] wgpu-shell command {} settled effects={} mutations={}", command_id, result.requested_effects.len(), result.mutations.len()));
         if self.docs.is_primary_session(&session) {
             self.observe_invocation_history(result.history_patch.as_ref()).await;
@@ -204,7 +271,7 @@ impl<'ctx> ActionsCtx<'ctx> {
         let scope = result.ui_scope.clone().merged_with(self.docs.host_effect_earned_scope(&queued));
         debug_log(&format!("[TRACE] wgpu-shell dispatch command={} scope={}", command_id, refresh_scope_label(&scope)));
         let operation = command_operation_receipt(result.output.get("operationId").and_then(|value| value.as_str()), result.output.get("generation").and_then(|value| value.as_str())).map(|(id, _)| id);
-        self.as_window_actions().queue_operation_host_effects(&session.app.controller_id, queued, Some((session.plugin_id.clone(), session.instance_id)), operation);
+        self.as_window_actions().queue_command_receipt_host_effects(&session.app.controller_id, queued, Some((session.plugin_id.clone(), session.instance_id)), operation, command_receipt);
         let operations: Vec<String> = result.mutations.iter().filter_map(|operation| serde_json::to_string(&operation.diff.payload).ok()).collect();
         self.apply_ops_inner(&operations, true, scope, Some(session)).await
     }
@@ -345,9 +412,9 @@ impl<'ctx> ActionsCtx<'ctx> {
         if let Some(session) = &self.docs.session {
             if session.plugin_id == semio_s_plugin_space.plugin_id && session.app.id == app_id {
                 if let Some(next_view_state) = view_state {
-                    if let Some(mut current) = self.docs.session.take() {
+                    if let Some(mut current) = self.docs.replace_session(None) {
                         current.view_state = next_view_state;
-                        self.docs.session = Some(current);
+                        let _ = self.docs.replace_session(Some(current));
                         self.as_window_actions().refresh_ui(UiDirtyScope::Full).await?;
                     }
                 }
@@ -363,7 +430,7 @@ impl<'ctx> ActionsCtx<'ctx> {
                 let session = home.active_session();
                 self.windows.active_window_id = Some(session.app.window_kinds.first().id.clone());
                 self.opening.open_space_id = None;
-                self.docs.session = Some(session);
+                let _ = self.docs.replace_session(Some(session));
                 return self.as_window_actions().refresh_ui(UiDirtyScope::Full).await;
             }
         }
@@ -402,7 +469,7 @@ impl<'ctx> ActionsCtx<'ctx> {
         if app_id == cfg.landing_app_id {
             self.opening.open_space_id = None;
         }
-        self.docs.session = Some(ActiveSession { plugin_id: cfg.plugin_id.to_string(), instance_id, app, view_state: next_view_state });
+        let _ = self.docs.replace_session(Some(ActiveSession { plugin_id: cfg.plugin_id.to_string(), instance_id, app, view_state: next_view_state }));
         self.as_window_actions().refresh_ui(UiDirtyScope::Full).await
     }
 
@@ -451,7 +518,7 @@ impl<'ctx> ActionsCtx<'ctx> {
         };
         self.dock.layout_override = None;
         self.windows.active_window_id = Some(landing_window_id);
-        self.docs.session = Some(ActiveSession { plugin_id: previous.plugin_id.clone(), instance_id, app, view_state });
+        let _ = self.docs.replace_session(Some(ActiveSession { plugin_id: previous.plugin_id.clone(), instance_id, app, view_state }));
         self.as_session().sync_session_chrome();
         self.as_session().sync_dock();
         self.as_window_actions().push_contributions().await?;

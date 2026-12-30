@@ -44,8 +44,20 @@ def cone_resistance(case, indices):
     n_rk0 = K1[(case["text"].get("type", "cast_in"), n.get("cracked", 1.0) > 0)] * math.sqrt(n["fck"]) * n["hef"] ** 1.5
     edge = min(min(xs[i] - n.get("x_min", -1e9), n.get("x_max", 1e9) - xs[i], ys[i] - n.get("y_min", -1e9), n.get("y_max", 1e9) - ys[i]) for i in indices)
     psi_s = min(1.0, 0.7 + 0.3 * edge / ccr)
-    psi_re = min(1.0, 0.5 + n["hef"] / 200) if n.get("dense_reinforcement", 0.0) > 0 else 1.0
+    psi_re = min(1.0, 0.5 + n["hef"] / 200) if n.get("dense_reinforcement", 1.0) > 0 else 1.0
     return n_rk0 * ratio * psi_s * psi_re
+
+
+def fa09(case):
+    n = case["num"]
+    c1, h, dn = n["c1"], n["h"], n["d_nom"]
+    lf = min(n["hef"], 8 * dn)
+    v0 = (1.7 if n.get("cracked", 1.0) > 0 else 2.4) * dn ** (0.1 * math.sqrt(lf / c1)) * lf ** (0.1 * (dn / c1) ** 0.2) * math.sqrt(n["fck"]) * c1**1.5
+    row = unary_union([box(p - 1.5 * c1, 0.0, p + 1.5 * c1, 1.5 * c1) for p in (0.0, n.get("s2", 0.0))])
+    area = row.intersection(box(-n["c2_left"], 0.0, n.get("s2", 0.0) + n["c2_right"], h)).area
+    psi_s = min(1.0, 0.7 + 0.3 * min(n["c2_left"], n["c2_right"]) / (1.5 * c1))
+    v_rk = v0 * area / (4.5 * c1**2) * psi_s * max(1.0, math.sqrt(1.5 * c1 / h))
+    return {"v_rk_c": v_rk, "v_rd_c": v_rk / gamma_mc(case)}
 
 
 def fa06(case):
@@ -53,7 +65,10 @@ def fa06(case):
     if n["c1"] > 0.5 * n["hef"]:
         return {"applicable": 0.0}
     a_h = math.pi / 4 * (n["dh"] ** 2 - n["d"] ** 2)
-    n_rk = 8.7 * n["c1"] * math.sqrt(a_h) * math.sqrt(n["fck"]) * max(1 + n.get("s2", 0.0) / (4 * n["c1"]), 1.0) * n.get("psi_h_nb", 1.0)
+    left, right, s2 = n.get("c2_left", 1e9), n.get("c2_right", 1e9), n.get("s2", 0.0)
+    blowout_width = unary_union([box(p - 2 * n["c1"], 0.0, p + 2 * n["c1"], 1.0) for p in (0.0, s2)]).intersection(box(-left, 0.0, s2 + right, 1.0)).area
+    psi_s = min(1.0, 0.7 + 0.3 * min(left, right) / (2 * n["c1"]))
+    n_rk = 8.7 * n["c1"] * math.sqrt(a_h) * math.sqrt(n["fck"]) * blowout_width / (4 * n["c1"]) * psi_s * n.get("psi_h_nb", 1.0)
     values = {"n_rk_cb": n_rk}
     if "n_ed" in n:
         values["util"] = n["n_ed"] / (n_rk / gamma_mc(case))
@@ -98,4 +113,4 @@ def fa14(case):
     return values
 
 
-HANDLERS = {"FA-01": fa01, "FA-06": fa06, "FA-11": fa11, "FA-12": fa12, "FA-13": fa13, "FA-14": fa14}
+HANDLERS = {"FA-01": fa01, "FA-06": fa06, "FA-09": fa09, "FA-11": fa11, "FA-12": fa12, "FA-13": fa13, "FA-14": fa14}

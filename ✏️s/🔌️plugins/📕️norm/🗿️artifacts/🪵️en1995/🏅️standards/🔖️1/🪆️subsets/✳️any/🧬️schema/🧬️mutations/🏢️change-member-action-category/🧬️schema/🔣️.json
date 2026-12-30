@@ -59,8 +59,8 @@
           "de": "Nutzungskategorie"
         },
         "description": {
-          "en": "A to H (EN 1991-1-1 Table 6.1); empty when the action is no imposed load.",
-          "de": "A bis H (EN 1991-1-1 Tabelle 6.1); leer, wenn die Einwirkung keine Nutzlast ist."
+          "en": "A to H for an imposed load (EN 1991-1-1 Table 6.1), the altitude of the site for snow, none otherwise.",
+          "de": "A bis H für eine Nutzlast (EN 1991-1-1 Tabelle 6.1), die Höhenlage des Standorts bei Schnee, sonst keine."
         },
         "group": "actions",
         "order": 30

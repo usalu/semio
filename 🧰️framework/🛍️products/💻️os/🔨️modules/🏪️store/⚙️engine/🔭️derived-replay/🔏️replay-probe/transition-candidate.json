@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "cases": [
+    {"id":"undo-exact","expected":"exact-candidate"},
+    {"id":"redo-exact","expected":"exact-candidate"},
+    {"id":"same-id-changed-actor","expected":"different"},
+    {"id":"same-id-changed-payload","expected":"different"},
+    {"id":"unknown-id","expected":"absent"},
+    {"id":"duplicate-id","expected":"ambiguous"},
+    {"id":"changed-source-or-ledger","expected":"refused"},
+    {"id":"insufficient-grant","expected":"pending"},
+    {"id":"cancel-before-return","expected":"cancelled"}
+  ]
+}

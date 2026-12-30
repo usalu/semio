@@ -133,7 +133,7 @@ const LAYERS: [(&str, &str, &str, bool); 48] = [
     (LAYER_ANNOTATIONS, "Annotations", "Beschriftungen", true),
 ];
 
-pub use super::registry::{binding_of_owner, declared as case_declared, entity_kind_of, family_of, focus_of_outcome, global, inert_reference, is_outcome, owner_entity, owner_of, report_owner, route_of, scalar_owner, scene_report, CheckRoute, EntityKindSpec, Owner, DOCUMENT_CHECKS, DRAWN_FAMILIES, ENTITY_KINDS, OUTCOME_FAMILIES};
+pub use super::registry::{binding_of_owner, entity_kind_of, entity_name, family_of, focus_of_outcome, global, inert_reference, is_outcome, owner_entity, owner_of, report_owner, route_of, scalar_owner, scene_report, CheckRoute, EntityKindSpec, Owner, DOCUMENT_CHECKS, DRAWN_FAMILIES, ENTITY_KINDS, OUTCOME_FAMILIES};
 
 /// 🗣️ Number with `prec` decimals in the decimal separator of the language.
 pub fn num(value: f64, prec: usize, de: bool) -> String {
@@ -179,7 +179,7 @@ pub fn centroid(points: &[Vec3]) -> Vec3 {
 pub fn rect2(x0: f64, y0: f64, x1: f64, y1: f64) -> Vec<[f64; 2]> { vec![[x0, y0], [x1, y0], [x1, y1], [x0, y1]] }
 
 fn utilisation_words(binding: &Option<UtilisationBinding>) -> (String, String) {
-    binding.as_ref().map_or_else(Default::default, |b| (format!(", utilisation {:.2}", b.ratio), format!(", Ausnutzung {}", num(b.ratio, 2, true))))
+    binding.as_ref().and_then(|b| b.ratio).map_or_else(Default::default, |ratio| (format!(", utilisation {ratio:.2}"), format!(", Ausnutzung {}", num(ratio, 2, true))))
 }
 
 /// 🧱️ Everything one scene entity needs before sealing.
@@ -289,9 +289,10 @@ impl<'a> Rows<'a> {
     }
 }
 
-/// 🌬️ Whether wind face `index` is the first of its zone letter, the face that owns the zone entity `wind-zone-<letter>`.
-pub fn first_of_zone(d: &model::En1991Snapshot, index: usize) -> bool {
-    d.wind_faces.iter().position(|f| f.zone.eq_ignore_ascii_case(&d.wind_faces[index].zone)) == Some(index)
+/// 🌬️ The rank of wind face `index` among the faces of its zone letter, in document order, and their number: which strip of the zone the face owns as `<face>:wind-zone-<letter>`; a zone without a face is `wind-zone-<letter>` and belongs to the building. Stamped, because faces that depended on each other would close a cycle.
+fn zone_share(d: &model::En1991Snapshot, index: usize) -> (usize, usize) {
+    let same = |f: &model::WindFace| f.zone.eq_ignore_ascii_case(&d.wind_faces[index].zone);
+    (d.wind_faces[..index].iter().filter(|f| same(f)).count(), d.wind_faces.iter().filter(|f| same(f)).count())
 }
 
 /// 🏠 What the wind zones, the envelope label and the thermal anchor read of the first roof: its form, pitch and parapet. Stamped instead of declared as a dependency, so the roof row's own dependencies (snow site) do not leak into them.
@@ -307,10 +308,7 @@ fn dependencies_of(rows: &Rows<'_>, which: Which) -> Vec<String> {
             "floors" => out.extend([global::ANNEX, global::BUILDING]),
             "selfWeightElements" => out.extend([global::ANNEX]),
             "roofs" => out.extend([global::BUILDING, global::SNOW_SITE, global::ANNEX]),
-            "windFaces" if first_of_zone(d, index) => {
-                out.extend([global::WIND_SITE, global::ANNEX, global::BUILDING]);
-                out.extend(d.wind_faces.iter().enumerate().filter(|(i, f)| *i != index && f.zone.eq_ignore_ascii_case(&d.wind_faces[index].zone)).map(|(_, f)| f.id.as_str()));
-            }
+            "windFaces" => out.extend([global::WIND_SITE, global::ANNEX, global::BUILDING]),
             "accidentalCases" | "constructionStages" | "roofSurfaces" | "impactActions" | "internalExplosions" | "helicopterLandings" | "tieRuns" | "fallingLoads" | "executionImperfections" => out.extend([global::BUILDING]),
             "constructionLoads" => {
                 out.extend([global::BUILDING]);
@@ -371,7 +369,7 @@ fn extra(d: &model::En1991Snapshot, layout: &Layout, slots: &[(f64, f64)], which
     match which {
         Which::Row(collection, i) => match collection {
             "floors" | "thermalSections" => i.to_string(),
-            "windFaces" if first_of_zone(d, i) => roof_form(d),
+            "windFaces" => format!("{}|{:?}", roof_form(d), zone_share(d, i)),
             "selfWeightElements" => format!("{:?}|{:?}", d.self_weight_elements[..i].iter().map(|e| e.thickness.max(0.01)).sum::<f64>(), layout.self_weight),
             "roofs" => format!("{i}|{:?}", layout.roof(i)),
             "accidentalCases" => format!("{i}/{}", d.accidental_cases.len()),
@@ -379,7 +377,7 @@ fn extra(d: &model::En1991Snapshot, layout: &Layout, slots: &[(f64, f64)], which
             "roofSurfaces" => format!("{:?}", super::collections::surface_span(d, i)),
             "dynamicElements" => format!("{:?}", super::wave3::element_origin(d, i)),
             "internalExplosions" => format!("{:?}", super::wave3::room_origin(d, i)),
-            "cases" => d.cases.iter().filter(|c| case_declared(c)).nth(i).and_then(|c| layout.case(&c.id)).map_or_else(String::new, |pose| format!("{pose:?}")),
+            "cases" => layout.case(&d.cases[i].id).map_or_else(|| format!("{:?}", layout.building), |pose| format!("{pose:?}")),
             _ => String::new(),
         },
         Which::Global(global::ENVELOPE | global::WIND_QP | global::THERMAL) => roof_form(d),
@@ -450,7 +448,7 @@ fn rows_of(d: &model::En1991Snapshot) -> Vec<(&'static str, Vec<&str>)> {
         ("railDerailments", d.rail_derailments.iter().map(|e| e.id.as_str()).collect()),
         ("railLoadGroups", d.rail_load_groups.iter().map(|e| e.id.as_str()).collect()),
         ("dustExplosions", d.dust_explosions.iter().map(|e| e.id.as_str()).collect()),
-        ("cases", d.cases.iter().filter(|e| case_declared(e)).map(|e| e.id.as_str()).collect()),
+        ("cases", d.cases.iter().map(|e| e.id.as_str()).collect()),
     ]
 }
 

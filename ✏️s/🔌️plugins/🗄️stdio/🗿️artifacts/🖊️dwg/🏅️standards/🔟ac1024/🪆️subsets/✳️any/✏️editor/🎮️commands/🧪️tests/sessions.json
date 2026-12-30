@@ -1,0 +1,32 @@
+[
+  {
+    "window": "left",
+    "tool": "line",
+    "action": "canvasPointerDown",
+    "args": {
+      "worldX": 10,
+      "worldY": 15
+    },
+    "leftPress": true,
+    "rightPress": false
+  },
+  {
+    "window": "right",
+    "tool": "circle",
+    "action": "canvasPointerDown",
+    "args": {
+      "worldX": 40,
+      "worldY": 50
+    },
+    "leftPress": true,
+    "rightPress": true
+  },
+  {
+    "window": "left",
+    "tool": "line",
+    "action": "canvasEscape",
+    "args": {},
+    "leftPress": false,
+    "rightPress": true
+  }
+]

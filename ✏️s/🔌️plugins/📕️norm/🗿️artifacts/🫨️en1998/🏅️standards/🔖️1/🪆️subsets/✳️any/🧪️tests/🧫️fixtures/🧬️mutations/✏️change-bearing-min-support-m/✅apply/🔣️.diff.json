@@ -88,7 +88,8 @@
           "stiffnessNPerM": null,
           "dRdM": null,
           "seatLengthM": null,
-          "minSupportLengthM": 0.8
+          "minSupportLengthM": 0.8,
+          "offsetDisplacementM": null
         }
       }
     ]
@@ -136,6 +137,12 @@
     "modified": []
   },
   "cases": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "tankShellAssessments": {
     "removed": [],
     "inserted": [],
     "moved": [],

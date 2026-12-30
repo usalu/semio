@@ -1,0 +1,172 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🟦️.ts
+@@ -15,8 +15,10 @@
+ import {spoolBoundV1,spoolLengthV1} from "./📏️spool-size/🟦️.ts";
+ import {installFleetUnitV1} from "./📥️adopt/🟦️.ts";
+ import {recordSeedSlotV1,seededClientV1,seedDirectoryV1} from "./🌱️seed/🟦️.ts";
+-import {decodeProtobufV1,encodeProtobufV1,REAPI_V1} from "../../../../🏗️build/🌐️remote-execution/📡️wire/📦️protobuf/🟦️.ts";
+ import {readFleetNoteV1} from "./📄️regular-read/🟦️.ts";
++import {parseRootHintV1,publishRootHintByKeyV1,rootHintKeyV1,type RootKindV1} from "./🌳️root-hint/🟦️.ts";
++export {publishRootHintByKeyV1,rootHintKeyV1,parseRootHintV1,type RootKindV1};
++export {ROOT_KINDS_V1,rootHintBytesV1} from "./🌳️root-hint/🟦️.ts";
+ 
+ const fleet=FLEET_POLICY_V1;
+ type Environment=Readonly<Record<string,string|undefined>>;
+@@ -163,24 +165,6 @@
+ }
+ 
+ /** 🌳️ The directories of a machine a compiled unit can hold although its source never names them: the kinds a unit is keyed on when it does (`lane` is no kind: a lane directory belongs to one lane of one machine, a unit holding it is not shared). */
+-export const ROOT_KINDS_V1=Object.freeze(["cargo-home","cwd","manifest","rustup-home","workspace"] as const);
+-export type RootKindV1=typeof ROOT_KINDS_V1[number];
+-
+-/** 🌳️ Where the root hint of a unit lives: an action result beside the neutral key of the unit, so a machine that finds it knows the unit is keyed on its directories. */
+-export const rootHintKeyV1=(neutralKey:string):string=>createHash("sha256").update(JSON.stringify(["semio.cargo.unit-cache.root-hint/v1",neutralKey])).digest("hex");
+-
+-/** 🌳️ The root hint: an action result whose inline standard output names the kinds of directory the unit holds. */
+-export const rootHintBytesV1=(kinds:readonly string[]):Uint8Array=>encodeProtobufV1(REAPI_V1.actionResult,{stdout_raw:Buffer.from(JSON.stringify({version:1,roots:[...new Set(kinds)].sort()})),exit_code:0});
+-
+-/** 🌳️ The kinds a root hint names (sorted, without duplicates); `undefined` for anything that is not a hint of the closed shape. */
+-export function parseRootHintV1(bytes:Uint8Array):readonly RootKindV1[]|undefined{
+- try{
+-  const result=decodeProtobufV1(REAPI_V1.actionResult,bytes),value=JSON.parse(Buffer.from(result.stdout_raw as Uint8Array).toString("utf8")) as {version:unknown;roots:unknown};
+-  if(value.version!==1||!Array.isArray(value.roots)||value.roots.length===0||!value.roots.every(kind=>(ROOT_KINDS_V1 as readonly unknown[]).includes(kind)))return undefined;
+-  return [...new Set(value.roots as RootKindV1[])].sort();
+- }catch{return undefined;}
+-}
+-
+ /** 🌳️ The directories a unit is keyed on for the given kinds, as sorted `kind=path` texts; `undefined` when this machine lacks one of them. */
+ export function rootPathsV1(kinds:readonly string[],named:Readonly<Record<string,string|undefined>>):readonly string[]|undefined{
+  const rows=[...new Set(kinds)].sort().map(kind=>{const value=named[kind];return value===undefined||value===""?undefined:kind+"="+value;});
+@@ -225,18 +209,6 @@
+  return publishRootHintByKeyV1(neutral.client,neutral.key,kinds);
+ }
+ 
+-/** 🌳️ `publishRootHintV1` for a client and the neutral key of the unit (the upload worker publishes the hint of a unit that was compiled while the cache was unreachable). */
+-export async function publishRootHintByKeyV1(client:FleetClientV1,neutralKey:string,kinds:readonly string[],signal?:AbortSignal):Promise<readonly RootKindV1[]|undefined>{
+- try{
+-  if(signal?.aborted||!client.settings.upload||!client.usable())return undefined;
+-  const key=rootHintKeyV1(neutralKey),stored=await client.storeResult(key,rootHintBytesV1(kinds),key,signal);
+-  if(signal?.aborted)return undefined;
+-  if(stored==="stored")return parseRootHintV1(rootHintBytesV1(kinds));
+-  if(stored!=="diverged")return undefined;
+-  const answer=await client.getResult(key,signal);return signal?.aborted||typeof answer==="string"?undefined:parseRootHintV1(answer);
+- }catch{return undefined;}
+-}
+-
+ /** 🫀️ Claims the key of a unit for this process and keeps the claim alive; `undefined` when another machine holds it or the fleet cannot say. */
+ export async function holdFleetKeyV1(unit:FleetUnitV1):Promise<FleetHoldV1|undefined>{
+  try{const claim=await unit.client.claim(unit.key,unit.owner,fleet.claim.ttlMilliseconds);return claim.state==="granted"?hold(unit):undefined;}catch{return undefined;}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/⚙️core.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/⚙️core.ts
+@@ -15,7 +15,9 @@
+ import {spoolBoundV1,spoolLengthV1} from "./📏️spool-size/🟦️.ts";
+ import {installFleetUnitV1} from "./📥️adopt/🟦️.ts";
+ import {recordSeedSlotV1,seededClientV1,seedDirectoryV1} from "./🌱️seed/🟦️.ts";
+-import {decodeProtobufV1,encodeProtobufV1,REAPI_V1} from "../../../../🏗️build/🌐️remote-execution/📡️wire/📦️protobuf/🟦️.ts";
++import {parseRootHintV1,publishRootHintByKeyV1,rootHintKeyV1,type RootKindV1} from "./🌳️root-hint/🟦️.ts";
++export {publishRootHintByKeyV1,rootHintKeyV1,parseRootHintV1,type RootKindV1};
++export {ROOT_KINDS_V1,rootHintBytesV1} from "./🌳️root-hint/🟦️.ts";
+ 
+ const fleet=FLEET_POLICY_V1;
+ type Environment=Readonly<Record<string,string|undefined>>;
+@@ -157,24 +159,6 @@
+ }
+ 
+ /** 🌳️ The directories of a machine a compiled unit can hold although its source never names them: the kinds a unit is keyed on when it does (`lane` is no kind: a lane directory belongs to one lane of one machine, a unit holding it is not shared). */
+-export const ROOT_KINDS_V1=Object.freeze(["cargo-home","cwd","manifest","rustup-home","workspace"] as const);
+-export type RootKindV1=typeof ROOT_KINDS_V1[number];
+-
+-/** 🌳️ Where the root hint of a unit lives: an action result beside the neutral key of the unit, so a machine that finds it knows the unit is keyed on its directories. */
+-export const rootHintKeyV1=(neutralKey:string):string=>createHash("sha256").update(JSON.stringify(["semio.cargo.unit-cache.root-hint/v1",neutralKey])).digest("hex");
+-
+-/** 🌳️ The root hint: an action result whose inline standard output names the kinds of directory the unit holds. */
+-export const rootHintBytesV1=(kinds:readonly string[]):Uint8Array=>encodeProtobufV1(REAPI_V1.actionResult,{stdout_raw:Buffer.from(JSON.stringify({version:1,roots:[...new Set(kinds)].sort()})),exit_code:0});
+-
+-/** 🌳️ The kinds a root hint names (sorted, without duplicates); `undefined` for anything that is not a hint of the closed shape. */
+-export function parseRootHintV1(bytes:Uint8Array):readonly RootKindV1[]|undefined{
+- try{
+-  const result=decodeProtobufV1(REAPI_V1.actionResult,bytes),value=JSON.parse(Buffer.from(result.stdout_raw as Uint8Array).toString("utf8")) as {version:unknown;roots:unknown};
+-  if(value.version!==1||!Array.isArray(value.roots)||value.roots.length===0||!value.roots.every(kind=>(ROOT_KINDS_V1 as readonly unknown[]).includes(kind)))return undefined;
+-  return [...new Set(value.roots as RootKindV1[])].sort();
+- }catch{return undefined;}
+-}
+-
+ /** 🌳️ The directories a unit is keyed on for the given kinds, as sorted `kind=path` texts; `undefined` when this machine lacks one of them. */
+ export function rootPathsV1(kinds:readonly string[],named:Readonly<Record<string,string|undefined>>):readonly string[]|undefined{
+  const rows=[...new Set(kinds)].sort().map(kind=>{const value=named[kind];return value===undefined||value===""?undefined:kind+"="+value;});
+@@ -219,17 +203,6 @@
+  return publishRootHintByKeyV1(neutral.client,neutral.key,kinds);
+ }
+ 
+-/** 🌳️ `publishRootHintV1` for a client and the neutral key of the unit (the upload worker publishes the hint of a unit that was compiled while the cache was unreachable). */
+-export async function publishRootHintByKeyV1(client:FleetClientV1,neutralKey:string,kinds:readonly string[]):Promise<readonly RootKindV1[]|undefined>{
+- try{
+-  if(!client.settings.upload||!client.usable())return undefined;
+-  const key=rootHintKeyV1(neutralKey),stored=await client.putResult(key,rootHintBytesV1(kinds),key);
+-  if(stored===true)return parseRootHintV1(rootHintBytesV1(kinds));
+-  if(stored!=="diverged")return undefined;
+-  const answer=await client.getResult(key);return typeof answer==="string"?undefined:parseRootHintV1(answer);
+- }catch{return undefined;}
+-}
+-
+ /** 🫀️ Claims the key of a unit for this process and keeps the claim alive; `undefined` when another machine holds it or the fleet cannot say. */
+ export async function holdFleetKeyV1(unit:FleetUnitV1):Promise<FleetHoldV1|undefined>{
+  try{const claim=await unit.client.claim(unit.key,unit.owner,fleet.claim.ttlMilliseconds);return claim.state==="granted"?hold(unit):undefined;}catch{return undefined;}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🌳️root-hint/🟦️.ts
+@@ -0,0 +1,35 @@
++/** 🌳️ The root hint of a unit: where it lives, its bytes and its publication, for the compile path and the whole fleet client alike.
++ * @see ../🧪️tests/🌳️rooted/🟦️cancel.test.ts */
++import{createHash}from"node:crypto";
++import type{FleetClientV1}from"../📡️client/🟦️.ts";
++import{decodeProtobufV1,encodeProtobufV1,REAPI_V1}from"../../../../../🏗️build/🌐️remote-execution/📡️wire/📦️protobuf/🟦️.ts";
++
++export const ROOT_KINDS_V1=Object.freeze(["cargo-home","cwd","manifest","rustup-home","workspace"] as const);
++export type RootKindV1=typeof ROOT_KINDS_V1[number];
++
++/** 🌳️ Where the root hint of a unit lives: an action result beside the neutral key of the unit, so a machine that finds it knows the unit is keyed on its directories. */
++export const rootHintKeyV1=(neutralKey:string):string=>createHash("sha256").update(JSON.stringify(["semio.cargo.unit-cache.root-hint/v1",neutralKey])).digest("hex");
++
++/** 🌳️ The root hint: an action result whose inline standard output names the kinds of directory the unit holds. */
++export const rootHintBytesV1=(kinds:readonly string[]):Uint8Array=>encodeProtobufV1(REAPI_V1.actionResult,{stdout_raw:Buffer.from(JSON.stringify({version:1,roots:[...new Set(kinds)].sort()})),exit_code:0});
++
++/** 🌳️ The kinds a root hint names (sorted, without duplicates); `undefined` for anything that is not a hint of the closed shape. */
++export function parseRootHintV1(bytes:Uint8Array):readonly RootKindV1[]|undefined{
++ try{
++  const result=decodeProtobufV1(REAPI_V1.actionResult,bytes),value=JSON.parse(Buffer.from(result.stdout_raw as Uint8Array).toString("utf8")) as {version:unknown;roots:unknown};
++  if(value.version!==1||!Array.isArray(value.roots)||value.roots.length===0||!value.roots.every(kind=>(ROOT_KINDS_V1 as readonly unknown[]).includes(kind)))return undefined;
++  return [...new Set(value.roots as RootKindV1[])].sort();
++ }catch{return undefined;}
++}
++
++/** 🌳️ `publishRootHintV1` for a client and the neutral key of the unit (the upload worker publishes the hint of a unit that was compiled while the cache was unreachable). */
++export async function publishRootHintByKeyV1(client:FleetClientV1,neutralKey:string,kinds:readonly string[],signal?:AbortSignal):Promise<readonly RootKindV1[]|undefined>{
++ try{
++  if(signal?.aborted||!client.settings.upload||!client.usable())return undefined;
++  const key=rootHintKeyV1(neutralKey),stored=await client.storeResult(key,rootHintBytesV1(kinds),key,signal);
++  if(signal?.aborted)return undefined;
++  if(stored==="stored")return parseRootHintV1(rootHintBytesV1(kinds));
++  if(stored!=="diverged")return undefined;
++  const answer=await client.getResult(key,signal);return signal?.aborted||typeof answer==="string"?undefined:parseRootHintV1(answer);
++ }catch{return undefined;}
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🧪️tests/🌳️rooted/🟦️cancel.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🧪️tests/🌳️rooted/🟦️cancel.test.ts
+@@ -1,8 +1,16 @@
+ import {expect,test} from "bun:test";
+-import {publishRootHintByKeyV1,rootHintBytesV1} from "../../🟦️.ts";
++import {publishRootHintByKeyV1,rootHintBytesV1} from "../../🌳️root-hint/🟦️.ts";
++import * as fleet from "../../🟦️.ts";
++import * as compile from "../../⚙️core.ts";
+ import rows from "./🔣️cancel.json" with {type:"json"};
+ test("root hint publication observes enclosing cancellation",async()=>{
+  for(const row of rows){const stop=new AbortController();let store=0,fetch=0;const client={settings:{upload:true},usable:()=>true,storeResult:async(_key:string,_bytes:Uint8Array,_slot:string,signal?:AbortSignal)=>{store++;expect(signal).toBe(stop.signal);if(row.stage==="store")stop.abort();return "diverged";},getResult:async(_key:string,signal?:AbortSignal)=>{fetch++;expect(signal).toBe(stop.signal);if(row.stage==="fetch")stop.abort();return rootHintBytesV1(["workspace"]);}};
+   if(row.stage==="before")stop.abort();const result=await publishRootHintByKeyV1(client as never,"key",["workspace"],stop.signal);expect(store,row.stage).toBe(row.store);expect(fetch,row.stage).toBe(row.fetch);expect(result!==undefined,row.stage).toBe(row.result);
+  }
+ });
++test("the fleet client and the compile path publish a root hint through the one publication",async()=>{
++ for(const path of[fleet,compile]){expect(path.publishRootHintByKeyV1).toBe(publishRootHintByKeyV1);
++  let stored=0;const client={settings:{upload:true},usable:()=>true,storeResult:async()=>{stored++;return "stored";}};
++  expect(await path.publishRootHintV1({client,key:"key"} as never,["workspace"])).toEqual(["workspace"]);expect(stored).toBe(1);
++ }
++});

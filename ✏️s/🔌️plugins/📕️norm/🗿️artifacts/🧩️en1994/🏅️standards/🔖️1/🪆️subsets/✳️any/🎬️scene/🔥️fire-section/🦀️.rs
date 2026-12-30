@@ -23,7 +23,7 @@ const REBAR_STRIP_M: f64 = 0.3;
 const STEP_MIN: f64 = 5.0;
 
 fn scalars(times: &[f64], value: impl Fn(usize, usize) -> f64, rows: usize, columns: usize) -> Vec<ScalarField> {
-    times.iter().enumerate().map(|(k, t)| ScalarField { id: fire_field_id(*t), unit: QuantityKind::Temperature, samples: FieldSamples::Vertex { values: grid_values(rows, columns, |r, c| value(k, r * columns + c)) } }).collect()
+    times.iter().enumerate().map(|(k, t)| ScalarField { id: fire_field_id(*t), unit: QuantityKind::Temperature, samples: FieldSamples::Vertex { values: grid_values(rows, columns, |r, c| semio_s_plugin_norm_compliance::UnitId::Celsius.to_si(value(k, r * columns + c))) } }).collect()
 }
 
 fn stops(times: &[f64]) -> String {
@@ -51,14 +51,14 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, f: &BeamFacts, out: &
     let active = |fields: &[ScalarField]| fields[fields.len() - 1].id.clone();
     let legend = |out: &mut Out| {
         if !out.legends.iter().any(|l| l.id == FIRE_LEGEND) {
-            out.legends.push(Legend { id: FIRE_LEGEND.into(), title: loc("Section temperature θ in the standard fire (°C)", "Querschnittstemperatur θ im Normbrand (°C)"), scale: LegendScale::Scalar { field_id: fire_field_id(times[times.len() - 1]), map: ColourMapRef { id: RampId::Warm.wire().into(), min: 20.0, max: FIRE_MAX_C }, unit: QuantityKind::Temperature } });
+            out.legends.push(Legend { id: FIRE_LEGEND.into(), title: loc("Section temperature θ in the standard fire (°C)", "Querschnittstemperatur θ im Normbrand (°C)"), scale: LegendScale::Scalar { field_id: fire_field_id(times[times.len() - 1]), map: ColourMapRef { id: RampId::Warm.wire().into(), min: semio_s_plugin_norm_compliance::UnitId::Celsius.to_si(20.0), max: semio_s_plugin_norm_compliance::UnitId::Celsius.to_si(FIRE_MAX_C) }, unit: QuantityKind::Temperature } });
         }
     };
 
     let (px, py) = (2, PLATE_POINTS);
     let steel_points: Vec<Vec3> = (0..py).flat_map(|j| (0..px).map(move |i| (i, j))).map(|(i, j)| pose.point(x, -half_steel + 2.0 * half_steel * i as f64, bottom + (top - bottom) * j as f64 / (py - 1) as f64)).collect();
     let steel_fields = scalars(&times, |k, _| points[k].steel_c, py, px);
-    let name = loc(&format!("Fire temperature plate of {}", f.beam.id), &format!("Brandtemperaturplatte von {}", f.beam.id));
+    let name = loc(&format!("Fire temperature plate of beam {}", crate::checks::names::short(&f.beam.id)), &format!("Brandtemperaturplatte von Träger {}", crate::checks::names::short(&f.beam.id)));
     let detail = loc(
         &format!("Uniform temperature of the protected steel section at mid-span after {list} min of ISO 834 (A_p/V = {:.0} 1/m, board {:.0} mm); θ_a = {:.0} °C at the end (lumped capacity, no gradient over the profile).", fire.am_v, fire.board_m * 1e3, end.steel_c),
         &format!("Gleichmäßige Temperatur des geschützten Stahlquerschnitts in Feldmitte nach {list} min ISO 834 (A_p/V = {:.0} 1/m, Bekleidung {:.0} mm); θ_a = {:.0} °C am Ende (konzentrierte Kapazität, ohne Gradient über das Profil).", fire.am_v, fire.board_m * 1e3, end.steel_c),
@@ -78,7 +78,7 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, f: &BeamFacts, out: &
     let depth = |r: usize| ys * r as f64 / (rows - 1) as f64;
     let slab_points: Vec<Vec3> = (0..rows).flat_map(|r| (0..cols).map(move |c| (r, c))).map(|(r, c)| pose.point(x, across(c), top + depth(r))).collect();
     let slab_fields = scalars(&times, |k, i| slab_value(&fields[k], across(i % cols), depth(i / cols) * fire.thermal_m / ys), rows, cols);
-    let name = loc(&format!("Fire temperature plate of the slab of {}", f.beam.id), &format!("Brandtemperaturplatte der Platte von {}", f.beam.id));
+    let name = loc(&format!("Fire temperature plate of the slab of beam {}", crate::checks::names::short(&f.beam.id)), &format!("Brandtemperaturplatte der Platte von Träger {}", crate::checks::names::short(&f.beam.id)));
     let detail = loc(
         &format!("Temperatures θ of the slab section at mid-span after {list} min of ISO 834 from two-dimensional heat conduction (fire on the soffit, the steel flange shields {:.0} mm of it); soffit {:.0} °C, reinforcement layer {:.0} °C, slab top {:.0} °C at the end (equivalent solid slab of h_eff = {:.0} mm for the {:.0} mm deck, h_c + h_p·b_0/pitch; unverified: ndp.en1994.1-2.{{concrete-conduction,alpha-unexposed,rho-concrete,heff}}).", f.steel.width_m * 1e3, end.soffit_c, end.rebar_c, end.slab_top_c, fire.thermal_m * 1e3, ys * 1e3),
         &format!("Temperaturen θ des Plattenquerschnitts in Feldmitte nach {list} min ISO 834 aus zweidimensionaler Wärmeleitung (Brand an der Unterseite, der Stahlflansch schirmt {:.0} mm davon ab); Unterseite {:.0} °C, Bewehrungslage {:.0} °C, Plattenoberseite {:.0} °C am Ende (äquivalente Vollplatte mit h_eff = {:.0} mm für die {:.0} mm dicke Decke, h_c + h_p·b_0/Teilung; ungeprüft: ndp.en1994.1-2.{{concrete-conduction,alpha-unexposed,rho-concrete,heff}}).", f.steel.width_m * 1e3, end.soffit_c, end.rebar_c, end.slab_top_c, fire.thermal_m * 1e3, ys * 1e3),
@@ -94,10 +94,10 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, f: &BeamFacts, out: &
     let z = f.depth - HOGGING_REBAR_DEPTH_M;
     let strip: Vec<Vec3> = [x - REBAR_STRIP_M / 2.0, x + REBAR_STRIP_M / 2.0].iter().flat_map(|xs| [-half, half].map(|y| pose.point(*xs, y, z))).collect();
     let rebar_fields = scalars(&times, |k, _| points[k].rebar_c, 2, 2);
-    let name = loc(&format!("Reinforcement temperature of {}", f.beam.id), &format!("Bewehrungstemperatur von {}", f.beam.id));
+    let name = loc(&format!("Reinforcement temperature of beam {}", crate::checks::names::short(&f.beam.id)), &format!("Bewehrungstemperatur von Träger {}", crate::checks::names::short(&f.beam.id)));
     let detail = loc(
-        &format!("Temperature of the reinforcement layer {:.0} mm below the slab top after {list} min of ISO 834: {:.0} °C at the end, k_s,θ = {:.2} of the strength ({} bars, EN 1992-1-2 Table 3.2a; read from the slab field; unverified: ndp.en1994.1-2.ks.*).", HOGGING_REBAR_DEPTH_M * 1e3, end.rebar_c, end.rebar_ks, fire.rebar.wire()),
-        &format!("Temperatur der Bewehrungslage {:.0} mm unter der Plattenoberseite nach {list} min ISO 834: {:.0} °C am Ende, k_s,θ = {:.2} der Festigkeit ({}-Stäbe, EN 1992-1-2 Tabelle 3.2a; aus dem Plattenfeld gelesen; ungeprüft: ndp.en1994.1-2.ks.*).", HOGGING_REBAR_DEPTH_M * 1e3, end.rebar_c, end.rebar_ks, fire.rebar.wire()),
+        &format!("Temperature of the reinforcement layer {:.0} mm below the slab top after {list} min of ISO 834: {:.0} °C at the end, k_s,θ = {:.2} of the strength ({} bars, EN 1992-1-2 Table 3.2a; read from the slab field; unverified: ndp.en1994.1-2.ks.*).", HOGGING_REBAR_DEPTH_M * 1e3, end.rebar_c, end.rebar_ks, fire.rebar.wire().replace('_', " ")),
+        &format!("Temperatur der Bewehrungslage {:.0} mm unter der Plattenoberseite nach {list} min ISO 834: {:.0} °C am Ende, k_s,θ = {} der Festigkeit ({}, EN 1992-1-2 Tabelle 3.2a; aus dem Plattenfeld gelesen; ungeprüft: ndp.en1994.1-2.ks.*).", HOGGING_REBAR_DEPTH_M * 1e3, end.rebar_c, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", end.rebar_ks)), fire.rebar.german()),
     );
     let spec = surface(format!("{}:fire-rebar", f.beam.id), "beams", strip.clone(), 2, 2, MaterialRole::Rebar, name)
         .bound(fire_binding(input.report, RESISTANCE_PREFIX, &f.beam.id))
@@ -123,7 +123,7 @@ fn temperatures(f: &BeamFacts, points: &[Point], end: f64, report: &CheckReport)
     let (gas, steel, soffit, rebar, top) = (list(points, &|p| p.gas_c), list(points, &|p| p.steel_c), list(points, &|p| p.soffit_c), list(points, &|p| p.rebar_c), list(points, &|p| p.slab_top_c));
     Diagram2d {
         id: format!("fire-temperature:{id}"),
-        title: loc(&format!("Section temperatures in the fire – {id}"), &format!("Querschnittstemperaturen im Brand – {id}")),
+        title: loc(&format!("Section temperatures in the fire – beam {}", crate::checks::names::short(id)), &format!("Querschnittstemperaturen im Brand – Träger {}", crate::checks::names::short(id))),
         description: loc(
             &format!("Temperatures over the ISO 834 duration: gas, protected steel (lumped capacity, EN 1993-1-2 Eq. 4.27), and the mean of the slab soffit, the reinforcement layer and the slab top from the two-dimensional slab field; at {end:.0} min the steel is {:.0} °C, the reinforcement {:.0} °C (values listed as unverified in the NDP registry: ndp.en1994.1-2.*). The 3D plates show the same fields.", last.steel_c, last.rebar_c),
             &format!("Temperaturen über die ISO-834-Branddauer: Gas, geschützter Stahl (konzentrierte Kapazität, EN 1993-1-2 Gl. 4.27) sowie die Mittelwerte von Plattenunterseite, Bewehrungslage und Plattenoberseite aus dem zweidimensionalen Plattenfeld; nach {end:.0} min hat der Stahl {:.0} °C, die Bewehrung {:.0} °C (Werte im NDP-Register als ungeprüft geführt: ndp.en1994.1-2.*). Die 3D-Platten zeigen dieselben Felder.", last.steel_c, last.rebar_c),
@@ -140,7 +140,7 @@ fn temperatures(f: &BeamFacts, points: &[Point], end: f64, report: &CheckReport)
             id: "steel-end".into(),
             at: Vec2::new(end, last.steel_c),
             shape: MarkerShape::Diamond,
-            tone: check.map_or(Tone::Neutral, |c| dg::tone_of_ratio(c.utilization)),
+            tone: dg::tone_of_check(check),
             label: loc(&format!("θ_a = {:.0} °C after {end:.0} min", last.steel_c), &format!("θ_a = {:.0} °C nach {end:.0} min", last.steel_c)),
             utilisation: check.map(|c| c.utilization),
             bound_check: check.map(|c| c.id.clone()),
@@ -166,16 +166,17 @@ fn resistance(f: &BeamFacts, points: &[Point], end: f64, report: &CheckReport) -
     let id = f.beam.id.as_str();
     let last = &points[points.len() - 1];
     let check = fire_check(report, RESISTANCE_PREFIX, id);
-    let m_ed = part_en1990::fire_combination(&f.beam.actions, f.beam.span_m, f.beam.adjacent_span_m, f.beam.support, f.beam.spacing_m, f.annex, f.reliability_class).m_nm / 1e3;
+    let m_ed = part_en1990::fire_combination(&f.beam.actions, f.beam.span_m, f.beam.adjacent_span_m, f.beam.support, f.beam.spacing_m, f.annex, f.reliability_class);
+    let m_ed = m_ed.m_nm.max(m_ed.m_hog_nm) / 1e3;
     let (steel_only, with_kc) = (list(points, &|p| p.reduced.steel_only_nm / 1e3), list(points, &|p| p.reduced.m_nm / 1e3));
     let cold = points[0].reduced.steel_only_nm / 1e3;
     let upper = (cold.max(m_ed) * 1.1).max(1.0);
     Diagram2d {
         id: format!("fire-resistance:{id}"),
-        title: loc(&format!("Reduced plastic moment resistance over the fire duration – {id}"), &format!("Abgeminderte plastische Momententragfähigkeit über die Branddauer – {id}")),
+        title: loc(&format!("Reduced plastic moment resistance over the fire duration – beam {}", crate::checks::names::short(id)), &format!("Abgeminderte plastische Momententragfähigkeit über die Branddauer – Träger {}", crate::checks::names::short(id))),
         description: loc(
             &format!("M_fi,Rd(t) of the full-connection sagging section with k_y,θ(θ_a) on the steel (the model of the fire bending check, EN 1994-1-2 4.3.4.2) and additionally with the mean k_c,θ of the slab compression zone from the slab field, against the fire design moment M_fi,Ed = {m_ed:.1} kNm; at {end:.0} min M_fi,Rd = {:.1} kNm (cold {cold:.1} kNm, k_y,θ = {:.2}, k_c,θ = {:.2}; unverified: ndp.en1994.1-2.tables, ndp.en1994.1-2.kc-theta).", last.reduced.steel_only_nm / 1e3, last.reduced.ky, last.reduced.kc),
-            &format!("M_fi,Rd(t) des Querschnitts bei voller Verdübelung im Feld mit k_y,θ(θ_a) am Stahl (Modell des Brandbiegenachweises, EN 1994-1-2 4.3.4.2) und zusätzlich mit dem mittleren k_c,θ der Druckzone der Platte aus dem Plattenfeld, gegen das Bemessungsmoment im Brandfall M_fi,Ed = {m_ed:.1} kNm; nach {end:.0} min ist M_fi,Rd = {:.1} kNm (kalt {cold:.1} kNm, k_y,θ = {:.2}, k_c,θ = {:.2}; ungeprüft: ndp.en1994.1-2.tables, ndp.en1994.1-2.kc-theta).", last.reduced.steel_only_nm / 1e3, last.reduced.ky, last.reduced.kc),
+            &format!("M_fi,Rd(t) des Querschnitts bei voller Verdübelung im Feld mit k_y,θ(θ_a) am Stahl (Modell des Brandbiegenachweises, EN 1994-1-2 4.3.4.2) und zusätzlich mit dem mittleren k_c,θ der Druckzone der Platte aus dem Plattenfeld, gegen das Bemessungsmoment im Brandfall M_fi,Ed = {} kNm; nach {end:.0} min ist M_fi,Rd = {} kNm (kalt {} kNm, k_y,θ = {}, k_c,θ = {}; ungeprüft: ndp.en1994.1-2.tables, ndp.en1994.1-2.kc-theta).", semio_s_plugin_norm_compliance::german_number(format_args!("{m_ed:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", last.reduced.steel_only_nm / 1e3)), semio_s_plugin_norm_compliance::german_number(format_args!("{cold:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", last.reduced.ky)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", last.reduced.kc))),
         ),
         axes: vec![minutes_axis(end), dg::axis("Moment M", "Moment M", QuantityKind::Moment, "kN·m", Some((0.0, upper)))],
         series: vec![
@@ -187,8 +188,8 @@ fn resistance(f: &BeamFacts, points: &[Point], end: f64, report: &CheckReport) -
             id: "rating".into(),
             at: Vec2::new(end, last.reduced.steel_only_nm / 1e3),
             shape: MarkerShape::Circle,
-            tone: check.map_or(Tone::Neutral, |c| dg::tone_of_ratio(c.utilization)),
-            label: loc(&format!("M_fi,Rd = {:.1} kNm after {end:.0} min, {:.0} % of M_pl,Rd", last.reduced.steel_only_nm / 1e3, last.reduced.steel_only_nm / 1e3 / cold.max(1e-9) * 100.0), &format!("M_fi,Rd = {:.1} kNm nach {end:.0} min, {:.0} % von M_pl,Rd", last.reduced.steel_only_nm / 1e3, last.reduced.steel_only_nm / 1e3 / cold.max(1e-9) * 100.0)),
+            tone: dg::tone_of_check(check),
+            label: loc(&format!("M_fi,Rd = {:.1} kNm after {end:.0} min, {:.0} % of M_pl,Rd", last.reduced.steel_only_nm / 1e3, last.reduced.steel_only_nm / 1e3 / cold.max(1e-9) * 100.0), &format!("M_fi,Rd = {} kNm nach {end:.0} min, {:.0} % von M_pl,Rd", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", last.reduced.steel_only_nm / 1e3)), last.reduced.steel_only_nm / 1e3 / cold.max(1e-9) * 100.0)),
             utilisation: check.map(|c| c.utilization),
             bound_check: check.map(|c| c.id.clone()),
             binding: None,

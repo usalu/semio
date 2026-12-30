@@ -33,6 +33,21 @@ fn a_storey_status_is_pass_up_to_the_limit_and_fail_above_without_a_limit_none()
 }
 
 #[test]
+fn the_storey_stack_shows_the_combined_shears_of_the_modal_analysis_and_not_the_sums_of_the_forces() {
+    use semio_s_artifact_norm_en1998_scene::response::{respond, site};
+    let mut document = semio_s_artifact_norm_en1998_model::En1998Snapshot::compliant_de_office();
+    document.buildings[0].analysis_method = semio_s_artifact_norm_en1998_model::AnalysisMethodChoice::Mrs;
+    document.buildings[0].storeys.iter_mut().for_each(|storey| (storey.stiffness_x, storey.stiffness_y) = (2.0e8, 2.0e8));
+    let systems = respond(&site(&document), &document.buildings[0]).systems;
+    let shown = storey_stack::direction_shears(&systems);
+    assert_eq!(shown.len(), systems.len());
+    for (system, (direction, shears)) in systems.iter().zip(&shown) {
+        assert_eq!((direction.as_str(), shears), (if system.along_y { "y" } else { "x" }, &system.shears));
+        assert!(shears[0] > 0.0 && shears[0] < system.forces.iter().sum::<f64>() * (1.0 - 1.0e-6), "{direction}");
+    }
+}
+
+#[test]
 fn the_row_paths_name_storeys_and_members_by_id() {
     assert_eq!(storey_stack::storey_path("B1", "S1", "heightM"), "buildings[id=B1].storeys[id=S1].heightM");
     assert_eq!(elements::member_path("B1", "M1", "rho"), "buildings[id=B1].members[id=M1].rho");

@@ -1,0 +1,9 @@
+# Placed raster print preflight
+
+Layout now checks a plain placed raster's effective pixels per inch on both axes at its authored frame size. A stretched image can have different resolutions on the two axes, so the lower resolution determines whether it falls below 150 PPI. A small placement can print clearly even when the file declares a low DPI. A large placement can lose print detail even when the file declares 300 DPI.
+
+The check uses the original pixel dimensions recorded for recognized raster links and the resolved frame bounds. Local rotation leaves the scale unchanged. Missing and modified links retain their diagnostic priority. Drawing links and vectors can carry raster previews, so the preview name alone cannot qualify their dimensions as original pixels. When the original raster dimensions are unavailable, preflight uses the link's existing metadata. Image cards continue to use their existing crop-aware preflight.
+
+The authored preflight function first disagreed with the independent SQLite fixture in `20261228T065004699Z-56632-t5yudg`. The expanded nine-case result passed in `20261228T065116142Z-59452-8blxet`, including enlarging a high-DPI source, placing a low-DPI source at small size, anisotropic scaling, the exact threshold, and Drawing and vector links. The repository test feeds these cases through the complete preflight panel in English and German. That mounted test and inclusion in a release are pending.
+
+A further case reproduced a duplicate warning for an image card whose recorded link resolution was low and whose pixels still provided 300 PPI at the placed size. The card now reports resolution through its pixel and crop check. Missing or modified link warnings still come from the link state. The independent regression failed in `20261228T065952236Z-81031-eucywu` and all ten cases passed in `20261228T070217452Z-86614-p90yaw`.

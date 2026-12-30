@@ -1,0 +1,20 @@
+[
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/name-owner.ts",
+    "before": "2ba3babf2bd8f141866ec91165f05ceab2fd02e66428fad40664b022bd6a89d4",
+    "after": "e25b3174adb1871e7357d09f7a83850314153010ad3b5c33a4c0a01ed3acdcb5",
+    "bytes": 35477
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/numeric-source.ts",
+    "before": "98f55212b9a58c24a41732d226fee79b10c7aba528e673644b18d6fba4b6cd1f",
+    "after": "ce2bf0078e72b6b6e6de3befb9d6ad3fb04b0f1f686e123a53643949c47096c4",
+    "bytes": 5474
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/earlier-property-panel.ts",
+    "before": "9449dee159b7a827006ed0765aa88e6b884ccdd61ca806c4d16f5c2b6ca7c51a",
+    "after": "2b848cef62fb5662a2f5099be4a6330cb4b77b62487909bfaa44ccdd797c0800",
+    "bytes": 34362
+  }
+]

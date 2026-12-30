@@ -1,0 +1,5 @@
+# 46e2 WFC 3D panel import
+
+The held guest rustc reported E0432 in the compiled `semio-s-artifact-wfc-3d-wfc3d/🪞️mirror/🦀️.rs:153`, which reexports `semio_s_artifact_wfc_3d_artifact_panel`. Both held and live editor manifests omitted the normal dependency even though the same WFC 3D workspace contains the real panel member. Added the exact local normal path to `…/✏️editor/📦️packages/🦀️rust/Cargo.toml`; its post-write SHA-256 was `b3c98f682b193ee0853e582e485e80682f441d0bfe2a4895b62ef75180527340`. No manually edited lock or workspace alias.
+
+Ticket check `wfc-3d-panel-dependency-check.py` failed on the missing edge before the edit (`20261229T220052231Z-25149-gcz84u`) and passed after (`20261229T220103110Z-25587-mf9pos`), verifying actual package, source and direct lack of a reverse editor dependency. An independent SQLite/TOML check found all ten `semio_s_artifact_wfc_3d_*` mirror imports represented in normal dependencies and resolved the new target package (`20261229T220117903Z-26030-2dzpgn`). The checks do not prove the full transitive dependency graph or a Rust typecheck; Cargo's normal lock and build owner must validate those. No compiler ran.

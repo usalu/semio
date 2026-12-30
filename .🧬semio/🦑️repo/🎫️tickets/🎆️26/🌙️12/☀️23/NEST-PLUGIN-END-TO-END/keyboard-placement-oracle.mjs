@@ -1,0 +1,21 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {polygonCentroid, polygonContains} from "d3-polygon";
+
+const [casePath, scenePath] = process.argv.slice(2);
+const fixture = JSON.parse(readFileSync(casePath));
+const {document} = JSON.parse(readFileSync(scenePath));
+const {id, stock, sheet, x, y} = fixture.args;
+const part = document.parts.find(row => row.id === id);
+const material = document.stock.find(row => row.id === stock);
+const contour = [part.outline.start, ...part.outline.segments.map(segment => segment.Line.to)];
+const centre = polygonCentroid(contour);
+assert.deepEqual([x - centre[0], y - centre[1]], fixture.expectedOrigin);
+const {width, height} = material.outline.Rectangle;
+assert.ok(sheet >= 1 && sheet <= fixture.stockQuantity);
+const bounds = [[0, 0], [width, 0], [width, height], [0, height]];
+assert.ok(contour.every(([a, b]) => polygonContains(bounds, [a + x - centre[0], b + y - centre[1]])));
+const placed = new Set(document.placements.filter(row => row.partId === id).map(row => row.copy));
+const copy = Array.from({length: part.quantity}, (_, index) => index).find(index => !placed.has(index));
+assert.equal(`${id}#${copy}`, fixture.selected);
+console.log("Keyboard placement geometry and copy identity match the independent oracle.");

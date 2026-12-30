@@ -1,0 +1,25 @@
+{
+  "selected": "part:zones-none",
+  "reason": "manual",
+  "maximumTurns": 100000,
+  "cases": [
+    {
+      "window": "fixture-seven-declined-starts",
+      "cancel": false,
+      "refusedQuotes": 7,
+      "observedBeforeEnd": false,
+      "declinedStart": true,
+      "faultCode": null,
+      "revisionDelta": 1
+    },
+    {
+      "window": "fixture-eight-declined-starts",
+      "cancel": false,
+      "refusedQuotes": 8,
+      "observedBeforeEnd": false,
+      "declinedStart": true,
+      "faultCode": "interactive-job.command-work-deadline",
+      "revisionDelta": 0
+    }
+  ]
+}

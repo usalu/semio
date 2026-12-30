@@ -1,0 +1,5 @@
+# Forms scheduler and profile at 04:59 UTC
+
+The active descriptor owner logged a scheduler receipt hit for identity `f2a44912746ad1c1d13ced335ec74ee521d7f792652f4258ff89834e1e9a91e6`, source `b3ff83056eb3ed8b2988c93dd6507da3e544b8f4cb0142860d11392800d69add`. Earlier NodeGraph and Editor logs show the same source digest with different scheduler identities (`20261227T045905977Z-64545-zsnpvg`). The scheduler owner checks the selected source, toolchain/environment identity and captured receipt before reuse; a descriptor hit does not prove a future Forms hit.
+
+The actual TypeScript profile render for the nested Forms workspace and release wasm32-wasip2 component identifies it as repository/runtime, role component. It renders target opt-level `s`, debug 0, 16 codegen units, incremental false and LTO off; host build override is opt-level 0, 256 codegen units and incremental false (`20261227T045929634Z-65201-nbrvco`). The existing fixture independently compared its selectors and constraints with Hub and Sourcing. No build was started.

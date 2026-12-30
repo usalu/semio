@@ -32,7 +32,7 @@
     "newSoilDensityKgM3": {
       "type": "number",
       "maximum": 23000,
-      "minimum": 0,
+      "exclusiveMinimum": 0,
       "x-semio-ui": {
         "widget": "stepper",
         "role": "value",

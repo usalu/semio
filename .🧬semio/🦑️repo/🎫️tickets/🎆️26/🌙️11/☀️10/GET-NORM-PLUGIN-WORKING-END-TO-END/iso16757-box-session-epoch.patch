@@ -1,0 +1,207 @@
+--- a/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🏗️construction/🦀️.rs
++++ b/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🏗️construction/🦀️.rs
+@@ -2,17 +2,25 @@
+ use super::*;
+ use semio_framework_job::{StepContext,OriginalTurnFailure,OperationId,Generation};
+ use semio_framework_value::RetirementDemand;
+-use std::sync::atomic::{AtomicU64,AtomicUsize,Ordering};
++use std::{cell::Cell,sync::atomic::{AtomicU64,AtomicUsize,Ordering}};
+ 
+ type KernelShell=ShellArc<RetainedOwnerGate<ManuallyDrop<Brep>>>;
+ type CacheShell=ShellArc<RetainedOwnerGate<ManuallyDrop<MeshCache>>>;
+ type ClaimsShell=ShellArc<RetainedOwnerGate<ManuallyDrop<FamilyClaims>>>;
+ type RetirementShell=ShellArc<RetainedOwnerGate<SessionRetirement>>;
+ 
+-#[derive(Clone,Copy,PartialEq,Eq)]
+-struct SourceIdentity{operation:OperationId,generation:Generation,parent:usize,recipient:usize,cancel:usize,clock:usize,epoch:Option<u64>}
++/// 🪪️ One original source across its turns: its operation, addresses and clock stay the same, while its actor epoch rises with every turn.
++#[derive(Clone)]
++pub(super) struct SourceIdentity{operation:OperationId,generation:Generation,parent:usize,recipient:usize,cancel:usize,clock:usize,epoch:Cell<Option<u64>>}
+ impl SourceIdentity{
+- fn read(cx:&StepContext<'_>)->Result<Self,ValueError>{Ok(Self{operation:cx.operation(),generation:cx.generation(),parent:cx.original_source_parent()?.source_identity()?,recipient:cx.original_recipient_identity(),cancel:cx.original_cancel_token()as*const _ as usize,clock:cx.clock_source()as usize,epoch:cx.original_source_epoch()})}
++ pub(super) fn read(cx:&StepContext<'_>)->Result<Self,ValueError>{Ok(Self{operation:cx.operation(),generation:cx.generation(),parent:cx.original_source_parent()?.source_identity()?,recipient:cx.original_recipient_identity(),cancel:cx.original_cancel_token()as*const _ as usize,clock:cx.clock_source()as usize,epoch:Cell::new(cx.original_source_epoch())})}
++ /// ⏭️ Follows the source into its present turn; another source, an earlier epoch or a missing epoch is refused.
++ pub(super) fn follow(&self,cx:&StepContext<'_>,refusal:&'static str)->Result<(),OriginalTurnFailure>{
++  let turn=Self::read(cx)?;let stable=|identity:&Self|(identity.operation,identity.generation,identity.parent,identity.recipient,identity.cancel,identity.clock);
++  let(last,epoch)=(self.epoch.get(),turn.epoch.get());
++  if stable(self)!=stable(&turn)||last.is_some()!=epoch.is_some()||epoch<last{return Err(ValueError::invariant(refusal).into())}
++  self.epoch.set(epoch);Ok(())
++ }
+ }
+ 
+ /// 🎟️ Returns the original capture after all native births and its paid handoff.
+@@ -32,7 +40,7 @@
+  pub fn phase(&self)->u8{self.phase}
+  pub fn begin_close(&mut self){self.closing=true;}
+  pub fn terminal_is_empty(&self)->bool{self.done&&self.kernel.is_none()&&self.cache.is_none()&&self.claims.is_none()&&self.counter.is_none()&&self.retirement.is_none()&&self.raw_kernel.is_none()&&self.raw_cache.is_none()&&self.raw_claims.is_none()&&self.ready.is_none()}
+- fn validate(&self,cx:&StepContext<'_>)->Result<SourceIdentity,OriginalTurnFailure>{let identity=SourceIdentity::read(cx)?;if self.identity.is_some_and(|original|original!=identity){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"Session construction requires its original source and recipient").into())}Ok(identity)}
++ fn validate(&self,cx:&StepContext<'_>)->Result<SourceIdentity,OriginalTurnFailure>{if let Some(original)=self.identity.as_ref(){original.follow(cx,"Session construction requires its original source and recipient")?;}Ok(SourceIdentity::read(cx)?)}
+  pub fn next_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{
+   if self.terminal_is_empty(){return Ok(Default::default())}if self.closing{return self.close_demand(body)}
+   let mut demand=RetirementDemand{depth:1,..Default::default()};
+--- a/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🏗️box-session/🦀️.rs
++++ b/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🏗️box-session/🦀️.rs
+@@ -1,32 +1,29 @@
+ //! 🧱️ Original paid construction of a box session and unpublished topology.
+-use super::{GeometryOperations, SessionCapture, SessionConstructionCursor, SolidPrimitive, SolidPublication};
+-use semio_framework_job::{Generation, OperationId, OriginalTurnFailure, StepContext};
++use super::{construction::SourceIdentity, GeometryOperations, SessionCapture, SessionConstructionCursor, SolidPrimitive, SolidPublication};
++use semio_framework_job::{OriginalTurnFailure, StepContext};
+ use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind};
+ 
+-#[derive(Clone, Copy, PartialEq, Eq)]
+-pub(super) struct Identity { operation: OperationId, generation: Generation, parent: usize, recipient: usize, cancel: usize, clock: usize, epoch: Option<u64> }
+-impl Identity {
+-    pub(super) fn read(cx: &StepContext<'_>) -> Result<Self, OriginalTurnFailure> {
+-        Ok(Self { operation: cx.operation(), generation: cx.generation(), parent: cx.original_source_parent()?.source_identity()?, recipient: cx.original_recipient_identity(), cancel: cx.original_cancel_token() as *const _ as usize, clock: cx.clock_source() as usize, epoch: cx.original_source_epoch() })
+-    }
+-}
+-
+ /// 🪪️ Carries the exact original source binding across the topology handoff.
+-pub struct BoxSessionSource { pub(super) identity: Identity }
++pub struct BoxSessionSource { pub(super) identity: SourceIdentity }
+ impl BoxSessionSource {
+     /// 🧭️ Verifies the source and recipient that paid for the original session.
+     pub fn validate(&self, cx: &StepContext<'_>) -> Result<(), OriginalTurnFailure> {
+-        if self.identity != Identity::read(cx)? { return Err(ValueError::invariant("box session requires its original source and recipient").into()); }
+-        Ok(())
++        self.identity.follow(cx, "box session requires its original source and recipient")
+     }
++    /// 🤝️ Follows the handed-over token into the turn of its next owner; a missing token or another source is refused.
++    pub(super) fn succeed(source: &Option<Self>, cx: &StepContext<'_>, refusal: &'static str) -> Result<SourceIdentity, OriginalTurnFailure> {
++        let identity = &source.as_ref().ok_or_else(|| ValueError::invariant(refusal))?.identity;
++        identity.follow(cx, refusal)?;
++        Ok(identity.clone())
++    }
+ }
+ 
+ /// 🏗️ Retains a real session and unpublished box until paid handoff or cancellation.
+-pub struct BoxSessionTopology { identity: Identity, dimensions: [f64; 3], constructor: SessionConstructionCursor, capture: Option<SessionCapture>, solid: Option<SolidPublication>, closing: bool, done: bool }
++pub struct BoxSessionTopology { identity: SourceIdentity, dimensions: [f64; 3], constructor: SessionConstructionCursor, capture: Option<SessionCapture>, solid: Option<SolidPublication>, closing: bool, done: bool }
+ impl BoxSessionTopology {
+     /// 🎟️ Admits the original construction frame with positive finite XYZ dimensions.
+     pub fn admit(operations: &'static dyn GeometryOperations, dimensions: [f64; 3], cx: &mut StepContext<'_>) -> Result<Option<Self>, OriginalTurnFailure> {
+-        let identity = Identity::read(cx)?;
++        let identity = SourceIdentity::read(cx)?;
+         if dimensions.iter().any(|value| !value.is_finite() || *value <= 0.0) { return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "positive finite box dimensions required").into()); }
+         let demand = RetirementDemand { copy_bytes: std::mem::size_of::<Self>(), depth: 1, ..Default::default() };
+         if cx.is_cancelled() || !cx.retained_work_can_enter(demand) || !cx.charge_work_unit() { return Ok(None); }
+@@ -34,8 +31,7 @@
+         Ok(Some(Self { identity, dimensions, constructor: SessionConstructionCursor::new(operations), capture: None, solid: None, closing: false, done: false }))
+     }
+     fn validate(&self, cx: &StepContext<'_>) -> Result<(), OriginalTurnFailure> {
+-        if self.identity != Identity::read(cx)? { return Err(ValueError::invariant("box session requires its original source and recipient").into()); }
+-        Ok(())
++        self.identity.follow(cx, "box session requires its original source and recipient")
+     }
+     /// 🧭️ Identifies the current bounded construction phase.
+     pub fn phase(&self) -> &'static str {
+@@ -90,7 +86,7 @@
+         let demand = self.next_demand(cx.retained_grant().maximum_copy_bytes)?;
+         if !cx.retained_work_can_enter(demand) || !cx.charge_work_unit() { return Ok(false); }
+         cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })?;
+-        *capture = self.capture.take(); *solid = self.solid.take(); *source = Some(BoxSessionSource { identity: self.identity }); self.done = true; Ok(true)
++        *capture = self.capture.take(); *solid = self.solid.take(); *source = Some(BoxSessionSource { identity: self.identity.clone() }); self.done = true; Ok(true)
+     }
+     /// 🛑 Begins rollback of all unpublished original owners.
+     pub fn begin_close(&mut self) { self.closing = true; if self.capture.is_none() { self.constructor.begin_close(); } }
+--- a/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🏗️box-publication/🦀️.rs
++++ b/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🏗️box-publication/🦀️.rs
+@@ -1,17 +1,16 @@
+ //! 🪪️ Original paid publication of an already-built box topology.
+-use super::{box_session::Identity, BoxSessionSource, SessionCapture, SolidPublication};
++use super::{construction::SourceIdentity, BoxSessionSource, SessionCapture, SolidPublication};
+ use semio_framework_job::{OriginalTurnFailure, StepContext};
+ use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind};
+ 
+ const KEY_BYTES: usize = 64;
+ 
+ /// 🧺 Retains the unpublished session, publication and stable writer key.
+-pub struct BoxSessionPublication { identity: Identity, capture: Option<SessionCapture>, solid: Option<SolidPublication>, keys: [String; 3], key_turn: usize, staged: bool, published: bool, closing: bool, done: bool }
++pub struct BoxSessionPublication { identity: SourceIdentity, capture: Option<SessionCapture>, solid: Option<SolidPublication>, keys: [String; 3], key_turn: usize, staged: bool, published: bool, closing: bool, done: bool }
+ impl BoxSessionPublication {
+     /// 🎟️ Admits both original topology owners together without taking them on denial.
+     pub fn admit(capture: &mut Option<SessionCapture>, solid: &mut Option<SolidPublication>, source: &mut Option<BoxSessionSource>, cx: &mut StepContext<'_>) -> Result<Option<Self>, OriginalTurnFailure> {
+-        let identity = Identity::read(cx)?;
+-        if source.as_ref().is_none_or(|source| source.identity != identity) { return Err(ValueError::invariant("box publication requires its original source token").into()); }
++        let identity = BoxSessionSource::succeed(source, cx, "box publication requires its original source token")?;
+         if capture.as_ref().and_then(SessionCapture::session).is_none() || !solid.as_ref().is_some_and(SolidPublication::topology_ready) { return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "box publication requires ready original topology").into()); }
+         let demand = RetirementDemand { copy_bytes: std::mem::size_of::<Self>() + std::mem::size_of::<Option<SessionCapture>>() + std::mem::size_of::<Option<SolidPublication>>() + std::mem::size_of::<Option<BoxSessionSource>>(), depth: 1, ..Default::default() };
+         if cx.original_source_total_grant().maximum_release_bytes < 3 * KEY_BYTES { return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "box keys exceed original release authority").into()); }
+@@ -22,8 +21,7 @@
+     }
+     /// 🛑 Admits orphaned unpublished owners solely for original paid rollback, including after cancellation.
+     pub fn admit_close(capture: &mut Option<SessionCapture>, solid: &mut Option<SolidPublication>, source: &mut Option<BoxSessionSource>, cx: &mut StepContext<'_>) -> Result<Option<Self>, OriginalTurnFailure> {
+-        let identity = Identity::read(cx)?;
+-        if source.as_ref().is_none_or(|source| source.identity != identity) { return Err(ValueError::invariant("box publication close requires its original source token").into()); }
++        let identity = BoxSessionSource::succeed(source, cx, "box publication close requires its original source token")?;
+         if capture.as_ref().and_then(SessionCapture::session).is_none() || !solid.as_ref().is_some_and(SolidPublication::topology_ready) { return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "box publication close requires ready original topology").into()); }
+         let demand = RetirementDemand { copy_bytes: std::mem::size_of::<Self>() + std::mem::size_of::<Option<SessionCapture>>() + std::mem::size_of::<Option<SolidPublication>>() + std::mem::size_of::<Option<BoxSessionSource>>(), depth: 1, ..Default::default() };
+         if !cx.retained_work_can_enter(demand) || !cx.charge_work_unit() { return Ok(None); }
+@@ -33,8 +31,7 @@
+     }
+     /// 🛑 Admits a handed-off certified session solely for original paid rollback.
+     pub fn admit_published_close(capture: &mut Option<SessionCapture>, key: &mut Option<String>, source: &mut Option<BoxSessionSource>, cx: &mut StepContext<'_>) -> Result<Option<Self>, OriginalTurnFailure> {
+-        let identity = Identity::read(cx)?;
+-        if source.as_ref().is_none_or(|source| source.identity != identity) { return Err(ValueError::invariant("box certified close requires its original source token").into()); }
++        let identity = BoxSessionSource::succeed(source, cx, "box certified close requires its original source token")?;
+         let capture_ref = capture.as_ref().ok_or_else(|| ValueError::invariant("box certified close requires its original session"))?;
+         let key_ref = key.as_ref().ok_or_else(|| ValueError::invariant("box certified close requires its original key"))?;
+         let demand = RetirementDemand { copy_bytes: std::mem::size_of::<Self>() + std::mem::size_of::<Option<SessionCapture>>() + std::mem::size_of::<Option<String>>() + std::mem::size_of::<Option<BoxSessionSource>>(), depth: 1, ..Default::default() };
+@@ -45,8 +42,7 @@
+         Ok(Some(Self { identity, capture: capture.take(), solid: None, keys: [String::new(), String::new(), key.take().unwrap()], key_turn: 6, staged: false, published: true, closing: true, done: false }))
+     }
+     fn validate(&self, cx: &StepContext<'_>) -> Result<(), OriginalTurnFailure> {
+-        if self.identity != Identity::read(cx)? { return Err(ValueError::invariant("box publication requires its original source and recipient").into()); }
+-        Ok(())
++        self.identity.follow(cx, "box publication requires its original source and recipient")
+     }
+     /// 🧭️ Identifies the current bounded original publication phase.
+     pub fn phase(&self) -> &'static str {
+@@ -113,7 +109,7 @@
+         let demand = self.next_demand(cx.retained_grant().maximum_copy_bytes)?;
+         if !cx.retained_work_can_enter(demand) || !cx.charge_work_unit() { return Ok(false); }
+         cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })?;
+-        *capture = self.capture.take(); *key = Some(std::mem::take(&mut self.keys[2])); *source = Some(BoxSessionSource { identity: self.identity }); self.done = true; Ok(true)
++        *capture = self.capture.take(); *key = Some(std::mem::take(&mut self.keys[2])); *source = Some(BoxSessionSource { identity: self.identity.clone() }); self.done = true; Ok(true)
+     }
+     /// 🛑 Begins rollback of unpublished claims and retained original owners.
+     pub fn begin_close(&mut self) { self.closing = true; }
+--- a/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🏗️box-publication/🧪️tests/🦀️.rs
++++ b/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🏗️box-publication/🧪️tests/🦀️.rs
+@@ -73,3 +73,35 @@
+     for _ in 0..100000 { if capture.terminal_is_empty() { break; } caller.turn(stock(), |cx| { let (result, work) = cx.with_original_effect(stock(), |_, effect| capture.close_step(effect))?.unwrap(); cx.consume_work(work); let progress = result?.progress(); cx.consume_retained(progress)?; Ok(()) }).unwrap(); }
+     assert!(capture.terminal_is_empty()); drop(capture); caller.retire(stock());
+ }
++
++#[test]
++fn paid_box_keeps_its_source_through_rising_actor_epochs() {
++    let mut caller = OriginalJobFixtureCaller::admit(OperationId(10312), Generation(1), stock(), now, 1500, 1000000);
++    let mut epoch = 1;
++    let mut next = |caller: &mut OriginalJobFixtureCaller| { epoch += 1; caller.bind_source_epoch(epoch); };
++    next(&mut caller);
++    let mut topology = caller.turn(stock(), |cx| BoxSessionTopology::admit(&(), [2.0, 4.0, 3.0], cx)).unwrap().unwrap();
++    for _ in 0..3 { next(&mut caller); caller.turn(stock(), |cx| topology.step(cx)).unwrap(); }
++    let phase = topology.phase();
++    caller.bind_source_epoch(1);
++    assert!(caller.turn(stock(), |cx| topology.step(cx)).is_err()); assert_eq!(topology.phase(), phase);
++    for _ in 0..100000 { next(&mut caller); if caller.turn(stock(), |cx| topology.step(cx)).unwrap() { break; } }
++    let (mut capture, mut solid, mut key, mut source) = (None, None, None, None);
++    next(&mut caller);
++    assert!(caller.turn(stock(), |cx| topology.take(&mut capture, &mut solid, &mut source, cx)).unwrap()); drop(topology);
++    caller.bind_source_epoch(1);
++    assert!(caller.turn(stock(), |cx| BoxSessionPublication::admit(&mut capture, &mut solid, &mut source, cx)).is_err());
++    assert!(capture.is_some() && solid.is_some() && source.is_some());
++    next(&mut caller);
++    let mut owner = caller.turn(stock(), |cx| BoxSessionPublication::admit(&mut capture, &mut solid, &mut source, cx)).unwrap().unwrap();
++    for _ in 0..100000 { next(&mut caller); if caller.turn(stock(), |cx| owner.step(cx)).unwrap() { break; } }
++    assert_eq!(owner.phase(), "ready");
++    next(&mut caller);
++    assert!(caller.turn(stock(), |cx| owner.take(&mut capture, &mut key, &mut source, cx)).unwrap()); drop(owner);
++    next(&mut caller);
++    caller.turn(stock(), |cx| source.as_ref().unwrap().validate(cx)).unwrap();
++    next(&mut caller);
++    let mut owner = caller.turn(stock(), |cx| BoxSessionPublication::admit_published_close(&mut capture, &mut key, &mut source, cx)).unwrap().unwrap();
++    for _ in 0..100000 { if owner.terminal_is_empty() { break; } next(&mut caller); caller.turn(stock(), |cx| owner.close_step(cx)).unwrap(); }
++    assert!(owner.terminal_is_empty()); drop(owner); caller.retire(stock());
++}

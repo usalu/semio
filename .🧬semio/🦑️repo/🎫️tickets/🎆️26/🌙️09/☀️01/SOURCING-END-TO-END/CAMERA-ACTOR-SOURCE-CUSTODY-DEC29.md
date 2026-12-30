@@ -1,0 +1,31 @@
+# Signed actor source custody
+
+The direct actor command captures the exact actor/session/surface and dispatches through the signed mailbox, but does not acquire the existing local source hold. Its returned operation completion slot permits one watcher. The shell's typed-operation task and import paths already consume that same slot. A second source hold watcher cannot safely coexist: the first registration exclusively receives the terminal; an unsuccessful watch still returns a closure that can release the exact slot. Publication failure also explicitly releases the completion slot. A blind direct hold can therefore leave readiness retired indefinitely or interfere with the existing task, and is not mounted.
+
+The language-neutral actor-custody.json and actor-custody.test.ts bind actual LocalSourceRevisionV1, beginSourceRevisionWorkV1, and BrowserActorActionMailboxV1 in both registration orders. They exercise synchronous source retirement, an authenticated reply, rejection of a foreign operation generation, authentic terminal delivery, owner retirement, and the observable lost consumer. Ajv validates the fixture structure. No selected identity or camera capture authority is claimed.
+
+The focused Bun test passed: 1 test, 23 assertions, using the live modules and no preload. The earlier attempt was blocked by missing AppChannel replay-envelope exports and the temporary preload did not resolve the static imports; the peer restored those exports before the successful run. A safe production step requires a bounded, independently cancellable completion fanout with explicit ownership on publication failure and terminal receipt before integrating the hold. Native, browser and TypeScript build verification remain pending.
+
+## Bounded completion fanout
+
+The signed mailbox now admits at most eight independently removable subscribers per exact observed reply. A forged or stale reply cannot register or cancel a slot. Authentic terminals are delivered to all active subscribers, and a throwing subscriber does not prevent the others from receiving the same terminal. Early terminals remain available to later subscribers until explicit exact release or bounded cache pressure. Pending slots are never evicted; a completed slot cannot be evicted while terminal delivery still has registered recipients. Publication acknowledgement and explicit whole-slot release remain unchanged.
+
+The neutral actor-custody fixture now requires both source and task delivery in either registration order, and checks independent task removal. Ajv validates the fixture, and fast-json-patch independently derives its expected outputs. The focused Bun suite passed 12 tests and 8,316 assertions across the actual mailbox, the source-work composition, existing generation/capacity cases, early terminal, subscriber saturation, independent removal, throwing subscribers and reentrant pressure.
+
+No capture control or direct actor source hold was mounted. A future hold must also account for publication failure's explicit whole-slot release and the current source identity/selection ownership limitations.
+
+## Direct signed command custody
+
+Direct actor commands now acquire the existing local source hold before mailbox admission only when the current actor, local document owner and plugin match by plugin, app, session instance, runtime key and client instance. A held command requests an observed operation completion and installs its own exact signed watcher before publication. Synchronous commands release after acknowledged publication; asynchronous commands wait for their matching authenticated terminal as well. If asynchronous publication fails, the completion slot stays available to the source watcher. Ambiguous failures retain the hold until owner retirement or a terminal, while mailbox-branded definitely unsent errors and owner-matched signed guest rejections close the hold and refresh the current owner. An in-flight mailbox close remains ambiguous; queued unsent work is explicitly distinguished.
+
+The language-neutral source-work fixture drives the real mailbox, source-work adapter and publication path for synchronous and asynchronous results, early and late terminals, publication failure and no terminal. Ajv validates the fixture and fast-json-patch supplies an independent expected-state comparison. Focused Bun tests passed, including forged errors and generation, wrong owner components, stale actor, and queued versus in-flight close. No capture control or selected-photo authority was mounted. A full browser link and native checks remain separate.
+
+The signed-source tests also cover owner retirement before and during watcher attachment; an already retired work item cannot attach a stale completion subscriber, and reentrant retirement removes any subscription attached during the transition. The final focused source-work suite passed 6 tests and 76 assertions.
+
+## Atomic local interaction capture
+
+The existing owned local interaction observation now publishes a frozen copy of its actual decoded selection, active mode and granularity together with the exact source observation and frozen scalar identity before notifying readers. readInteraction requires the same owner object and plugin handle; isInteractionCurrent checks the retained object and its original live observation. Both local and signed direct actor holds synchronously clear this capture with the source identity. The publication rechecks observation and owner after copying, so a reentrant invalidation cannot install stale state. Identity-only publications never synthesize an interaction snapshot.
+
+The local query still proves a local plugin observation only. The signed actor hold makes prior local reads unavailable during actor work, but does not prove that the local interaction is the actor's current selection or bind it to a rendered camera/photo. No capture control or serialized authority was added.
+
+The neutral A→B→A fixture and focused local/signed source tests passed: the final focused pair ran 10 tests and 139 assertions, including exact owner/plugin and token checks, immutable copying, stale async completion, reentrant invalidation and owner replacement. The broader source revision suite previously passed alongside it. Browser/type build verification remains pending.

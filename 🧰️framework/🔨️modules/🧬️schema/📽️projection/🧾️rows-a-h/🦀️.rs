@@ -641,6 +641,8 @@ category: string, iconId: IconName, kind: ActionKind,
  * ♻️ Reuses `ActionArgDef` — one staged-form contract shared by actions, dialogs, and commands.
  */
 args: Array<ActionArgDef>, keybindings: Array<PlatformKeybinding>, inPalette: boolean,
+/** 🚪️ Host ingress required by this command, if any. */
+requiredHostIngress?: HostIngress,
 /**
  * 🧬️ See `ActionDefinition.semantics` — same D6/§3.1 field, same defaulting/inheritance story.
  */

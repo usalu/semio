@@ -1,0 +1,18 @@
+{
+  "title": "Repair Semio Framework Pack Test Build",
+  "emoji": "🩹",
+  "status": "open",
+  "description": "`semio-framework-pack` (🧰️framework/Cargo.toml) no longer compiles its tests check at revision tree-20261222T0000: E0061 this method takes 1 argument but 2 arguments were supplied (🔨️modules/🎒️pack/📦️packages/🦀️rust/../../🧪️tests/🔬️record-laws/../../🌱️value/🧪️tests/📦️operation-pages/🦀️.rs:5). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path 🧰️framework/Cargo.toml --jobs 4 -p semio-framework-pack-http -p semio-framework-pack-intrinsic -p semio-framework-pack-schema-index -p semio-framework-pack-record -p semio-framework-pack-record-encode -p semio-framework-pack-record-encode-cursor -p semio-framework-pack-record-encode-cursor-tests -p semio-framework-pack-record-retained -p semio-framework-pack-record-retained-tests -p semio-framework-pack-intrinsic-media-laws -p semio-framework-pack-record-schema -p semio-framework-pack-record-preflight -p semio-framework-pack-format-retained -p semio-framework-pack-format -p semio-framework-pack-format-catalog -p semio-framework-pack -p semio-framework-pack-io -p semio-framework-pack-json-float -p semio-framework-pack-json-output-receiving -p semio-framework-pack-json-native-input -p semio-framework-pack-json-retained-schema -p semio-framework-pack-json -p semio-framework-pack-json-canonical -p semio-framework-pack-json-source-sink`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "goal": "🎯runningframework",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-22 06:03:59",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "f7277870b18d964408cebef473913eea67e1f6ed",
+      "prompt": "`semio-framework-pack` (🧰️framework/Cargo.toml) no longer compiles its tests check at revision tree-20261222T0000: E0061 this method takes 1 argument but 2 arguments were supplied (🔨️modules/🎒️pack/📦️packages/🦀️rust/../../🧪️tests/🔬️record-laws/../../🌱️value/🧪️tests/📦️operation-pages/🦀️.rs:5). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path 🧰️framework/Cargo.toml --jobs 4 -p semio-framework-pack-http -p semio-framework-pack-intrinsic -p semio-framework-pack-schema-index -p semio-framework-pack-record -p semio-framework-pack-record-encode -p semio-framework-pack-record-encode-cursor -p semio-framework-pack-record-encode-cursor-tests -p semio-framework-pack-record-retained -p semio-framework-pack-record-retained-tests -p semio-framework-pack-intrinsic-media-laws -p semio-framework-pack-record-schema -p semio-framework-pack-record-preflight -p semio-framework-pack-format-retained -p semio-framework-pack-format -p semio-framework-pack-format-catalog -p semio-framework-pack -p semio-framework-pack-io -p semio-framework-pack-json-float -p semio-framework-pack-json-output-receiving -p semio-framework-pack-json-native-input -p semio-framework-pack-json-retained-schema -p semio-framework-pack-json -p semio-framework-pack-json-canonical -p semio-framework-pack-json-source-sink`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    }
+  ]
+}

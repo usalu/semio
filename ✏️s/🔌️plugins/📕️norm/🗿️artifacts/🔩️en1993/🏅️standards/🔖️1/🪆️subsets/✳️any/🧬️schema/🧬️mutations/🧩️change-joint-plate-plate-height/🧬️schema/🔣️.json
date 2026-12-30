@@ -31,6 +31,7 @@
     },
     "newPlateHeight": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Plate height h_p (along the bolt line)",

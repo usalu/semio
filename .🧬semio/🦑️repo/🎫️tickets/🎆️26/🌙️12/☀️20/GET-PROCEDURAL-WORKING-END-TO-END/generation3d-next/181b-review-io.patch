@@ -1,0 +1,37 @@
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/✍️writer/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/✍️writer/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/✍️writer/🦀️.rs	2026-12-23 04:41:14
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/✍️writer/🦀️.rs	2026-12-23 04:41:14
+@@ -336,6 +336,7 @@
+     shell: usize,
+     faces: Vec<String>,
+     outer: u64,
++    brep: u64,
+     voids: Vec<String>,
+     breps: Vec<u64>,
+     sets: Vec<String>,
+@@ -345,7 +346,7 @@
+ impl StepTextWrite {
+     /// 🕸️ Solids are written as advanced B-rep, wires beside them as an edge-based wireframe.
+     pub(super) fn new(solids: Vec<SolidId>, wires: Vec<Vec<EdgeId>>, length_prefix: &'static str) -> Self {
+-        Self { context: StepWriteContext::new(), solids, wires, length_prefix, head: None, solid: 0, shell: 0, faces: Vec::new(), outer: 0, voids: Vec::new(), breps: Vec::new(), sets: Vec::new(), remaining: 1 }
++        Self { context: StepWriteContext::new(), solids, wires, length_prefix, head: None, solid: 0, shell: 0, faces: Vec::new(), outer: 0, brep: 0, voids: Vec::new(), breps: Vec::new(), sets: Vec::new(), remaining: 1 }
+     }
+ 
+     /// 📈️ Turns still known to be ahead.
+@@ -372,6 +373,7 @@
+             self.context.write_entity(closed, "CLOSED_SHELL", &format!("'', ({}))", std::mem::take(&mut self.faces).join(", ")));
+             if self.shell == 0 {
+                 self.outer = closed;
++                self.brep = self.context.next_id();
+             } else {
+                 let oriented = self.context.next_id();
+                 self.context.write_entity(oriented, "ORIENTED_CLOSED_SHELL", &format!("'', *, #{closed}, .T.)"));
+@@ -381,7 +383,7 @@
+                 self.shell += 1;
+                 return Ok(None);
+             }
+-            let brep = self.context.next_id();
++            let brep = self.brep;
+             if self.voids.is_empty() {
+                 self.context.write_entity(brep, "MANIFOLD_SOLID_BREP", &format!("'', #{})", self.outer));
+             } else {

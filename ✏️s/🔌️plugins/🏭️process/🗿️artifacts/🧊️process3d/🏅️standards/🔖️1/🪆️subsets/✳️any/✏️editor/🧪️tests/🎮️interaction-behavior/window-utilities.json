@@ -1,0 +1,5 @@
+[
+  {"left":"placeCapability","right":null,"projected":"placeCapability","sessions":[true,false]},
+  {"left":null,"right":"placeCapability","projected":null,"sessions":[false,true]},
+  {"left":null,"right":null,"projected":"placeCapability","sessions":[false,false]}
+]

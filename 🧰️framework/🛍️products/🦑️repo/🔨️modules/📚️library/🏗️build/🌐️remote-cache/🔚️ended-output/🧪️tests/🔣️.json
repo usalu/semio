@@ -1,0 +1,24 @@
+{
+  "description": "One action result per case in a store: what it holds (`error`: the standard error as a JSON value or as text; `output`: an output file; `extra`: an inline standard output; `exitCode`), what its sidecar says (`declared`, `referenced`), how long ago it was stored and last read (seconds), whether a claim holds it, and whether the collection drops it.",
+  "piece": {"version": 1, "nonce": "758137d572d785440752d7492a7bd6f9", "index": 938, "offset": 9393083, "origin": "g1-m21", "data": "bGluZQo=", "last": false},
+  "cases": [
+    {"name": "a piece nobody read for two hours", "error": "piece", "storedSeconds": 7200, "readSeconds": 7200, "expected": "drop"},
+    {"name": "the last, empty piece", "error": {"version": 1, "nonce": "758137d572d785440752d7492a7bd6f9", "index": 0, "offset": 0, "origin": "g1-m08", "data": "", "last": true}, "storedSeconds": 7200, "readSeconds": 7200, "expected": "drop"},
+    {"name": "a piece with exit code zero written out", "error": "piece", "exitCode": 0, "storedSeconds": 7200, "readSeconds": 7200, "expected": "drop"},
+    {"name": "a note of roots", "error": {"version": 1, "roots": ["rustup-home"]}, "storedSeconds": 86400, "readSeconds": 86400, "expected": "keep"},
+    {"name": "a piece with one field more", "error": {"version": 1, "nonce": "758137d572d785440752d7492a7bd6f9", "index": 1, "offset": 0, "origin": "g1-m08", "data": "", "last": true, "roots": []}, "storedSeconds": 7200, "readSeconds": 7200, "expected": "keep"},
+    {"name": "a piece with one field less", "error": {"version": 1, "nonce": "758137d572d785440752d7492a7bd6f9", "index": 1, "offset": 0, "origin": "g1-m08", "data": ""}, "storedSeconds": 7200, "readSeconds": 7200, "expected": "keep"},
+    {"name": "another version", "error": {"version": 2, "nonce": "758137d572d785440752d7492a7bd6f9", "index": 1, "offset": 0, "origin": "g1-m08", "data": "", "last": true}, "storedSeconds": 7200, "readSeconds": 7200, "expected": "keep"},
+    {"name": "damaged JSON", "error": "{\"version\":1,\"nonce\":\"758137d5", "storedSeconds": 7200, "readSeconds": 7200, "expected": "keep"},
+    {"name": "plain error text", "error": "warning: unused variable", "storedSeconds": 7200, "readSeconds": 7200, "expected": "keep"},
+    {"name": "a result with blobs", "output": true, "error": "piece", "storedSeconds": 7200, "readSeconds": 7200, "expected": "keep"},
+    {"name": "a piece beside a standard output", "extra": "out", "error": "piece", "storedSeconds": 7200, "readSeconds": 7200, "expected": "keep"},
+    {"name": "a failed command", "exitCode": 1, "error": "piece", "storedSeconds": 7200, "readSeconds": 7200, "expected": "keep"},
+    {"name": "a declared entry", "declared": true, "error": "piece", "storedSeconds": 7200, "readSeconds": 7200, "expected": "keep"},
+    {"name": "an entry whose sidecar names blobs", "referenced": true, "error": "piece", "storedSeconds": 7200, "readSeconds": 7200, "expected": "keep"},
+    {"name": "a young piece", "error": "piece", "storedSeconds": 3000, "readSeconds": 3000, "expected": "keep"},
+    {"name": "stored long ago and read again since", "error": "piece", "storedSeconds": 7200, "readSeconds": 60, "expected": "keep"},
+    {"name": "stored again lately", "error": "piece", "storedSeconds": 60, "readSeconds": 7200, "expected": "keep"},
+    {"name": "a claimed piece", "claimed": true, "error": "piece", "storedSeconds": 7200, "readSeconds": 7200, "expected": "keep"}
+  ]
+}

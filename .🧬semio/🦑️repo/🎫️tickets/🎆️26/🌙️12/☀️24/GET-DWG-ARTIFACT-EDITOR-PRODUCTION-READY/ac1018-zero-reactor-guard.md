@@ -1,0 +1,7 @@
+# AC1018 BLOCK_HEADER zero reactor guard
+
+The constrained R2004 BLOCK_HEADER frame encoder now rejects any zero reactor handle in its existing invalid-field guard, before writing the frame. The focused Rust test constructs a valid record matching the neutral contract values (flags false and zero, empty preview, base point [1.25, -2.5, 3], reactor 2), checks encoding succeeds, then changes only the reactor to zero and checks the invalid-field error. The test was added before the guard; its execution was deferred to avoid competing with the official AC1024 release queue. No red or green native test execution is claimed.
+
+The independently authored SQLite oracle checked all five existing neutral contract cases successfully, including known-empty and zero-reactor (run 20261227T140155449Z-70823-i7qw71). It checks the contract predicate, not Rust encoder output. The existing tree-sitter Rust syntax checker parsed both modified files successfully (run 20261227T140259632Z-76901-d0dwi1); parsing does not establish type correctness or behavior. The native focused test remains to be run when capacity permits.
+
+Only the R2004 frame guard and its focused Rust test source were changed. The directories are named ac1024 but these changes concern the isolated R2004 encoder only; shared models, AC1024 encoding, dispatch and full-file writing were not changed. This does not establish graph validity, complete-file interoperability, metadata retention or edited-geometry round trips.

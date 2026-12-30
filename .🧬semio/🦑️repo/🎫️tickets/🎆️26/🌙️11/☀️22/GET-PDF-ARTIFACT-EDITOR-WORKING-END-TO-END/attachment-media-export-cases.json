@@ -1,0 +1,148 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "empty",
+      "bytes": 0,
+      "document": 1,
+      "revision": 1,
+      "instance": 1,
+      "selector": 1,
+      "unique": 1,
+      "cancel": 0,
+      "expected": "deliver"
+    },
+    {
+      "id": "one",
+      "bytes": 1,
+      "document": 1,
+      "revision": 1,
+      "instance": 1,
+      "selector": 1,
+      "unique": 1,
+      "cancel": 0,
+      "expected": "deliver"
+    },
+    {
+      "id": "picker-max",
+      "bytes": 16777216,
+      "document": 1,
+      "revision": 1,
+      "instance": 1,
+      "selector": 1,
+      "unique": 1,
+      "cancel": 0,
+      "expected": "deliver"
+    },
+    {
+      "id": "transport-max",
+      "bytes": 134217728,
+      "document": 1,
+      "revision": 1,
+      "instance": 1,
+      "selector": 1,
+      "unique": 1,
+      "cancel": 0,
+      "expected": "deliver"
+    },
+    {
+      "id": "over",
+      "bytes": 134217729,
+      "document": 1,
+      "revision": 1,
+      "instance": 1,
+      "selector": 1,
+      "unique": 1,
+      "cancel": 0,
+      "expected": "refuse"
+    },
+    {
+      "id": "wrong-document",
+      "bytes": 12,
+      "document": 0,
+      "revision": 1,
+      "instance": 1,
+      "selector": 1,
+      "unique": 1,
+      "cancel": 0,
+      "expected": "refuse"
+    },
+    {
+      "id": "stale-revision",
+      "bytes": 12,
+      "document": 1,
+      "revision": 0,
+      "instance": 1,
+      "selector": 1,
+      "unique": 1,
+      "cancel": 0,
+      "expected": "refuse"
+    },
+    {
+      "id": "wrong-instance",
+      "bytes": 12,
+      "document": 1,
+      "revision": 1,
+      "instance": 0,
+      "selector": 1,
+      "unique": 1,
+      "cancel": 0,
+      "expected": "refuse"
+    },
+    {
+      "id": "wrong-selector",
+      "bytes": 12,
+      "document": 1,
+      "revision": 1,
+      "instance": 1,
+      "selector": 0,
+      "unique": 1,
+      "cancel": 0,
+      "expected": "refuse"
+    },
+    {
+      "id": "duplicate-selector",
+      "bytes": 12,
+      "document": 1,
+      "revision": 1,
+      "instance": 1,
+      "selector": 1,
+      "unique": 0,
+      "cancel": 0,
+      "expected": "refuse"
+    },
+    {
+      "id": "cancel-before",
+      "bytes": 12,
+      "document": 1,
+      "revision": 1,
+      "instance": 1,
+      "selector": 1,
+      "unique": 1,
+      "cancel": 1,
+      "expected": "cancel"
+    },
+    {
+      "id": "cancel-mid",
+      "bytes": 12,
+      "document": 1,
+      "revision": 1,
+      "instance": 1,
+      "selector": 1,
+      "unique": 1,
+      "cancel": 2,
+      "expected": "cancel"
+    },
+    {
+      "id": "cancel-close",
+      "bytes": 12,
+      "document": 1,
+      "revision": 1,
+      "instance": 1,
+      "selector": 1,
+      "unique": 1,
+      "cancel": 3,
+      "expected": "cancel"
+    }
+  ]
+}

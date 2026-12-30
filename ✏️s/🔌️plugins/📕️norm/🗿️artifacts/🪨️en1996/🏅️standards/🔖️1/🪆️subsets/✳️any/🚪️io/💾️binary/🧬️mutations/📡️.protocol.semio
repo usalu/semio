@@ -297,3 +297,5 @@ record change-reliability-class tag=165
 field payload bytes
 record change-wall-web-spacing-m tag=166
 field payload bytes
+record change-concentrated-action tag=167
+field payload bytes

@@ -1,0 +1,7 @@
+# Clipboard source cut
+
+The g1-m17 editor test run captured source `sha256:5246b730377e` and failed compilation in `plugin/📬️completion/♻️effects/🦀️.rs`: its compiler diagnostic shows `ClipboardWriteFromOperation` referencing `semio_framework::kernel::ClipboardSource` and `ClipboardSourceOrigin`, while the compiled kernel did not provide those types or Effect variant. No test ran. The capture reported 116 files changing while read, with latest complete versions retained; this does not identify whether either specific file was among them.
+
+At this review the shared live completion caller and local frozen descriptor cut `57a34f7fb826` are byte-identical (SHA-256 `1d1923a4c70504fcc6444964417a6582f304ba2bb78e7047c4b49aa467e806bd`), and the corresponding kernels are byte-identical (`8d15651c7c4bf10611d2822048cc27c3f3030e566455b6d3256ff252e6c203d8`). Both use the existing `ClipboardWrite` path and contain none of the three symbols from the failed diagnostic. No reference to those symbols was found in the live plugin Rust tree. The reused local `/Users/ueli/.l/3f08/s/repo` completion caller now also matches live, but its present content is not proof of the remote worker's earlier frozen content.
+
+No product patch or contract stub was introduced: the live pair is coherent for the reported missing symbols, while the origin and intent of the worker-only variant cannot be established from the available local files. A fresh synchronized source cut and actual native test remain required; unrelated compilation failures are not ruled out.

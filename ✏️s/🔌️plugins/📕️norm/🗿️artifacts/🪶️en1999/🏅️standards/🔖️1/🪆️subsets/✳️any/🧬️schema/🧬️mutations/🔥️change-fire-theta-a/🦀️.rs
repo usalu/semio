@@ -23,7 +23,7 @@ impl<Op> protocol::MutationKind<En1999Snapshot, Op> for ChangeFireThetaA where O
     };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native("Change Aluminium temperature θ_al of the fire scenario", "Brandszenario: Aluminiumtemperatur θ_al ändern")
+        semio_ui_locale::LocalizedLabel::native("Change Start temperature of the member θ_a of the fire scenario", "Brandszenario: Starttemperatur des Bauteils θ_a ändern")
     }
 }
 

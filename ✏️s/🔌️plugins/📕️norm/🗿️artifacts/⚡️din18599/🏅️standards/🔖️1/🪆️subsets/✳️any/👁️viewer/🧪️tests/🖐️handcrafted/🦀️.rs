@@ -49,6 +49,61 @@ fn shown(role: &str, locale: Locale) -> String {
 }
 
 #[test]
+fn the_zone_tree_marks_the_zone_whose_encoded_address_the_app_sends() {
+    let document = Din18599Snapshot::default();
+    let body = semio_s_plugin_norm_app_surface::blocks::body_key(handcrafted::VARIANT, true, handcrafted::ZONE_TREE);
+    semio_s_plugin_norm_app_surface::selection_law::settle_viewer::<Din18599Viewer>(&document);
+    let shown = |picked: &[String]| semio_s_plugin_norm_app_surface::selection_law::viewer_window::<Din18599Viewer>(&document, &body, picked);
+    let zone = document.zones[0].id.clone();
+    let address = |collection: &str, id: &str| format!("scope:1:{}:{collection}{}:{id}", collection.len(), id.len());
+    let picked = address("zones", &zone);
+    let unpicked = shown(&[]);
+    assert!(unpicked.contains(&picked), "the row carries the address the app sends back: {unpicked}");
+    assert_eq!(shown(&[address("zones", "elsewhere")]), unpicked, "an unknown zone marks nothing");
+    let marked = shown(&[picked]);
+    assert_ne!(marked, unpicked, "the picked zone is marked");
+    assert_eq!(marked, shown(&[zone]), "an address and the plain id mark the same zone");
+}
+
+/// 🔥️ The heating has one final and one primary energy in every window: the first stage of the chain receives what the energy flow names, in every automation class.
+#[test]
+fn the_system_chain_and_the_energy_flow_name_one_final_energy() {
+    use handcrafted::windows::{energy_flow, system_chain};
+    use semio_s_artifact_norm_din18599_model::AutomationClass;
+    let mut document = Din18599Snapshot::default();
+    document.heating.energy_carrier = "natural_gas".into();
+    for class in [AutomationClass::A, AutomationClass::C, AutomationClass::D, AutomationClass::B] {
+        document.automation_class = class;
+        let report = semio_s_artifact_norm_din18599_inferences::evaluate(&document);
+        for (locale, final_name, primary_name) in [(Locale::En, "Final energy", "Primary energy"), (Locale::De, "Endenergie", "Primärenergie")] {
+            let ctx = handcrafted::Ctx { document: &document, report: &report, locale, editor: false, picked: &[] };
+            let (chain, heating) = (system_chain::stages(&ctx), &energy_flow::services(&ctx)[0]);
+            assert_eq!(chain[0].energy_in_kwh, heating.final_kwh, "{class:?}");
+            assert!(chain.windows(2).all(|pair| pair[0].energy_out_kwh == pair[1].energy_in_kwh), "{class:?}");
+            let received = heating.useful_kwh * semio_s_artifact_norm_din18599_scene::automation_share(&document);
+            assert!((chain[3].energy_out_kwh - received).abs() < 1e-6, "{class:?}");
+            let text = system_chain::text_alternative(&ctx);
+            assert!(text.contains(&format!("{final_name} {:.0} kWh/a; {primary_name} {:.0} kWh/a", heating.final_kwh, heating.primary_kwh)), "{text}");
+            assert!(class != AutomationClass::B || text.contains("8970") && text.contains("9867"), "{text}");
+        }
+    }
+}
+
+#[test]
+fn the_zone_tree_counts_one_zone_in_the_singular_after_the_building() {
+    let mut document = Din18599Snapshot::default();
+    let report = semio_s_artifact_norm_din18599_inferences::evaluate(&document);
+    for (count, en, de) in [(1, "Building: 1 Zone, ", "Gebäude: 1 Zone, "), (2, "Building: 2 Zones, ", "Gebäude: 2 Zonen, ")] {
+        document.zones.resize_with(count, || Din18599Snapshot::default().zones.remove(0));
+        for (locale, start) in [(Locale::En, en), (Locale::De, de)] {
+            let ctx = handcrafted::Ctx { document: &document, report: &report, locale, editor: false, picked: &[] };
+            let text = handcrafted::windows::zone_tree::text_alternative(&ctx);
+            assert!(text.starts_with(start), "{text}");
+        }
+    }
+}
+
+#[test]
 fn the_viewer_workspace_agrees_with_the_language_agnostic_fixture() {
     assert_eq!(handcrafted::workspace(false).disagreement(&summaries(&fixture())), None);
 }

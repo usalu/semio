@@ -2,7 +2,6 @@ use semio_s_artifact_fem_3d_editor_panels::editor::fem3d::panels::artifact::*;
 use semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::fem3d_entity_target;
 use semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::fem3d_load_target;
 use semio_s_fem_node::volumetric::FemNodeValue;
-use semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::Fem3dInteractionSnapshot;
 use semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::FEM3D_GRANULARITY_COMBINATION;
 use semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::FEM3D_GRANULARITY_ELEMENT;
 use semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::FEM3D_GRANULARITY_LOAD;
@@ -91,7 +90,7 @@ fn wide_view() -> ViewModel {
 }
 
 fn build_for(document: &Fem3dSnapshot, labels: &Fem3dLabels, view: &ViewModel) -> BuiltNode {
-    render(document, &Fem3dInteractionSnapshot::default(), labels, &TreeWindows::for_body(view, BODY_KEY)).expect("fem3d artifact tree assembly")
+    render(document, labels, &TreeWindows::for_body(view, BODY_KEY)).expect("fem3d artifact tree assembly")
 }
 
 fn build(document: &Fem3dSnapshot, labels: &Fem3dLabels) -> BuiltNode {
@@ -377,24 +376,6 @@ async fn rows_declare_their_granularity_while_the_tree_binds_the_one_interaction
     assert!(!json.contains("focusEntity") && !json.contains("removeSelection"), "the tree carries no row actions: {json}");
 }
 
-/// 🎯️ Selection and hover are recorded on the built tree from the live interaction snapshot, and a
-/// selection wider than one fixed list marks its first page instead of refusing the render.
-#[semio_framework_async_macros::async_test]
-async fn selected_and_hovered_ids_are_marked_from_the_interaction_snapshot() {
-    let document = demo();
-    let view = wide_view();
-    let windows = TreeWindows::for_body(&view, BODY_KEY);
-    let interaction = Fem3dInteractionSnapshot { selected_ids: vec![fem3d_entity_target("node", "lc1b").unwrap(), fem3d_entity_target("element", "l_col1").unwrap()], hovered_ids: vec![fem3d_entity_target("support", "s_c1").unwrap()] };
-    let tree = render(&document, &interaction, english(), &windows).expect("marked tree");
-    let Component::Tree(props) = &tree.component else { panic!("panel tree") };
-    assert_eq!(props.interaction_domain.as_ref().map(|domain| domain.as_str()), Some(FEM3D_INTERACTION_DOMAIN));
-    let wide: Vec<String> = (0..80).map(|index| fem3d_entity_target("node", &format!("n{index}")).unwrap()).collect();
-    assert_eq!(marked_ids(&wide).len(), MARKED_IDS_LIMIT, "a wider selection marks its first page rather than refusing the render");
-    let interaction = Fem3dInteractionSnapshot { selected_ids: wide, hovered_ids: Vec::new() };
-    let windows = TreeWindows::for_body(&view, BODY_KEY);
-    render(&document, &interaction, english(), &windows).expect("an oversized selection never faults the panel");
-}
-
 /// 🪆️ The app's manifest declares this panel under the framework's artifact tab, with the body key
 /// its render routing switches on.
 #[semio_framework_async_macros::async_test]
@@ -414,7 +395,7 @@ async fn the_app_declares_the_artifact_panel_under_its_body_key() {
 #[semio_framework_async_macros::async_test]
 async fn an_oversized_document_stamps_every_extent_and_materialises_one_viewport() {
     let document = oversized();
-    let tree = render(&document, &Fem3dInteractionSnapshot::default(), english(), &TreeWindows::unhosted()).expect("an oversized document still assembles");
+    let tree = render(&document, english(), &TreeWindows::unhosted()).expect("an oversized document still assembles");
     let totals = section_totals(&document);
     for (suffix, total) in SECTION_SUFFIXES.into_iter().zip(totals) {
         let node = section_node(&tree, suffix);
@@ -442,7 +423,7 @@ async fn an_oversized_document_stamps_every_extent_and_materialises_one_viewport
 async fn a_closed_container_stamps_its_extent_and_builds_no_child() {
     let document = oversized();
     let view = viewing(vec![request(&format!("{TREE_NAMESPACE}.nodes"), Some(false), 0, 48), nested_request("load-cases", "wind", Some(false), 0, 48)]);
-    let tree = render(&document, &Fem3dInteractionSnapshot::default(), english(), &TreeWindows::for_body(&view, BODY_KEY)).expect("a closed container still assembles");
+    let tree = render(&document, english(), &TreeWindows::for_body(&view, BODY_KEY)).expect("a closed container still assembles");
     let nodes = section_node(&tree, "nodes");
     assert_eq!(window_of(nodes).total, 60, "a closed section still announces its extent");
     assert!(nodes.children.is_empty(), "a closed section builds no row");
@@ -457,7 +438,7 @@ async fn a_closed_container_stamps_its_extent_and_builds_no_child() {
 async fn a_window_request_materialises_exactly_its_own_range() {
     let document = oversized();
     let view = viewing(vec![request(&format!("{TREE_NAMESPACE}.nodes"), None, 20, 8), nested_request("load-cases", "wind", None, 5, 4)]);
-    let tree = render(&document, &Fem3dInteractionSnapshot::default(), english(), &TreeWindows::for_body(&view, BODY_KEY)).expect("a windowed document assembles");
+    let tree = render(&document, english(), &TreeWindows::for_body(&view, BODY_KEY)).expect("a windowed document assembles");
     let nodes = section_node(&tree, "nodes");
     assert_eq!(window_of(nodes), TreeWindow { row_extent: Default::default(), total: 60, offset: 20 });
     assert_eq!(row_keys(nodes), (20..28).map(|index| fem3d_entity_target("node", &format!("g{index}")).unwrap()).collect::<Vec<_>>(), "exactly entries [20, 28) keyed by the raw node id");
@@ -473,7 +454,7 @@ async fn a_window_request_materialises_exactly_its_own_range() {
 #[semio_framework_async_macros::async_test]
 async fn a_house_sized_first_paint_keeps_the_whole_body_inside_the_record_arena() {
     let document = house();
-    let tree = render(&document, &Fem3dInteractionSnapshot::default(), english(), &TreeWindows::unhosted()).expect("a House-sized document still assembles");
+    let tree = render(&document, english(), &TreeWindows::unhosted()).expect("a House-sized document still assembles");
     let nodes = body_nodes(&tree);
     assert!(nodes <= semio_ui_contract::UI_DOCUMENT_NODES, "the House body reconciles: {nodes} > {}", semio_ui_contract::UI_DOCUMENT_NODES);
     for (suffix, total) in SECTION_SUFFIXES.into_iter().zip(section_totals(&document)) {
@@ -500,7 +481,7 @@ async fn a_house_sized_body_honours_every_capped_host_window() {
     let cost: u32 = requests.iter().map(|entry| 1 + entry.rows).sum();
     assert!(cost as usize <= semio_plugin::TREE_WINDOW_BODY_NODE_BUDGET, "the fixture asks what the host is allowed to ask: {cost}");
     let view = viewing(requests);
-    let tree = render(&document, &Fem3dInteractionSnapshot::default(), english(), &TreeWindows::for_body(&view, BODY_KEY)).expect("a House-sized windowed document assembles");
+    let tree = render(&document, english(), &TreeWindows::for_body(&view, BODY_KEY)).expect("a House-sized windowed document assembles");
     assert_eq!(section_node(&tree, "nodes").children.len(), 20, "a capped request is honoured in full, wherever it sits in the body");
     assert_eq!(section_node(&tree, "supports").children.len(), 20);
     assert_eq!(section_node(&tree, "solids").children.len(), 8);

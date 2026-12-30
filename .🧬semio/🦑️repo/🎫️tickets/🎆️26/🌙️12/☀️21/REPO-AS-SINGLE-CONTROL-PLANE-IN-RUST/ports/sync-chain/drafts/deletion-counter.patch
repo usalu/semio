@@ -1,0 +1,335 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🦀️.rs
+@@ -15,6 +15,8 @@
+ pub mod hlc;
+ #[path = "🚧️faults/🦀️.rs"]
+ pub mod faults;
++#[path = "🧮️deletions/🦀️.rs"]
++pub mod deletions;
+ #[path = "🧬️lineage/🦀️.rs"]
+ pub mod lineage;
+ #[path = "📖️read/🦀️.rs"]
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧮️deletions/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧮️deletions/🟦️.ts
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧮️deletions/🟦️.ts
+@@ -0,0 +1,53 @@
++import {mkdir,readFile,rename,writeFile} from "node:fs/promises";
++import {dirname} from "node:path";
++import {listOriginsV1,readEventSpansV1} from "../🟦️.ts";
++
++type Cursor=Readonly<{segment:number;bytes:number}>;
++type Event=Readonly<{hlc:string;operation:string;path?:string}>;
++/** 🧮️ What is counted of one origin. @see 🧬️schema/🔣️.json `Counted` */
++export type CountedV1={hlc:string;cursor:Cursor;gap:boolean;days:Record<string,number>};
++export type DeletionsV1={version:1;origins:Record<string,CountedV1>};
++
++export const DELETION_DAYS_KEPT_V1=400;
++
++export const nothingCountedV1=():CountedV1=>({hlc:"",cursor:{segment:0,bytes:0},gap:false,days:{}});
++
++/** 📅️ The UTC day of an hlc. */
++export const hlcDayV1=(hlc:string):string=>new Date(Number(hlc.slice(0,13))).toISOString().slice(0,10);
++
++/** ➕️ Counts the deletes of shared paths that are newer than the newest event counted so far; an event read again changes nothing. */
++export function countDeletionsV1(counted:CountedV1,events:readonly Event[],local:(path:string)=>boolean):void{
++ for(const event of events){
++  if(event.hlc<=counted.hlc)continue;
++  counted.hlc=event.hlc;
++  if(event.operation!=="delete"||event.path===undefined||local(event.path))continue;
++  const day=hlcDayV1(event.hlc);
++  counted.days[day]=(counted.days[day]??0)+1;
++ }
++ for(const day of Object.keys(counted.days).sort().slice(0,-DELETION_DAYS_KEPT_V1))delete counted.days[day];
++}
++
++/** 💾️ Reads on from where the file stands, origin by origin, counts and saves through a temporary file; segments retired unread mark the origin as a lower bound. */
++export async function updateDeletionsV1(storeRoot:string,file:string,local:(path:string)=>boolean,signal?:AbortSignal):Promise<DeletionsV1>{
++ const text=await readFile(file,"utf8").catch(error=>{if(error.code==="ENOENT")return undefined;throw error;});
++ const state:DeletionsV1=text===undefined?{version:1,origins:{}}:JSON.parse(text);
++ for(const origin of await listOriginsV1(storeRoot)){
++  const counted=state.origins[origin]??=nothingCountedV1();
++  for(;;){
++   signal?.throwIfAborted();
++   const spans=await readEventSpansV1(storeRoot,origin,counted.cursor,undefined,undefined,5000,signal).catch(error=>{if(signal?.aborted)throw error;return undefined;});
++   if(spans===undefined){
++    if(counted.gap&&counted.cursor.segment===0&&counted.cursor.bytes===0)break;
++    counted.gap=true;counted.cursor={segment:0,bytes:0};continue;
++   }
++   countDeletionsV1(counted,spans.events,local);
++   const moved=spans.cursor.segment!==counted.cursor.segment||spans.cursor.bytes!==counted.cursor.bytes;
++   counted.cursor=spans.cursor;
++   if(!moved||spans.events.length===0)break;
++  }
++ }
++ await mkdir(dirname(file),{recursive:true});
++ await writeFile(`${file}.${process.pid}.tmp`,JSON.stringify(state));
++ await rename(`${file}.${process.pid}.tmp`,file);
++ return state;
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧮️deletions/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧮️deletions/🦀️.rs
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧮️deletions/🦀️.rs
+@@ -0,0 +1,74 @@
++//! 🧮️ How many shared paths each origin deleted on each UTC day, counted once from its journal events; twin of `🟦️.ts`.
++//! @see 🧬️schema/🔣️.json
++
++use super::{event::{Cursor, Event, Operation}, read::read_event_spans, store::list_origins, Error};
++use serde_json::{json, Value};
++use std::{collections::BTreeMap, fs, io, path::Path};
++
++pub const DAYS_KEPT: usize = 400;
++
++/// 🧮️ What is counted of one origin (schema `Counted`).
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub struct Counted { pub hlc: String, pub cursor: Cursor, pub gap: bool, pub days: BTreeMap<String, u64> }
++
++/// 📅️ The UTC day of an hlc as `YYYY-MM-DD`.
++/// @see https://howardhinnant.github.io/date_algorithms.html#civil_from_days
++pub fn day_of(hlc: &str) -> Option<String> {
++    let shifted = hlc.get(..13)?.parse::<u64>().ok()? / 86_400_000 + 719_468;
++    let (era, of_era) = (shifted / 146_097, shifted % 146_097);
++    let year_of_era = (of_era - of_era / 1_460 + of_era / 36_524 - of_era / 146_096) / 365;
++    let of_year = of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
++    let shifted_month = (5 * of_year + 2) / 153;
++    let (day, month) = (of_year - (153 * shifted_month + 2) / 5 + 1, if shifted_month < 10 { shifted_month + 3 } else { shifted_month - 9 });
++    Some(format!("{:04}-{month:02}-{day:02}", year_of_era + era * 400 + u64::from(month <= 2)))
++}
++
++impl Counted {
++    /// ➕️ Counts the deletes of shared paths that are newer than the newest event counted so far; an event read again changes nothing.
++    pub fn count(&mut self, events: &[Event], local: &dyn Fn(&str) -> bool) {
++        for event in events {
++            if event.hlc <= self.hlc { continue; }
++            self.hlc.clone_from(&event.hlc);
++            if event.operation != Operation::Delete || local(&event.path) { continue; }
++            if let Some(day) = day_of(&event.hlc) { *self.days.entry(day).or_default() += 1; }
++        }
++        while self.days.len() > DAYS_KEPT { self.days.pop_first(); }
++    }
++
++    fn from_value(value: &Value) -> Self {
++        Self { hlc: value["hlc"].as_str().unwrap_or_default().to_owned(), cursor: Cursor { segment: value["cursor"]["segment"].as_u64().unwrap_or(0), bytes: value["cursor"]["bytes"].as_u64().unwrap_or(0) }, gap: value["gap"] == true, days: value["days"].as_object().into_iter().flatten().filter_map(|(day, count)| Some((day.clone(), count.as_u64()?))).collect() }
++    }
++
++    fn to_value(&self) -> Value { json!({"hlc": self.hlc, "cursor": {"segment": self.cursor.segment, "bytes": self.cursor.bytes}, "gap": self.gap, "days": self.days}) }
++}
++
++/// 💾️ Reads on from where the file stands, origin by origin, counts and saves through a temporary file; segments retired unread mark the origin as a lower bound.
++pub fn update(store: &Path, file: &Path, local: &dyn Fn(&str) -> bool, cancelled: &dyn Fn() -> bool) -> Result<BTreeMap<String, Counted>, Error> {
++    let saved: Value = match fs::read_to_string(file) { Ok(text) => serde_json::from_str(&text).unwrap_or(Value::Null), Err(error) if error.kind() == io::ErrorKind::NotFound => Value::Null, Err(error) => return Err(error.into()) };
++    let mut origins: BTreeMap<String, Counted> = saved["origins"].as_object().into_iter().flatten().map(|(origin, value)| (origin.clone(), Counted::from_value(value))).collect();
++    for origin in list_origins(store)? {
++        let counted = origins.entry(origin.clone()).or_default();
++        loop {
++            if cancelled() { return Err(Error::Cancelled); }
++            let Ok(spans) = read_event_spans(store, &origin, Some(counted.cursor), None, None, Some(5000), cancelled) else {
++                if counted.gap && counted.cursor == Cursor::default() { break; }
++                (counted.gap, counted.cursor) = (true, Cursor::default());
++                continue;
++            };
++            counted.count(&spans.events, local);
++            let moved = spans.cursor != counted.cursor;
++            counted.cursor = spans.cursor;
++            if !moved || spans.events.is_empty() { break; }
++        }
++    }
++    if let Some(folder) = file.parent() { fs::create_dir_all(folder)?; }
++    let temporary = file.with_extension(format!("{}.tmp", std::process::id()));
++    let value = json!({"version": 1, "origins": origins.iter().map(|(origin, counted)| (origin.clone(), counted.to_value())).collect::<serde_json::Map<_, _>>()});
++    fs::write(&temporary, value.to_string())?;
++    fs::rename(&temporary, file)?;
++    Ok(origins)
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧮️deletions/🧪️tests/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧮️deletions/🧪️tests/🐍️.py
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧮️deletions/🧪️tests/🐍️.py
+@@ -0,0 +1,15 @@
++"""🐍️ Counts the shared cases of the deletion counter with the standard library's calendar, as a set of distinct events."""
++import collections
++import datetime
++import json
++import pathlib
++
++for case in json.loads((pathlib.Path(__file__).parent / "🔣️.json").read_text())["cases"]:
++    distinct = {event["hlc"]: event for batch in case["batches"] for event in batch}
++    days = collections.Counter(
++        datetime.datetime.fromtimestamp(int(hlc[:13]) // 1000, datetime.timezone.utc).date().isoformat()
++        for hlc, event in distinct.items()
++        if event["operation"] == "delete" and event["path"] not in case.get("local", [])
++    )
++    assert dict(days) == case["days"], case["name"]
++print("ok")
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧮️deletions/🧪️tests/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧮️deletions/🧪️tests/🔣️.json
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧮️deletions/🧪️tests/🔣️.json
+@@ -0,0 +1,10 @@
++{
++ "cases": [
++  {"name": "only deletions count", "batches": [[{"hlc": "1797930000000-000000-a", "operation": "put", "path": "x"}, {"hlc": "1797933600000-000000-a", "operation": "delete", "path": "x"}, {"hlc": "1797937200000-000000-a", "operation": "link", "path": "l"}]], "days": {"2026-12-22": 1}},
++  {"name": "the same event read twice counts once", "batches": [[{"hlc": "1797933600000-000000-a", "operation": "delete", "path": "x"}, {"hlc": "1797933600000-000001-a", "operation": "delete", "path": "y"}], [{"hlc": "1797933600000-000000-a", "operation": "delete", "path": "x"}, {"hlc": "1797933600000-000001-a", "operation": "delete", "path": "y"}], [{"hlc": "1797933600000-000001-a", "operation": "delete", "path": "y"}]], "days": {"2026-12-22": 2}},
++  {"name": "a restart between two reads counts nothing twice", "restart": true, "batches": [[{"hlc": "1797933600000-000000-a", "operation": "delete", "path": "x"}], [{"hlc": "1797933600000-000000-a", "operation": "delete", "path": "x"}, {"hlc": "1797933600000-000001-a", "operation": "delete", "path": "y"}]], "days": {"2026-12-22": 2}},
++  {"name": "the day changes at midnight UTC", "batches": [[{"hlc": "1797983999999-000000-a", "operation": "delete", "path": "z"}, {"hlc": "1797984000000-000000-a", "operation": "delete", "path": "w"}]], "days": {"2026-12-22": 1, "2026-12-23": 1}},
++  {"name": "machine-local paths are not counted", "local": ["secret/x"], "batches": [[{"hlc": "1797933600000-000000-a", "operation": "delete", "path": "secret/x"}, {"hlc": "1797933601000-000000-a", "operation": "delete", "path": "kept"}]], "days": {"2026-12-22": 1}},
++  {"name": "a day without deletions has no entry", "batches": [[{"hlc": "1797930000000-000000-a", "operation": "put", "path": "x"}]], "days": {}}
++ ]
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧮️deletions/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧮️deletions/🧪️tests/🟦️.ts
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧮️deletions/🧪️tests/🟦️.ts
+@@ -0,0 +1,33 @@
++import {afterAll,expect,test} from "bun:test";
++import {mkdtempSync,rmSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {appendEventsV1,formatHlcV1} from "../../🟦️.ts";
++import {countDeletionsV1,hlcDayV1,nothingCountedV1,updateDeletionsV1} from "../🟦️.ts";
++import vectors from "./🔣️.json" with {type:"json"};
++
++const made:string[]=[];
++afterAll(()=>{for(const path of made)rmSync(path,{recursive:true,force:true});});
++
++test("the counter holds for every shared case",()=>{
++ for(const value of vectors.cases){
++  let counted=nothingCountedV1();
++  for(const batch of value.batches){
++   countDeletionsV1(counted,batch,path=>((value as {local?:string[]}).local??[]).includes(path));
++   if((value as {restart?:boolean}).restart)counted=JSON.parse(JSON.stringify(counted));
++  }
++  expect({name:value.name,days:counted.days}).toEqual({name:value.name,days:value.days});
++ }
++});
++
++test("counted from the journals, a second run adds only what is new",async()=>{
++ const root=mkdtempSync(join(tmpdir(),"deletions-"));made.push(root);
++ const store=join(root,"store"),file=join(root,"state","deletions.json"),now=1_797_930_000_000;
++ const remove=(counter:number)=>({version:1,hlc:formatHlcV1({ms:now,counter},"a"),operation:"delete",path:`f${counter}`,base:null}) as const;
++ await appendEventsV1(store,"a",[remove(1),remove(2)]);
++ const day=hlcDayV1(remove(1).hlc);
++ expect((await updateDeletionsV1(store,file,()=>false)).origins.a!.days).toEqual({[day]:2});
++ expect((await updateDeletionsV1(store,file,()=>false)).origins.a!.days).toEqual({[day]:2});
++ await appendEventsV1(store,"a",[remove(3)]);
++ expect((await updateDeletionsV1(store,file,()=>false)).origins.a).toMatchObject({days:{[day]:3},gap:false});
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧮️deletions/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧮️deletions/🧪️tests/🦀️.rs
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧮️deletions/🧪️tests/🦀️.rs
+@@ -0,0 +1,20 @@
++use super::*;
++
++#[test]
++fn the_counter_holds_for_every_shared_case() {
++    let vectors: Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
++    for case in vectors["cases"].as_array().unwrap() {
++        let hidden: Vec<&str> = case["local"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
++        let mut counted = Counted::default();
++        for batch in case["batches"].as_array().unwrap() {
++            let events: Vec<Event> = batch.as_array().unwrap().iter().map(|event| {
++                let operation = match event["operation"].as_str().unwrap() { "delete" => Operation::Delete, "link" => Operation::Link { target: "t".into() }, _ => Operation::Put { sha256: "0".repeat(64), bytes: 0, executable: false } };
++                Event { hlc: event["hlc"].as_str().unwrap().into(), path: event["path"].as_str().unwrap().into(), operation, base: None, kind: None }
++            }).collect();
++            counted.count(&events, &|path| hidden.contains(&path));
++            if case["restart"] == true { counted = Counted::from_value(&counted.to_value()); }
++        }
++        let expected: BTreeMap<String, u64> = case["days"].as_object().unwrap().iter().map(|(day, count)| (day.clone(), count.as_u64().unwrap())).collect();
++        assert_eq!(counted.days, expected, "{case}");
++    }
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧮️deletions/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧮️deletions/🧬️schema/🔣️.json
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧮️deletions/🧬️schema/🔣️.json
+@@ -0,0 +1,25 @@
++{
++ "$schema": "http://json-schema.org/draft-07/schema#",
++ "title": "Deletions per day",
++ "description": "EN: How many shared paths each origin deleted on each UTC day, counted from its journal events: numbers only, no paths. An event counts once: only when its hlc is newer than the newest one counted of its origin. DE: Wie viele geteilte Pfade jede Herkunft an jedem UTC-Tag gelöscht hat, gezählt aus ihren Journalereignissen: nur Zahlen, keine Pfade. Ein Ereignis zählt einmal: nur wenn seine hlc neuer ist als die neueste gezählte seiner Herkunft.",
++ "definitions": {
++  "Counted": {
++   "type": "object",
++   "additionalProperties": false,
++   "required": ["hlc", "cursor", "gap", "days"],
++   "properties": {
++    "hlc": {"type": "string"},
++    "cursor": {"type": "object", "additionalProperties": false, "required": ["segment", "bytes"], "properties": {"segment": {"type": "integer", "minimum": 0}, "bytes": {"type": "integer", "minimum": 0}}},
++    "gap": {"description": "EN: segments were retired before they were counted, the numbers are lower bounds. DE: Segmente wurden vor der Zählung entfernt, die Zahlen sind Untergrenzen.", "type": "boolean"},
++    "days": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 1}}
++   }
++  },
++  "Deletions": {
++   "description": "EN: the file .cache/f/deletions.json. DE: Die Datei .cache/f/deletions.json.",
++   "type": "object",
++   "additionalProperties": false,
++   "required": ["version", "origins"],
++   "properties": {"version": {"const": 1}, "origins": {"type": "object", "additionalProperties": {"$ref": "#/definitions/Counted"}}}
++  }
++ }
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📋️status/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📋️status/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📋️status/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📋️status/🦀️.rs
+@@ -99,6 +99,14 @@
+     let mut rows: Vec<_> = found.into_iter().collect();
+     rows.sort_by_key(|(_, (wall, _))| std::cmp::Reverse(*wall));
+     rows.into_iter().take(100).map(|(path, (_, verdict))| json!({"path": path, "verdict": verdict})).collect()
++}
++
++/// 🧮️ Deletions per day and origin of the last seven days with any, counted on from `.cache/f/deletions.json`; numbers only.
++fn deletions(store: &std::path::Path, file: &std::path::Path, cancelled: &dyn Fn() -> bool) -> Vec<Value> {
++    let Ok(origins) = semio_framework_replica_journal::deletions::update(store, file, &semio_framework_replica_boundary::policy::machine_local, cancelled) else { return Vec::new() };
++    let days: std::collections::BTreeSet<&String> = origins.values().flat_map(|counted| counted.days.keys()).collect();
++    let newest: Vec<&String> = days.into_iter().rev().take(7).collect();
++    newest.into_iter().flat_map(|day| origins.iter().filter_map(move |(origin, counted)| Some(json!({"day": day, "origin": origin, "count": counted.days.get(day)?, "atLeast": counted.gap})))).collect()
+ }
+ 
+ fn show(context: &mut Context<'_>, voice: &Voice, report: &Value, now: u64) -> Result<(), String> {
+@@ -118,6 +126,7 @@
+     if disk.is_object() { voice.say(context, if disk["short"] == true { "status.disk.short" } else { "status.disk.ok" }, &[("free", gib(&disk["freeBytes"])), ("reserve", gib(&disk["reserveBytes"])), ("waiting", number(&report["queue"]["incoming"]))])?; }
+     voice.say(context, "status.queue", &[("files", number(&report["files"])), ("incoming", number(&report["queue"]["incoming"])), ("outgoing", report["queue"]["outgoing"].as_u64().map_or("?".to_owned(), |count| count.to_string())), ("lost", number(&report["lost"]))])?;
+     for row in report["setAside"].as_array().into_iter().flatten() { voice.say(context, if row["verdict"] == "move" { "status.set-aside.moved" } else { "status.set-aside.unpublished" }, &[("path", text(&row["path"]))])?; }
++    for row in report["deletionsByDay"].as_array().into_iter().flatten() { voice.say(context, if row["atLeast"] == true { "status.deletions.at-least" } else { "status.deletions.day" }, &[("day", text(&row["day"])), ("origin", text(&row["origin"])), ("count", number(&row["count"]))])?; }
+     if report["refused"].as_u64().is_some_and(|count| count > 0) { voice.say(context, "status.refused", &[("refused", number(&report["refused"]))])?; }
+     let recent = report["refusedPaths"]["recent"].as_array().cloned().unwrap_or_default();
+     if !recent.is_empty() {
+@@ -217,6 +226,8 @@
+     if let Some(code) = code { report["code"] = code; }
+     let aside = set_aside(&local.directory.join("lost/jump.jsonl"));
+     if !aside.is_empty() { report["setAside"] = aside.into(); }
++    let counted = if reachable == Some(false) { Vec::new() } else { deletions(std::path::Path::new(&store), &local.directory.join("deletions.json"), context.cancelled) };
++    if !counted.is_empty() { report["deletionsByDay"] = counted.into(); }
+     if let Some(check) = repair_check(read_repair(worktree, &origin), worktree.join(REFOLD_FILE).exists()) { report["driftRepair"] = check; }
+     if let Some(check) = content_check(&Cycle::load(&worktree.join(DRIFT_FILE)), now) { report["contentCheck"] = check; }
+     if parsed.flags.contains("--json") { (context.write)(&report.to_string()); } else { show(context, &voice, &report, now)?; }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📖️texts/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📖️texts/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📖️texts/🔣️.json
+@@ -5,6 +5,8 @@
+     "de"
+   ],
+   "messages": {
++    "status.deletions.day": {"en": "Deletions on {day} (UTC) from {origin}: {count}", "de": "Löschungen am {day} (UTC) von {origin}: {count}"},
++    "status.deletions.at-least": {"en": "Deletions on {day} (UTC) from {origin}: at least {count}", "de": "Löschungen am {day} (UTC) von {origin}: mindestens {count}"},
+     "status.set-aside.moved": {"en": "Moved to .cache/f/lost because the snapshot no longer names it: {path}", "de": "Nach .cache/f/lost verschoben, weil der Schnappschuss die Datei nicht mehr nennt: {path}"},
+     "status.set-aside.unpublished": {"en": "Kept, but unpublished, although the snapshot no longer names it: {path}", "de": "Behalten, aber unveröffentlicht, obwohl der Schnappschuss die Datei nicht mehr nennt: {path}"},
+     "error.status.local-conflict": {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🧬️schema/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🧬️schema/🔣️.json
+@@ -569,6 +569,7 @@
+             }
+           ]
+         },
++        "deletionsByDay": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["day", "origin", "count", "atLeast"], "properties": {"day": {"type": "string"}, "origin": {"type": "string"}, "count": {"type": "integer", "minimum": 1}, "atLeast": {"type": "boolean"}}}},
+         "setAside": {"type": "array", "maxItems": 100, "items": {"type": "object", "additionalProperties": false, "required": ["path", "verdict"], "properties": {"path": {"type": "string"}, "verdict": {"enum": ["move", "unpublished"]}}}},
+         "retired": {
+           "anyOf": [

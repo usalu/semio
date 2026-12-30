@@ -1,0 +1,788 @@
+Note for g1-m14 (publication notes): this takes `.hidden()` back off the arguments a command requires or a person types; a required argument must be askable, or the palette runs the command empty.
+
+diff -ruN -x node_modules -x target -x *.orig a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎛️command-arguments-oracle/🟦️.test.ts b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎛️command-arguments-oracle/🟦️.test.ts
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎛️command-arguments-oracle/🟦️.test.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎛️command-arguments-oracle/🟦️.test.ts	2026-12-23 06:17:01
+@@ -0,0 +1,42 @@
++/** 🔮️ `ajv` holds the samples of the `🎛️command-arguments` catalogue to the argument lists it names, and the catalogue covers every command row of the editor dispatch. */
++import { describe, expect, test } from "bun:test";
++import { readFileSync } from "node:fs";
++import Ajv2020 from "ajv/dist/2020.js";
++import fixture from "../🧫️fixtures/🎛️command-arguments.json";
++
++type Sample = string | number | number[] | string[];
++type Argument = { id: string; required: boolean; sample: Sample };
++type Row = { args?: Argument[]; exempt?: string };
++
++const commands = fixture.commands as unknown as Record<string, Row>;
++const source = readFileSync(new URL("../../🎮️dispatch/🦀️.rs", import.meta.url), "utf8");
++const rows = [...source.matchAll(/^\s+"(\w+)" as "[\w-]+" => /gm)].map((match) => match[1]!);
++
++const schemaOf = (args: Argument[]) => ({
++  type: "object",
++  additionalProperties: false,
++  required: args.filter((argument) => argument.required).map((argument) => argument.id),
++  properties: Object.fromEntries(args.map((argument) => [argument.id, { type: Array.isArray(argument.sample) ? "array" : typeof argument.sample }])),
++});
++
++describe("generation3d command arguments", () => {
++  test("every command row of the editor is in the catalogue", () => {
++    expect([...rows, "setContributions"].filter((row, at, all) => all.indexOf(row) === at).sort()).toEqual(Object.keys(commands).sort());
++  });
++
++  for (const [command, row] of Object.entries(commands)) {
++    test(command, () => {
++      if (row.exempt) {
++        expect(["input", "chrome", "runtime"]).toContain(row.exempt);
++        return;
++      }
++      const validate = new Ajv2020().compile(schemaOf(row.args!));
++      const all = Object.fromEntries(row.args!.map((argument) => [argument.id, argument.sample]));
++      expect(validate(all)).toBe(true);
++      for (const argument of row.args!.filter((argument) => argument.required)) {
++        const { [argument.id]: _omitted, ...rest } = all;
++        expect(validate(rest)).toBe(false);
++      }
++    });
++  }
++});
+diff -ruN -x node_modules -x target -x *.orig a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 21:09:58
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 06:17:01
+@@ -674,3 +674,40 @@
+ 
+ #[path = "📥️import-preview.rs"]
+ mod import_preview;
++
++/// ⚖️ LAW (language-agnostic `🎛️command-arguments`, its samples held by `ajv`): every command of the catalogue that needs ids or
++/// values declares them, each declared argument reaches the command, and every command without them is exempt by name.
++#[test]
++fn every_command_declares_the_arguments_it_takes() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎛️command-arguments.json")).expect("command arguments fixture");
++    let commands = fixture["commands"].as_object().expect("commands");
++    let ids: std::collections::BTreeSet<&str> = every_command().iter().map(|command| command.command_id()).collect();
++    assert!(ids.iter().all(|id| commands.contains_key(*id)), "the catalogue names every command row");
++    let definition = create_generation3d_app();
++    let printed = |id: &str, args: &serde_json::Map<String, serde_json::Value>| {
++        let mut args: Option<semio_framework_value::DslValue> = Some(serde_json::Value::Object(args.clone()).into());
++        <Generation3dPlayApp as ArtifactEditor>::command_from_action(id, &mut args, &mut None).map(|command| protocol::OpText::print_op(&command)).ok()
++    };
++    for (id, row) in commands {
++        let Some(expected) = row.get("args").and_then(serde_json::Value::as_array) else {
++            assert!(matches!(row["exempt"].as_str(), Some("input" | "chrome" | "runtime")), "{id}: an exemption names its reason");
++            continue;
++        };
++        let declared = definition
++            .actions
++            .iter()
++            .find(|action| action.id == *id)
++            .map(|action| action.args.clone())
++            .or_else(|| definition.commands.iter().find(|command| command.id == *id).map(|command| command.args.clone()))
++            .unwrap_or_else(|| panic!("{id}: not in the manifest"));
++        let wanted: Vec<(&str, bool)> = expected.iter().map(|argument| (argument["id"].as_str().expect("argument id"), argument["required"].as_bool().expect("required"))).collect();
++        assert_eq!(declared.iter().map(|argument| (argument.id.as_str(), argument.required)).collect::<Vec<_>>(), wanted, "{id}: declared arguments");
++        let all: serde_json::Map<String, serde_json::Value> = expected.iter().map(|argument| (argument["id"].as_str().expect("argument id").to_string(), argument["sample"].clone())).collect();
++        let complete = printed(id, &all).unwrap_or_else(|| panic!("{id}: the complete arguments decode"));
++        for argument in all.keys() {
++            let mut rest = all.clone();
++            rest.remove(argument);
++            assert_ne!(printed(id, &rest).as_ref(), Some(&complete), "{id}: {argument} reaches the command");
++        }
++    }
++}
+diff -ruN -x node_modules -x target -x *.orig a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/🎛️command-arguments.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/🎛️command-arguments.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/🎛️command-arguments.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/🎛️command-arguments.json	2026-12-23 06:17:01
+@@ -0,0 +1,572 @@
++{
++ "format": "semio.generation3d.command-arguments",
++ "version": 1,
++ "commands": {
++  "setActiveExample": {
++   "args": [
++    {
++     "id": "exampleId",
++     "required": true,
++     "sample": "demo"
++    }
++   ]
++  },
++  "nodeGraphEdit": {
++   "exempt": "input"
++  },
++  "deleteSelection": {
++   "args": []
++  },
++  "removeWidget": {
++   "args": [
++    {
++     "id": "widgetId",
++     "required": true,
++     "sample": "n1"
++    }
++   ]
++  },
++  "addWidget": {
++   "args": [
++    {
++     "id": "kind",
++     "required": false,
++     "sample": "neuron"
++    },
++    {
++     "id": "neuronKind",
++     "required": false,
++     "sample": "math.multiply"
++    },
++    {
++     "id": "format",
++     "required": false,
++     "sample": "stl"
++    },
++    {
++     "id": "action",
++     "required": false,
++     "sample": "save"
++    },
++    {
++     "id": "x",
++     "required": false,
++     "sample": 5
++    },
++    {
++     "id": "y",
++     "required": false,
++     "sample": 6
++    },
++    {
++     "id": "sourceWidget",
++     "required": false,
++     "sample": "n1"
++    },
++    {
++     "id": "sourcePort",
++     "required": false,
++     "sample": "out"
++    },
++    {
++     "id": "targetPort",
++     "required": false,
++     "sample": "in"
++    }
++   ]
++  },
++  "patchFlowWidgets": {
++   "args": [
++    {
++     "id": "widgetIds",
++     "required": true,
++     "sample": [
++      "n1"
++     ]
++    },
++    {
++     "id": "field",
++     "required": true,
++     "sample": "value"
++    },
++    {
++     "id": "value",
++     "required": true,
++     "sample": 5
++    }
++   ]
++  },
++  "reorganize": {
++   "args": []
++  },
++  "translateSelection": {
++   "args": [
++    {
++     "id": "nodeIds",
++     "required": false,
++     "sample": [
++      "n1"
++     ]
++    },
++    {
++     "id": "dx",
++     "required": false,
++     "sample": 1
++    },
++    {
++     "id": "dy",
++     "required": false,
++     "sample": 2
++    },
++    {
++     "id": "dz",
++     "required": false,
++     "sample": 3
++    }
++   ]
++  },
++  "rotateSelection": {
++   "args": [
++    {
++     "id": "nodeIds",
++     "required": false,
++     "sample": [
++      "n1"
++     ]
++    },
++    {
++     "id": "ax",
++     "required": false,
++     "sample": 1
++    },
++    {
++     "id": "ay",
++     "required": false,
++     "sample": 1
++    },
++    {
++     "id": "az",
++     "required": false,
++     "sample": 2
++    },
++    {
++     "id": "angle",
++     "required": false,
++     "sample": 0.5
++    }
++   ]
++  },
++  "scaleSelection": {
++   "args": [
++    {
++     "id": "nodeIds",
++     "required": false,
++     "sample": [
++      "n1"
++     ]
++    },
++    {
++     "id": "sx",
++     "required": false,
++     "sample": 2
++    },
++    {
++     "id": "sy",
++     "required": false,
++     "sample": 3
++    },
++    {
++     "id": "sz",
++     "required": false,
++     "sample": 4
++    }
++   ]
++  },
++  "addGeneration": {
++   "args": []
++  },
++  "removeGeneration": {
++   "args": [
++    {
++     "id": "id",
++     "required": true,
++     "sample": "g1"
++    }
++   ]
++  },
++  "renameGeneration": {
++   "args": [
++    {
++     "id": "id",
++     "required": true,
++     "sample": "g1"
++    },
++    {
++     "id": "name",
++     "required": true,
++     "sample": "Copy"
++    }
++   ]
++  },
++  "updateGenerationValues": {
++   "args": [
++    {
++     "id": "questionId",
++     "required": true,
++     "sample": "q1"
++    },
++    {
++     "id": "value",
++     "required": true,
++     "sample": 5
++    },
++    {
++     "id": "generationId",
++     "required": false,
++     "sample": "g1"
++    },
++    {
++     "id": "fieldIndex",
++     "required": false,
++     "sample": 1
++    }
++   ]
++  },
++  "nodeGraphViewport": {
++   "exempt": "chrome"
++  },
++  "setLodMode": {
++   "args": [
++    {
++     "id": "value",
++     "required": true,
++     "sample": "fine"
++    }
++   ]
++  },
++  "setShowMode": {
++   "args": [
++    {
++     "id": "value",
++     "required": true,
++     "sample": "wireframe"
++    }
++   ]
++  },
++  "toggleSun": {
++   "args": []
++  },
++  "setSunAzimuth": {
++   "args": [
++    {
++     "id": "value",
++     "required": true,
++     "sample": 90
++    }
++   ]
++  },
++  "setSunElevation": {
++   "args": [
++    {
++     "id": "value",
++     "required": true,
++     "sample": 30
++    }
++   ]
++  },
++  "setSunIntensity": {
++   "args": [
++    {
++     "id": "value",
++     "required": true,
++     "sample": 2
++    }
++   ]
++  },
++  "setCamera": {
++   "exempt": "chrome"
++  },
++  "selectGeneration": {
++   "args": [
++    {
++     "id": "id",
++     "required": true,
++     "sample": "g1"
++    }
++   ]
++  },
++  "flowEvalTick": {
++   "exempt": "runtime"
++  },
++  "flowEvalResolve": {
++   "exempt": "runtime"
++  },
++  "flowTessellateResolve": {
++   "exempt": "runtime"
++  },
++  "flowEvalRelease": {
++   "exempt": "runtime"
++  },
++  "flowTessellateCancelResolve": {
++   "exempt": "runtime"
++  },
++  "setContributions": {
++   "exempt": "runtime"
++  },
++  "importDocumentRequest": {
++   "args": [
++    {
++     "id": "widgetId",
++     "required": false,
++     "sample": "n1"
++    },
++    {
++     "id": "channel",
++     "required": false,
++     "sample": "mesh"
++    },
++    {
++     "id": "textureId",
++     "required": false,
++     "sample": "t1"
++    }
++   ]
++  },
++  "importDocument": {
++   "args": [
++    {
++     "id": "name",
++     "required": true,
++     "sample": "part.stl"
++    },
++    {
++     "id": "payload",
++     "required": true,
++     "sample": "solid part"
++    },
++    {
++     "id": "widgetId",
++     "required": false,
++     "sample": "n1"
++    },
++    {
++     "id": "channel",
++     "required": false,
++     "sample": "mesh"
++    },
++    {
++     "id": "textureId",
++     "required": false,
++     "sample": "t1"
++    }
++   ]
++  },
++  "exportDocument": {
++   "args": [
++    {
++     "id": "format",
++     "required": true,
++     "sample": "obj"
++    },
++    {
++     "id": "widgetId",
++     "required": false,
++     "sample": "n1"
++    }
++   ]
++  },
++  "exportShapesResolve": {
++   "exempt": "runtime"
++  },
++  "cycleShowMode": {
++   "args": []
++  },
++  "cycleLodMode": {
++   "args": []
++  },
++  "selectNextNode": {
++   "args": []
++  },
++  "selectPreviousNode": {
++   "args": []
++  },
++  "selectUpstreamNode": {
++   "args": []
++  },
++  "selectDownstreamNode": {
++   "args": []
++  },
++  "activateSelection": {
++   "args": []
++  },
++  "editMeshSelection": {
++   "args": [
++    {
++     "id": "operation",
++     "required": true,
++     "sample": "inset"
++    },
++    {
++     "id": "amount",
++     "required": false,
++     "sample": 0.2
++    },
++    {
++     "id": "cuts",
++     "required": false,
++     "sample": 2
++    },
++    {
++     "id": "dx",
++     "required": false,
++     "sample": 1
++    },
++    {
++     "id": "dy",
++     "required": false,
++     "sample": 1
++    },
++    {
++     "id": "dz",
++     "required": false,
++     "sample": 1
++    },
++    {
++     "id": "width",
++     "required": false,
++     "sample": 0.2
++    },
++    {
++     "id": "segments",
++     "required": false,
++     "sample": 2
++    },
++    {
++     "id": "mergeMode",
++     "required": false,
++     "sample": "first"
++    },
++    {
++     "id": "tolerance",
++     "required": false,
++     "sample": 0.01
++    },
++    {
++     "id": "radius",
++     "required": false,
++     "sample": 2
++    },
++    {
++     "id": "grid",
++     "required": false,
++     "sample": 2
++    },
++    {
++     "id": "center",
++     "required": false,
++     "sample": [
++      1,
++      2,
++      3
++     ]
++    },
++    {
++     "id": "angle",
++     "required": false,
++     "sample": 0.2
++    },
++    {
++     "id": "pullDirection",
++     "required": false,
++     "sample": [
++      0,
++      1,
++      0
++     ]
++    },
++    {
++     "id": "neutralPoint",
++     "required": false,
++     "sample": [
++      1,
++      0,
++      0
++     ]
++    }
++   ]
++  },
++  "knifeMeshSelection": {
++   "args": [
++    {
++     "id": "start",
++     "required": true,
++     "sample": [
++      0,
++      -2,
++      0
++     ]
++    },
++    {
++     "id": "end",
++     "required": true,
++     "sample": [
++      0,
++      2,
++      0
++     ]
++    }
++   ]
++  },
++  "setWidgetInput": {
++   "args": [
++    {
++     "id": "facet",
++     "required": false,
++     "sample": "port"
++    },
++    {
++     "id": "widgetId",
++     "required": true,
++     "sample": "n1"
++    },
++    {
++     "id": "channel",
++     "required": true,
++     "sample": "width"
++    },
++    {
++     "id": "value",
++     "required": true,
++     "sample": "2"
++    },
++    {
++     "id": "component",
++     "required": false,
++     "sample": "x"
++    },
++    {
++     "id": "operation",
++     "required": false,
++     "sample": "add"
++    },
++    {
++     "id": "index",
++     "required": false,
++     "sample": 1
++    },
++    {
++     "id": "destination",
++     "required": false,
++     "sample": 2
++    },
++    {
++     "id": "path",
++     "required": false,
++     "sample": [
++      "a"
++     ]
++    }
++   ]
++  }
++ }
++}
+\ No newline at end of file
+diff -ruN -x node_modules -x target -x *.orig a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/📜️viewer-manifest/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/📜️viewer-manifest/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/📜️viewer-manifest/🦀️.rs	2026-12-23 06:11:59
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/📜️viewer-manifest/🦀️.rs	2026-12-23 06:17:01
+@@ -29,12 +29,17 @@
+         .default_layout(view::layout())
+         .action_with(ActionDefinition::new("setShowMode", LocalizedLabel::native("Set Show Mode", "Anzeigemodus festlegen"), ActionKind::View, "eye"))
+         .action_with(ActionDefinition::new("setLodMode", LocalizedLabel::native("Set Lod Mode", "LOD-Modus festlegen"), ActionKind::View, "layers"))
+-        .action_with(ActionDefinition::new("setCamera", LocalizedLabel::native("Set Camera", "Kamera festlegen"), ActionKind::View, "camera"))
++        .action_with(ActionDefinition::new("setCamera", LocalizedLabel::native("Set Camera", "Kamera festlegen"), ActionKind::View, "camera").with_in_palette(false))
+         .action_with(ActionDefinition::new("toggleSun", LocalizedLabel::native("Toggle Sun", "Sonne umschalten"), ActionKind::View, "sun"))
+         .action_with(ActionDefinition::new("setSunAzimuth", LocalizedLabel::native("Set Sun Azimuth", "Sonnenazimut festlegen"), ActionKind::View, "sun"))
+         .action_with(ActionDefinition::new("setSunElevation", LocalizedLabel::native("Set Sun Elevation", "Sonnenhöhe festlegen"), ActionKind::View, "sun"))
+         .action_with(ActionDefinition::new("setSunIntensity", LocalizedLabel::native("Set Sun Intensity", "Sonnenintensität festlegen"), ActionKind::View, "sun"))
+         .command(semio_plugin::CommandDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document", "panel-left", ActionKind::View))
++        .action_args("setShowMode", vec![semio_plugin::ActionArgDef::select("value", LocalizedLabel::native("Show Mode", "Anzeigemodus"), vec![semio_plugin::ActionArgOption::new("shaded", LocalizedLabel::native("Shaded", "Schattiert")), semio_plugin::ActionArgOption::new("shaded+edges", LocalizedLabel::native("Shaded + edges", "Schattiert + Kanten")), semio_plugin::ActionArgOption::new("wireframe", LocalizedLabel::native("Wireframe", "Drahtgitter")), semio_plugin::ActionArgOption::new("points", LocalizedLabel::native("Points", "Punkte"))]).required().default_value(&"shaded")])
++        .action_args("setLodMode", vec![semio_plugin::ActionArgDef::select("value", LocalizedLabel::native("Level of Detail", "Detailgrad"), vec![semio_plugin::ActionArgOption::new("coarse", LocalizedLabel::native("Coarse", "Grob")), semio_plugin::ActionArgOption::new("medium", LocalizedLabel::native("Medium", "Mittel")), semio_plugin::ActionArgOption::new("fine", LocalizedLabel::native("Fine", "Fein"))]).required().default_value(&"medium")])
++        .action_args("setSunAzimuth", vec![semio_plugin::ActionArgDef { schema: semio_framework::ArgSchema::number(Some(0.0), Some(360.0), Some(1.0), false), ..semio_plugin::ActionArgDef::number("value", LocalizedLabel::native("Azimuth", "Azimut")).required().default_value(&45.0) }])
++        .action_args("setSunElevation", vec![semio_plugin::ActionArgDef { schema: semio_framework::ArgSchema::number(Some(0.0), Some(90.0), Some(1.0), false), ..semio_plugin::ActionArgDef::number("value", LocalizedLabel::native("Elevation", "Höhe")).required().default_value(&35.0) }])
++        .action_args("setSunIntensity", vec![semio_plugin::ActionArgDef { schema: semio_framework::ArgSchema::number(Some(0.0), Some(4.0), Some(0.05), false), ..semio_plugin::ActionArgDef::number("value", LocalizedLabel::native("Intensity", "Intensität")).required().default_value(&0.85) }])
+         .action_interactive_job("setShowMode", InteractiveJobClassification::Migrated)
+         .action_interactive_job("setLodMode", InteractiveJobClassification::Migrated)
+         .action_interactive_job("setCamera", InteractiveJobClassification::Migrated)
+diff -ruN -x node_modules -x target -x *.orig a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🦀️.rs	2026-12-23 06:11:59
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🦀️.rs	2026-12-23 06:17:01
+@@ -201,7 +201,7 @@
+                 .command(CommandDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document", "panel-left", ActionKind::Mutation))
+                 .action_with(categorized_action("editMeshSelection", LocalizedLabel::native("Edit Mesh Selection", "Netzauswahl bearbeiten"), ActionKind::Mutation, "methods"))
+                 .action_with(categorized_action("knifeMeshSelection", LocalizedLabel::native("Knife Cut Selected Face", "Ausgewählte Fläche schneiden"), ActionKind::Mutation, "methods"))
+-                .mutation("nodeGraphEdit", LocalizedLabel::native("Edit Graph", "Graph bearbeiten"))
++                .action_with(ActionDefinition::bounded_catalog("nodeGraphEdit", LocalizedLabel::native("Edit Graph", "Graph bearbeiten"), ActionKind::Mutation).with_in_palette(false))
+                 .mutation_command("deleteSelection", LocalizedLabel::native("Delete Selection", "Auswahl löschen"), "document")
+                 .action_destructive("deleteSelection")
+                 .mutation_command("removeWidget", LocalizedLabel::native("Remove Widget", "Element entfernen"), "document")
+@@ -222,7 +222,7 @@
+                 .shell_command("importDocumentRequest", LocalizedLabel::native("Import 3D File…", "3D-Datei importieren…"), "transfer")
+                 .shell_command("exportDocument", LocalizedLabel::native("Export Model", "Modell exportieren"), "transfer")
+                 .command(CommandDefinition::bounded_catalog("importDocument", LocalizedLabel::native("Import 3D File", "3D-Datei importieren"), "transfer", ActionKind::Mutation).with_in_palette(false))
+-                .action_with(ActionDefinition::new("nodeGraphViewport", LocalizedLabel::native("Set Viewport", "Ansicht festlegen"), ActionKind::View, "camera"))
++                .action_with(ActionDefinition::new("nodeGraphViewport", LocalizedLabel::native("Set Viewport", "Ansicht festlegen"), ActionKind::View, "camera").with_in_palette(false))
+                 .action_with(ActionDefinition::new("setLodMode", LocalizedLabel::native("Set Lod Mode", "LOD-Modus festlegen"), ActionKind::View, "layers"))
+                 
+ }
+@@ -241,7 +241,7 @@
+                 .action_with(ActionDefinition::new("setSunAzimuth", LocalizedLabel::native("Set Sun Azimuth", "Sonnenazimut festlegen"), ActionKind::View, "sun"))
+                 .action_with(ActionDefinition::new("setSunElevation", LocalizedLabel::native("Set Sun Elevation", "Sonnenhöhe festlegen"), ActionKind::View, "sun"))
+                 .action_with(ActionDefinition::new("setSunIntensity", LocalizedLabel::native("Set Sun Intensity", "Sonnenintensität festlegen"), ActionKind::View, "sun"))
+-                .action_with(ActionDefinition::new("setCamera", LocalizedLabel::native("Set Camera", "Kamera festlegen"), ActionKind::View, "camera"))
++                .action_with(ActionDefinition::new("setCamera", LocalizedLabel::native("Set Camera", "Kamera festlegen"), ActionKind::View, "camera").with_in_palette(false))
+                 .view_command("selectGeneration", LocalizedLabel::native("Set Generation", "Generation auswählen"), "document")
+                 .action_interactive_job("setActiveExample", InteractiveJobClassification::Migrated)
+                 .action_destructive("setActiveExample")
+@@ -249,30 +249,20 @@
+                 .action_interactive_job("knifeMeshSelection", InteractiveJobClassification::Migrated)
+                 .action_interactive_job("nodeGraphEdit", InteractiveJobClassification::Migrated)
+                 .action_interactive_job("deleteSelection", InteractiveJobClassification::Migrated)
+-                .command_args("removeWidget", vec![semio_plugin::ActionArgDef::text("widgetId", LocalizedLabel::native("Widget", "Element")).required().hidden()])
+                 .action_interactive_job("removeWidget", InteractiveJobClassification::Migrated)
+                 .action_interactive_job("addWidget", InteractiveJobClassification::Migrated)
+-                .command_args("patchFlowWidgets", vec![semio_plugin::ActionArgDef::text_list("widgetIds", LocalizedLabel::native("Widgets", "Elemente")).required().hidden(), semio_plugin::ActionArgDef::text("field", LocalizedLabel::native("Field", "Feld")).required().hidden(), semio_plugin::ActionArgDef::number("value", LocalizedLabel::native("Value", "Wert")).required().hidden()])
+                 .action_interactive_job("patchFlowWidgets", InteractiveJobClassification::Migrated)
+                 .action_interactive_job("setWidgetInput", InteractiveJobClassification::Migrated)
+                 .action_interactive_job("reorganize", InteractiveJobClassification::Migrated)
+-                .action_args("translateSelection", vec![semio_plugin::ActionArgDef::text_list("nodeIds", LocalizedLabel::native("Widgets or components", "Elemente oder Komponenten")).hidden(), semio_plugin::ActionArgDef::number("dx", LocalizedLabel::native("Move X", "Verschieben X")).hidden(), semio_plugin::ActionArgDef::number("dy", LocalizedLabel::native("Move Y", "Verschieben Y")).hidden(), semio_plugin::ActionArgDef::number("dz", LocalizedLabel::native("Move Z", "Verschieben Z")).hidden()])
+                 .action_interactive_job("translateSelection", InteractiveJobClassification::Migrated)
+-                .action_args("rotateSelection", vec![semio_plugin::ActionArgDef::text_list("nodeIds", LocalizedLabel::native("Widgets or components", "Elemente oder Komponenten")).hidden(), semio_plugin::ActionArgDef::number("ax", LocalizedLabel::native("Axis X", "Achse X")).hidden(), semio_plugin::ActionArgDef::number("ay", LocalizedLabel::native("Axis Y", "Achse Y")).hidden(), semio_plugin::ActionArgDef::number("az", LocalizedLabel::native("Axis Z", "Achse Z")).hidden(), semio_plugin::ActionArgDef::number("angle", LocalizedLabel::native("Angle (rad)", "Winkel (rad)")).required().hidden()])
+                 .action_interactive_job("rotateSelection", InteractiveJobClassification::Migrated)
+-                .action_args("scaleSelection", vec![semio_plugin::ActionArgDef::text_list("nodeIds", LocalizedLabel::native("Widgets or components", "Elemente oder Komponenten")).hidden(), semio_plugin::ActionArgDef::number("sx", LocalizedLabel::native("Scale X", "Skalierung X")).hidden(), semio_plugin::ActionArgDef::number("sy", LocalizedLabel::native("Scale Y", "Skalierung Y")).hidden(), semio_plugin::ActionArgDef::number("sz", LocalizedLabel::native("Scale Z", "Skalierung Z")).hidden()])
+                 .action_interactive_job("scaleSelection", InteractiveJobClassification::Migrated)
+                 .action_interactive_job("addGeneration", InteractiveJobClassification::Migrated)
+-                .command_args("removeGeneration", vec![semio_plugin::ActionArgDef::text("id", LocalizedLabel::native("Id", "Id")).required().hidden()])
+                 .action_interactive_job("removeGeneration", InteractiveJobClassification::Migrated)
+-                .command_args("renameGeneration", vec![semio_plugin::ActionArgDef::text("id", LocalizedLabel::native("Id", "Id")).required().hidden(), semio_plugin::ActionArgDef::text("name", LocalizedLabel::native("Name", "Name")).required().hidden()])
+                 .action_interactive_job("renameGeneration", InteractiveJobClassification::Migrated)
+-                .command_args("updateGenerationValues", vec![semio_plugin::ActionArgDef::text("generationId", LocalizedLabel::native("Generation", "Generation")).hidden(), semio_plugin::ActionArgDef::text("questionId", LocalizedLabel::native("Question", "Frage")).required().hidden(), semio_plugin::ActionArgDef::index("fieldIndex", LocalizedLabel::native("Field index", "Feldindex")).hidden(), semio_plugin::ActionArgDef::any("value", LocalizedLabel::native("Value", "Wert")).required().hidden()])
+                 .action_interactive_job("updateGenerationValues", InteractiveJobClassification::Migrated)
+                 .action_interactive_job("nodeGraphViewport", InteractiveJobClassification::Migrated)
+-                .action_args("setLodMode", vec![semio_plugin::ActionArgDef::select("value", LocalizedLabel::native("Value", "Wert"), vec![semio_plugin::ActionArgOption::new("coarse", LocalizedLabel::native("Coarse", "Grob")), semio_plugin::ActionArgOption::new("medium", LocalizedLabel::native("Medium", "Mittel")), semio_plugin::ActionArgOption::new("fine", LocalizedLabel::native("Fine", "Fein"))]).required().hidden()])
+                 .action_interactive_job("setLodMode", InteractiveJobClassification::Migrated)
+-                .action_args("setShowMode", vec![semio_plugin::ActionArgDef::select("value", LocalizedLabel::native("Value", "Wert"), vec![semio_plugin::ActionArgOption::new("shaded", LocalizedLabel::native("Shaded", "Schattiert")), semio_plugin::ActionArgOption::new("shaded+edges", LocalizedLabel::native("Shaded + edges", "Schattiert + Kanten")), semio_plugin::ActionArgOption::new("wireframe", LocalizedLabel::native("Wireframe", "Drahtgitter")), semio_plugin::ActionArgOption::new("points", LocalizedLabel::native("Points", "Punkte"))]).required().hidden()])
+                 .action_interactive_job("setShowMode", InteractiveJobClassification::Migrated)
+                 .action_interactive_job("cycleShowMode", InteractiveJobClassification::Migrated)
+                 .action_interactive_job("cycleLodMode", InteractiveJobClassification::Migrated)
+@@ -282,14 +272,10 @@
+                 .action_interactive_job("selectDownstreamNode", InteractiveJobClassification::Migrated)
+                 .action_interactive_job("activateSelection", InteractiveJobClassification::Migrated)
+                 .action_interactive_job("toggleSun", InteractiveJobClassification::Migrated)
+-                .action_args("setSunAzimuth", vec![semio_plugin::ActionArgDef::number("value", LocalizedLabel::native("Value", "Wert")).required().hidden()])
+                 .action_interactive_job("setSunAzimuth", InteractiveJobClassification::Migrated)
+-                .action_args("setSunElevation", vec![semio_plugin::ActionArgDef::number("value", LocalizedLabel::native("Value", "Wert")).required().hidden()])
+                 .action_interactive_job("setSunElevation", InteractiveJobClassification::Migrated)
+-                .action_args("setSunIntensity", vec![semio_plugin::ActionArgDef::number("value", LocalizedLabel::native("Value", "Wert")).required().hidden()])
+                 .action_interactive_job("setSunIntensity", InteractiveJobClassification::Migrated)
+                 .action_interactive_job("setCamera", InteractiveJobClassification::Migrated)
+-                .command_args("selectGeneration", vec![semio_plugin::ActionArgDef::text("id", LocalizedLabel::native("Id", "Id")).hidden()])
+                 .action_interactive_job("selectGeneration", InteractiveJobClassification::Migrated)
+                 .action_interactive_job("flowEvalTick", InteractiveJobClassification::Migrated)
+                 .action_interactive_job("flowEvalResolve", InteractiveJobClassification::Migrated)
+@@ -369,6 +355,20 @@
+                     semio_plugin::ActionArgDef::text("sourcePort", LocalizedLabel::native("Source port", "Quellanschluss")).hidden(),
+                     semio_plugin::ActionArgDef::text("targetPort", LocalizedLabel::native("Target port", "Zielanschluss")).hidden(),
+                 ])
++                .command_args("removeWidget", vec![ActionArgDef::text("widgetId", LocalizedLabel::native("Widget", "Element")).required()])
++                .command_args("removeGeneration", vec![ActionArgDef::text("id", LocalizedLabel::native("Generation", "Generation")).required()])
++                .command_args("renameGeneration", vec![ActionArgDef::text("id", LocalizedLabel::native("Generation", "Generation")).required(), ActionArgDef::text("name", LocalizedLabel::native("Name", "Name")).required()])
++                .command_args("updateGenerationValues", vec![ActionArgDef::text("questionId", LocalizedLabel::native("Question", "Frage")).required(), ActionArgDef::any("value", LocalizedLabel::native("Value", "Wert")).required(), ActionArgDef::text("generationId", LocalizedLabel::native("Generation", "Generation")).hidden(), ActionArgDef::index("fieldIndex", LocalizedLabel::native("Field", "Feld")).hidden()])
++                .command_args("selectGeneration", vec![ActionArgDef::text("id", LocalizedLabel::native("Generation", "Generation")).required()])
++                .command_args("patchFlowWidgets", vec![ActionArgDef::text_list("widgetIds", LocalizedLabel::native("Widgets", "Elemente")).required(), ActionArgDef::select("field", LocalizedLabel::native("Widget field", "Elementfeld"), vec![ActionArgOption::new("value", LocalizedLabel::native("Value", "Wert"))]).required().default_value(&"value"), ActionArgDef::number("value", LocalizedLabel::native("Value", "Wert")).required()])
++                .action_args("translateSelection", vec![ActionArgDef::text_list("nodeIds", LocalizedLabel::native("Widgets or components", "Elemente oder Komponenten")).hidden(), ActionArgDef::number("dx", LocalizedLabel::native("Move X", "Verschieben X")).default_value(&0.0), ActionArgDef::number("dy", LocalizedLabel::native("Move Y", "Verschieben Y")).default_value(&0.0), ActionArgDef::number("dz", LocalizedLabel::native("Move Z", "Verschieben Z")).default_value(&0.0)])
++                .action_args("rotateSelection", vec![ActionArgDef::text_list("nodeIds", LocalizedLabel::native("Widgets or components", "Elemente oder Komponenten")).hidden(), ActionArgDef::number("ax", LocalizedLabel::native("Axis X", "Achse X")).default_value(&0.0), ActionArgDef::number("ay", LocalizedLabel::native("Axis Y", "Achse Y")).default_value(&0.0), ActionArgDef::number("az", LocalizedLabel::native("Axis Z", "Achse Z")).default_value(&1.0), ActionArgDef::number("angle", LocalizedLabel::native("Angle (rad)", "Winkel (rad)")).default_value(&0.0)])
++                .action_args("scaleSelection", vec![ActionArgDef::text_list("nodeIds", LocalizedLabel::native("Widgets or components", "Elemente oder Komponenten")).hidden(), ActionArgDef::number("sx", LocalizedLabel::native("Scale X", "Skalierung X")).default_value(&1.0), ActionArgDef::number("sy", LocalizedLabel::native("Scale Y", "Skalierung Y")).default_value(&1.0), ActionArgDef::number("sz", LocalizedLabel::native("Scale Z", "Skalierung Z")).default_value(&1.0)])
++                .action_args("setShowMode", vec![ActionArgDef::select("value", LocalizedLabel::native("Show Mode", "Anzeigemodus"), vec![ActionArgOption::new("shaded", LocalizedLabel::native("Shaded", "Schattiert")), ActionArgOption::new("shaded+edges", LocalizedLabel::native("Shaded + edges", "Schattiert + Kanten")), ActionArgOption::new("wireframe", LocalizedLabel::native("Wireframe", "Drahtgitter")), ActionArgOption::new("points", LocalizedLabel::native("Points", "Punkte"))]).required().default_value(&"shaded")])
++                .action_args("setLodMode", vec![ActionArgDef::select("value", LocalizedLabel::native("Level of Detail", "Detailgrad"), vec![ActionArgOption::new("coarse", LocalizedLabel::native("Coarse", "Grob")), ActionArgOption::new("medium", LocalizedLabel::native("Medium", "Mittel")), ActionArgOption::new("fine", LocalizedLabel::native("Fine", "Fein"))]).required().default_value(&"medium")])
++                .action_args("setSunAzimuth", vec![ActionArgDef { schema: semio_framework::ArgSchema::number(Some(0.0), Some(360.0), Some(1.0), false), ..ActionArgDef::number("value", LocalizedLabel::native("Azimuth", "Azimut")).required().default_value(&45.0) }])
++                .action_args("setSunElevation", vec![ActionArgDef { schema: semio_framework::ArgSchema::number(Some(0.0), Some(90.0), Some(1.0), false), ..ActionArgDef::number("value", LocalizedLabel::native("Elevation", "Höhe")).required().default_value(&35.0) }])
++                .action_args("setSunIntensity", vec![ActionArgDef { schema: semio_framework::ArgSchema::number(Some(0.0), Some(4.0), Some(0.05), false), ..ActionArgDef::number("value", LocalizedLabel::native("Intensity", "Intensität")).required().default_value(&0.85) }])
+                 .command_args("setWidgetInput", vec![
+                     ActionArgDef::select("facet", LocalizedLabel::native("Widget field", "Elementfeld"), vec![ActionArgOption::new("port", LocalizedLabel::native("Operator input", "Operatoreingang")), ActionArgOption::new("variableName", LocalizedLabel::native("Variable name", "Variablenname")), ActionArgOption::new("variableSchema", LocalizedLabel::native("Variable type", "Variablentyp")), ActionArgOption::new("exportFormat", LocalizedLabel::native("Export format", "Exportformat")), ActionArgOption::new("meshSource", LocalizedLabel::native("Mesh source", "Netzquelle"))]),
+                     ActionArgDef::text("widgetId", LocalizedLabel::native("Widget", "Element")).required(),

@@ -475,16 +475,16 @@ impl CadCamera {
         self.projection.kind == "orthographic" && self.up.is_some()
     }
 }
-fn default_camera_position() -> [f64; 3] {
+const fn default_camera_position() -> [f64; 3] {
     [12.0, -12.0, 8.0]
 }
-fn default_camera_target() -> [f64; 3] {
+const fn default_camera_target() -> [f64; 3] {
     [0.0, 0.0, 0.0]
 }
-fn default_fov() -> f64 {
+const fn default_fov() -> f64 {
     50.0
 }
-fn one_f64() -> f64 {
+const fn one_f64() -> f64 {
     1.0
 }
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]

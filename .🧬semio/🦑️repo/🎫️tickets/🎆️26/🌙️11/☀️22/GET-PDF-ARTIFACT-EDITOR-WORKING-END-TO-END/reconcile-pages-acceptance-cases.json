@@ -1,0 +1,235 @@
+[
+  {
+    "name": "all exact browser jobs passed",
+    "jobs": [
+      "one",
+      "two"
+    ],
+    "reported": [
+      [
+        "one",
+        0
+      ],
+      [
+        "two",
+        0
+      ]
+    ],
+    "pass": true
+  },
+  {
+    "name": "site provenance changed",
+    "jobs": [
+      "one"
+    ],
+    "reported": [
+      [
+        "one",
+        0
+      ]
+    ],
+    "site": "old",
+    "pass": false
+  },
+  {
+    "name": "success exit within an interrupted group",
+    "jobs": [
+      "one"
+    ],
+    "reported": [
+      [
+        "one",
+        0
+      ]
+    ],
+    "interrupted": true,
+    "pass": false
+  },
+  {
+    "name": "a browser case failed",
+    "jobs": [
+      "one",
+      "two"
+    ],
+    "reported": [
+      [
+        "one",
+        0
+      ],
+      [
+        "two",
+        1
+      ]
+    ],
+    "pass": false
+  },
+  {
+    "name": "a browser case never ran",
+    "jobs": [
+      "one",
+      "two"
+    ],
+    "reported": [
+      [
+        "one",
+        0
+      ]
+    ],
+    "pass": false
+  },
+  {
+    "name": "a result was duplicated",
+    "jobs": [
+      "one",
+      "two"
+    ],
+    "reported": [
+      [
+        "one",
+        0
+      ],
+      [
+        "one",
+        0
+      ]
+    ],
+    "pass": false
+  },
+  {
+    "name": "unplanned additional result",
+    "jobs": [
+      "one"
+    ],
+    "reported": [
+      [
+        "one",
+        0
+      ],
+      [
+        "old",
+        0
+      ]
+    ],
+    "pass": false
+  },
+  {
+    "name": "same path, changed site digest",
+    "jobs": [
+      "one"
+    ],
+    "reported": [
+      [
+        "one",
+        0
+      ]
+    ],
+    "identity": "site-mismatch",
+    "pass": false
+  },
+  {
+    "name": "same path, changed capture digest",
+    "jobs": [
+      "one"
+    ],
+    "reported": [
+      [
+        "one",
+        0
+      ]
+    ],
+    "identity": "capture-mismatch",
+    "pass": false
+  },
+  {
+    "name": "unsealed report at exact path",
+    "jobs": [
+      "one"
+    ],
+    "reported": [
+      [
+        "one",
+        0
+      ]
+    ],
+    "identity": "missing",
+    "pass": false
+  },
+  {
+    "name": "identifiers swapped at exact path",
+    "jobs": [
+      "one"
+    ],
+    "reported": [
+      [
+        "one",
+        0
+      ]
+    ],
+    "identity": "swapped",
+    "pass": false
+  },
+  {
+    "name": "replaced evidence file",
+    "jobs": [
+      "one"
+    ],
+    "reported": [
+      [
+        "one",
+        0
+      ]
+    ],
+    "evidence": "changed",
+    "pass": false
+  },
+  {
+    "name": "missing evidence digest",
+    "jobs": [
+      "one"
+    ],
+    "reported": [
+      [
+        "one",
+        0
+      ]
+    ],
+    "evidence": "unbound",
+    "pass": false
+  },
+  {
+    "name": "failed journey evidence at matching digest",
+    "jobs": [
+      "one"
+    ],
+    "reported": [
+      [
+        "one",
+        0
+      ]
+    ],
+    "evidence": "failed",
+    "pass": false
+  },
+  {
+    "name": "evidence belongs to a different job",
+    "jobs": [
+      "one"
+    ],
+    "reported": [
+      [
+        "one",
+        0
+      ]
+    ],
+    "evidence": "wrong-job",
+    "pass": false
+  },
+  {
+    "name": "missing report",
+    "jobs": [
+      "one"
+    ],
+    "missing": true,
+    "pass": false
+  }
+]

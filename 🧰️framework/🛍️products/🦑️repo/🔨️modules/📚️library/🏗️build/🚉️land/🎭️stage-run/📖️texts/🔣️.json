@@ -6,10 +6,12 @@
     "de"
   ],
   "messages": {
+    "lock.output-stage": {"en": "Output stage: {path}", "de": "Ausgabe-Stage: {path}"},
+    "lock.output-group": {"en": "Land every output stage together with its input stages:", "de": "Alle Ausgabe-Stages zusammen mit ihren Eingabe-Stages landen:"},
     "verdict.banned": {"en": "stage {command} not green after {seconds} s: a banned test file was not run; nothing failed.", "de": "stage {command} nach {seconds} s nicht grün: eine verbotene Testdatei wurde nicht ausgeführt; nichts ist fehlgeschlagen."},
     "usage": {
-      "en": "Expected: repo stage quickcheck <stage> [--json] [--language en|de] | repo stage test <stage> [--resync] [--json] [--language en|de] [--] [<file>...] | repo stage typecheck <stage> [--resync] [--json] [--language en|de] [--] [<file>...] | repo stage lock <stage> [--stale] [--resync] [--json] [--language en|de] | repo stage cargo <stage> [--store=shared|isolated] [--configuration=prototype|release] [--json] [--language en|de] -- <cargo args>",
-      "de": "Erwartet: repo stage quickcheck <Stage> [--json] [--language en|de] | repo stage test <Stage> [--resync] [--json] [--language en|de] [--] [<Datei>...] | repo stage typecheck <Stage> [--resync] [--json] [--language en|de] [--] [<Datei>...] | repo stage lock <Stage> [--stale] [--resync] [--json] [--language en|de] | repo stage cargo <Stage> [--store=shared|isolated] [--configuration=prototype|release] [--json] [--language en|de] -- <Cargo-Argumente>"
+      "en": "Expected: repo stage quickcheck <stage> [--json] [--language en|de] | repo stage test <stage> [--resync] [--json] [--language en|de] [--] [<file>...] | repo stage typecheck <stage> [--resync] [--json] [--language en|de] [--] [<file>...] | repo stage lock <stage> [--stale] [--online] [--resync] [--json] [--language en|de] | repo stage lock <output> --batch [--stale] [--online] -- <input-stage>... | repo stage cargo <stage> [--store=shared|isolated] [--configuration=prototype|release] [--json] [--language en|de] -- <cargo args>",
+      "de": "Erwartet: repo stage quickcheck <Stage> [--json] [--language en|de] | repo stage test <Stage> [--resync] [--json] [--language en|de] [--] [<Datei>...] | repo stage typecheck <Stage> [--resync] [--json] [--language en|de] [--] [<Datei>...] | repo stage lock <Stage> [--stale] [--online] [--resync] [--json] [--language en|de] | repo stage lock <Ausgabe> --batch [--stale] [--online] -- <Eingabe-Stage>... | repo stage cargo <Stage> [--store=shared|isolated] [--configuration=prototype|release] [--json] [--language en|de] -- <Cargo-Argumente>"
     },
     "option.unknown": {
       "en": "Unknown option for stage: {option}",
@@ -91,6 +93,10 @@
       "en": "[stage] type-checking {count} file(s)",
       "de": "[stage] prüfe die Typen von {count} Datei(en)"
     },
+    "progress.lock.online": {
+      "en": "[stage] Cargo may resolve missing dependencies through the configured registry",
+      "de": "[stage] Cargo darf fehlende Abhängigkeiten über die konfigurierte Registry auflösen"
+    },
     "progress.lock.scan": {
       "en": "[stage] looking for Cargo workspaces in the overlay",
       "de": "[stage] suche Cargo-Workspaces im Overlay"
@@ -110,6 +116,10 @@
     "progress.lock": {
       "en": "[stage] ({index}/{count}) locking {workspace}",
       "de": "[stage] ({index}/{count}) sperre {workspace}"
+    },
+    "progress.lock.capacity": {
+      "en": "[stage] ({index}/{count}) waiting for machine capacity to lock {workspace}",
+      "de": "[stage] ({index}/{count}) warte auf Rechnerkapazität für {workspace}"
     },
     "progress.cargo": {
       "en": "[stage] cargo {arguments} in the overlay (store {store}, configuration {configuration})",
@@ -231,6 +241,34 @@
       "en": "[stage] log of the inner run {id}: {path}",
       "de": "[stage] Protokoll des inneren Laufs {id}: {path}"
     },
+    "lock.batch.inventory": {
+      "en": "Cargo manifest inventory differs in the batch overlay at {path}",
+      "de": "Das Verzeichnis der Cargo-Manifeste im Batch-Overlay weicht bei {path} ab"
+    },
+    "lock.batch.staged-lock": {
+      "en": "{path} is already staged by a batch input; remove it from the source stages",
+      "de": "{path} ist bereits in einer Batch-Eingabe vorbereitet; entferne sie aus den Quell-Stages"
+    },
+    "lock.batch.retained-input": {
+      "en": "{workspace} uses {path}, which differs between the live tree ({live}) and the batch overlay ({overlay})",
+      "de": "{workspace} verwendet {path}, das sich zwischen Arbeitsbaum ({live}) und Batch-Overlay ({overlay}) unterscheidet"
+    },
+    "lock.batch.changed": {
+      "en": "Cargo manifests, retained inputs, staged sources, or lock files changed during the batch",
+      "de": "Cargo-Manifeste, beibehaltene Eingaben, vorbereitete Quellen oder Lockdateien haben sich während des Batch geändert"
+    },
+    "lock.batch.output-id": {
+      "en": "The lock output stage ID {id} is already used by a batch input",
+      "de": "Die ID {id} des Lock-Ausgabe-Stages wird bereits von einer Batch-Eingabe verwendet"
+    },
+    "lock.batch.output-limits": {
+      "en": "The lock output exceeds the configured stage entry or byte limit",
+      "de": "Die Lock-Ausgabe überschreitet die konfigurierte Anzahl oder Bytegröße für einen Stage"
+    },
+    "lock.batch.output-exists": {
+      "en": "The lock output stage appeared while the batch was running",
+      "de": "Der Lock-Ausgabe-Stage wurde während des Batch angelegt"
+    },
     "lock.failed": {
       "en": "{workspace}: cargo ended with status {status}: {detail}",
       "de": "{workspace}: cargo endete mit Status {status}: {detail}"
@@ -244,8 +282,8 @@
       "de": "Abgebrochen"
     },
     "sync.reason.disabled": {
-      "en": "the change journal is switched off; set SEMIO_REPO_CHANGES=on to use it",
-      "de": "das Änderungsjournal ist ausgeschaltet; SEMIO_REPO_CHANGES=on setzen, um es zu nutzen"
+      "en": "the change journal is not asked, because macOS can lose file changes without saying so; SEMIO_REPO_CHANGES=on asks it all the same",
+      "de": "das Änderungsjournal wird nicht gefragt, weil macOS Dateiänderungen verlieren kann, ohne es zu sagen; SEMIO_REPO_CHANGES=on fragt es trotzdem"
     },
     "sync.reason.cold": {
       "en": "the overlay is built for the first time",

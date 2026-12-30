@@ -1,0 +1,729 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🔣️policy.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🔣️policy.json
+index 066c5ca..8845597 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🔣️policy.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🔣️policy.json
+@@ -264,6 +264,29 @@
+         "de": "Identität und Synchronisationszustand der Flottenreplik, Worker-Sidecars und Graph-Verwahrung."
+       }
+     },
++    {
++      "id": "closure-content",
++      "root": "native",
++      "kind": "tree",
++      "restorableOffline": true,
++      "directory": "f/closure-content",
++      "within": "fleet-state",
++      "budget": {
++        "bytes": 1073741824
++      },
++      "collect": {
++        "unusedAgeMs": 604800000,
++        "quietMs": 3600000,
++        "custody": "quiet"
++      },
++      "writers": [
++        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🟨️.mjs"
++      ],
++      "purpose": {
++        "en": "Content records of closures: the files each closure reached with their digests. A removed record only makes its row stale.",
++        "de": "Inhaltsnachweise der Abschlüsse: die je Abschluss erreichten Dateien mit ihren Prüfsummen. Ein entfernter Nachweis macht nur seine Zeile ungültig."
++      }
++    },
+     {
+       "id": "run-records",
+       "root": "native",
+@@ -272,7 +295,7 @@
+       "directory": "f/runs",
+       "within": "fleet-state",
+       "budget": {
+-        "bytes": 8321499136
++        "bytes": 7247757312
+       },
+       "managed": {
+         "owner": "run-record"
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json
+index e00f3fb..b38d2cc 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json
+@@ -682,6 +682,7 @@
+       "rebuildShareBasisPoints": 5000,
+       "rebuildMinimumMegabytes": 2304,
+       "nestedPlanFloorMegabytes": 2048,
++      "installFloorMegabytes": 3072,
+       "maximumPhaseMegabytes": 4096,
+       "rebuildQuantileBasisPoints": 5000,
+       "maximumRebuildSlots": 4,
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🏠️short-places/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🏠️short-places/🦀️.rs
+index 305165e..cce773e 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🏠️short-places/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🏠️short-places/🦀️.rs
+@@ -10,7 +10,7 @@ pub struct Place { pub template: String, pub directory: String, pub own: Option<
+ 
+ /// 🗺️ The places of one machine; `unread` says the rule is missing or not understood and names none.
+ #[derive(Debug, PartialEq, Eq)]
+-pub struct Places { pub places: Vec<Place>, pub unread: bool, pub captures: Option<String>, pub record: Option<String>, pub user: String }
++pub struct Places { pub places: Vec<Place>, pub unread: bool, pub captures: Option<String>, pub user: String }
+ 
+ /// 🧭️ What the places of a machine depend on.
+ pub struct Context<'a> { pub workspace: &'a str, pub home: &'a str, pub chosen: Option<&'a str>, pub platform: &'a str }
+@@ -39,14 +39,14 @@ fn parent(path: &str, windows: bool) -> String {
+ /// 📍️ Every place the rule names; a rule that is missing or not understood names none, nothing is guessed.
+ /// @see ../../🧹️cache-gc/🏠️short-places/🧪️tests/🔣️.json
+ pub fn short_places(short: &Value, context: &Context<'_>) -> Places {
+-    read(short, context).unwrap_or_else(|| Places { places: Vec::new(), unread: true, captures: None, record: None, user: context.home.to_owned() })
++    read(short, context).unwrap_or_else(|| Places { places: Vec::new(), unread: true, captures: None, user: context.home.to_owned() })
+ }
+ 
+ fn read(short: &Value, context: &Context<'_>) -> Option<Places> {
+     let collected = short.get("collected")?;
+     let contents = collected.get("contents")?.as_object()?;
+     let parents = collected.get("parents")?.as_array().filter(|parents| !parents.is_empty())?;
+-    let record = name(collected.get("record")?)?;
++    collected.get("claims")?.as_str().filter(|claims| *claims == "driveRoot.claim.record")?;
+     let length = usize::try_from(short.get("hashCharacters")?.as_u64().filter(|length| (1..=64).contains(length))?).ok()?;
+     let windows = context.platform == "win32";
+     let workspace = normal(context.workspace, windows);
+@@ -77,7 +77,7 @@ fn read(short: &Value, context: &Context<'_>) -> Option<Places> {
+         places.push(Place { template: template.to_owned(), directory, own, claimed });
+     }
+     let captures = contents.iter().find(|(_, value)| value.as_str() == Some("captures")).and_then(|(key, _)| name(&Value::String(key.clone())).map(str::to_owned));
+-    Some(Places { places, unread: false, captures, record: Some(record.to_owned()), user: context.home.to_owned() })
++    Some(Places { places, unread: false, captures, user: context.home.to_owned() })
+ }
+ 
+ /// 🚪️ Why an added place may not be entered: `None` when it is a real folder other than the present one, `Some(None)` when there is nothing to report.
+@@ -91,10 +91,7 @@ pub fn closed(directory: &Path, present: Option<&Path>) -> Option<Option<&'stati
+     }
+ }
+ 
+-/// 🔐️ Whether one folder of a place is this user's: a claim record must name this user, and a place that claims needs one.
+-pub fn folder_own(folder: &Path, record: &str, user: &str, claimed: bool) -> bool {
+-    match fs::read(folder.join(record)) {
+-        Err(error) => error.kind() == io::ErrorKind::NotFound && !claimed,
+-        Ok(bytes) => serde_json::from_slice::<Value>(&bytes).is_ok_and(|value| value["owner"].as_str() == Some(user)),
+-    }
++/// 🔐️ Whether one folder of a place is this user's: a place that claims asks the claim record the user's profile keeps, any other place lies in folders of this user already.
++pub fn folder_own(folder: &Path, user: &str, claimed: bool) -> bool {
++    !claimed || folder.to_str().is_some_and(|folder| crate::short_root_route::claimed(folder, user))
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🦀️.rs
+index 71af59b..bb48648 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🦀️.rs
+@@ -8,6 +8,9 @@ use serde_json::Value;
+ use std::{collections::BTreeSet, fs, io, path::{Component, Path, PathBuf}, sync::{atomic::{AtomicBool, Ordering}, LazyLock}};
+ 
+ /// 🏠️ The places of the short root.
++#[path = "../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🧭️route/🦀️.rs"]
++#[allow(dead_code)]
++mod short_root_route;
+ #[path = "🏠️short-places/🦀️.rs"]
+ pub mod short_places;
+ 
+@@ -194,11 +197,11 @@ impl Scanner<'_> {
+                     if let Some(reason) = reason { self.keep(&place.template, reason); }
+                     continue;
+                 }
+-                let (Some(own), Some(captures), Some(record)) = (&place.own, &short.captures, &short.record) else { continue };
++                let (Some(own), Some(captures)) = (&place.own, &short.captures) else { continue };
+                 let folder = directory.join(own);
+                 let added = folder.join(captures);
+                 if !added.is_dir() || added == base { continue; }
+-                if short_places::folder_own(&folder, record, &short.user, place.claimed) {
++                if short_places::folder_own(&folder, &short.user, place.claimed) {
+                     bases.push((format!("source-captures@{}", place.template), added));
+                 } else {
+                     self.keep(&format!("{}/{own}", place.template), "owner");
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🧪️tests/🦀️.rs
+index 0900a0d..f949a70 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🧪️tests/🦀️.rs
+@@ -277,15 +277,11 @@ fn the_places_of_a_short_root_are_the_shared_ones() {
+ }
+ 
+ #[test]
+-fn a_folder_of_a_place_is_this_users_only_as_its_claim_record_says() {
++fn only_a_place_that_claims_asks_for_a_claim_record() {
+     use semio_framework_repo_cache_gc_reader::short_places::folder_own;
+     let folder = std::env::temp_dir().join(format!("cgc-claim-{}", std::process::id()));
+     std::fs::create_dir_all(&folder).unwrap();
+-    assert_eq!((folder_own(&folder, ".claim", "u", false), folder_own(&folder, ".claim", "u", true)), (true, false));
+-    for (text, own) in [(r#"{"owner":"u"}"#, true), (r#"{"owner":"v"}"#, false), ("{", false)] {
+-        std::fs::write(folder.join(".claim"), text).unwrap();
+-        assert_eq!((folder_own(&folder, ".claim", "u", true), folder_own(&folder, ".claim", "u", false)), (own, own), "{text}");
+-    }
++    assert_eq!((folder_own(&folder, "u", false), folder_own(&folder, "u", true)), (true, false));
+     std::fs::remove_dir_all(&folder).unwrap();
+ }
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🌳️closure-graph/🧪️tests/🧹️pruning/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🌳️closure-graph/🧪️tests/🧹️pruning/🐍️.py
+new file mode 100644
+index 0000000..c2abbfe
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🌳️closure-graph/🧪️tests/🧹️pruning/🐍️.py
+@@ -0,0 +1,19 @@
++"""🔮️ Age, then budget, never inside the quiet time: an independent answer for the cases of the closure content area."""
++import json
++import sys
++
++request = json.load(sys.stdin)
++area = request["area"]
++answers = []
++for case in request["cases"]:
++    quiet = [unit for unit in case["units"] if unit["ageMs"] < area["quietMs"]]
++    removed = [unit for unit in case["units"] if unit not in quiet and unit["ageMs"] >= area["unusedAgeMs"]]
++    remaining = sum(unit["bytes"] for unit in case["units"] if unit not in removed)
++    for unit in sorted(case["units"], key=lambda unit: (-unit["ageMs"], unit["name"])):
++        if remaining <= area["budgetBytes"]:
++            break
++        if unit not in removed and unit not in quiet:
++            removed.append(unit)
++            remaining -= unit["bytes"]
++    answers.append(sorted(unit["name"] for unit in removed))
++print(json.dumps(answers))
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🌳️closure-graph/🧪️tests/🧹️pruning/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🌳️closure-graph/🧪️tests/🧹️pruning/🔣️.json
+new file mode 100644
+index 0000000..e89c732
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🌳️closure-graph/🧪️tests/🧹️pruning/🔣️.json
+@@ -0,0 +1,12 @@
++{
++  "version": 1,
++  "area": "closure-content",
++  "rule": {"budgetBytes": 1073741824, "unusedAgeMs": 604800000, "quietMs": 3600000},
++  "cases": [
++    {"name": "a record unused for the age goes, a younger one stays", "units": [{"name": "old.json", "bytes": 10, "ageMs": 691200000}, {"name": "young.json", "bytes": 10, "ageMs": 86400000}], "removed": ["old.json"]},
++    {"name": "a running reader touched its record, which stays even over the budget", "units": [{"name": "read.json", "bytes": 1073741824, "ageMs": 60000}, {"name": "idle.json", "bytes": 1048576, "ageMs": 7200000}], "removed": ["idle.json"]},
++    {"name": "over the budget the least recently used go first", "units": [{"name": "a.json", "bytes": 536870912, "ageMs": 10800000}, {"name": "b.json", "bytes": 536870912, "ageMs": 14400000}, {"name": "c.json", "bytes": 536870912, "ageMs": 7200000}], "removed": ["b.json"]},
++    {"name": "the temporary file of an interrupted writer goes once unused for the age", "units": [{"name": "x.json.41.tmp", "bytes": 10, "ageMs": 691200000}, {"name": "y.json.42.tmp", "bytes": 10, "ageMs": 1000}], "removed": ["x.json.41.tmp"]},
++    {"name": "after an interrupted collection the survivors give the rest of the same plan", "units": [{"name": "b.json", "bytes": 10, "ageMs": 691200000}], "removed": ["b.json"]}
++  ]
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🌳️closure-graph/🧪️tests/🧹️pruning/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🌳️closure-graph/🧪️tests/🧹️pruning/🟦️.ts
+new file mode 100644
+index 0000000..624126a
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🌳️closure-graph/🧪️tests/🧹️pruning/🟦️.ts
+@@ -0,0 +1,58 @@
++/** 🧹️ Contract: the content records of closures are a bounded cache. Under the rule of the cases, which is the ledger area's, a record unused for its age goes, then the least recently used beyond the budget, never one inside the quiet time; a reader and a writer that meet an existing record renew it, so a record in use stays; a removed record only makes its row stale, never true.
++ * @see ../../../🟨️.mjs */
++import{expect,setDefaultTimeout,test}from"bun:test";
++import{mkdtempSync,readdirSync,realpathSync,rmSync,statSync,unlinkSync,utimesSync,writeFileSync}from"node:fs";
++import{spawnSync}from"node:child_process";
++import{tmpdir}from"node:os";
++import{join}from"node:path";
++import{fileURLToPath}from"node:url";
++import{cacheAreaBudgetBytesV1,cacheLedgerV1,planCacheCollectionV1}from"../../../../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
++import fixture from"./🔣️.json" with{type:"json"};
++
++setDefaultTimeout(180000);
++const scripts=fileURLToPath(new URL("../../../🟨️.mjs",import.meta.url)),inference=fileURLToPath(new URL("../../../../🟨️.mjs",import.meta.url));
++const ledger=cacheLedgerV1(),area=ledger.areas.find(row=>row.id===fixture.area)!,{budgetBytes,unusedAgeMs,quietMs}=fixture.rule;
++const planned=(units:readonly{name:string;bytes:number;ageMs:number}[],now:number)=>planCacheCollectionV1([{id:area.id,kind:"area",budgetBytes,unusedAgeMs,quietMs,units:units.map(unit=>({name:unit.name,bytes:unit.bytes,recencyMs:now-unit.ageMs}))}],now)[0]!.removals.map(row=>row.name).sort();
++
++test("the collector planner and the independent oracle plan every case alike",()=>{
++ expect({budgetBytes:cacheAreaBudgetBytesV1(ledger,area),unusedAgeMs:area.collect!.unusedAgeMs,quietMs:area.collect!.quietMs}).toEqual(fixture.rule);
++ const oracle=spawnSync("python3",["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url))],{input:JSON.stringify({area:{budgetBytes,unusedAgeMs,quietMs},cases:fixture.cases}),encoding:"utf8"});
++ expect(oracle.status,oracle.stderr).toBe(0);
++ const answers=JSON.parse(oracle.stdout);
++ fixture.cases.forEach((row,index)=>{expect(planned(row.units,Date.now()),row.name).toEqual(row.removed);expect(answers[index],row.name).toEqual(row.removed);});
++});
++
++const child=`
++const inference=await import(${JSON.stringify(inference)});await inference.libraryBootstrap;
++const scripts=await import(${JSON.stringify(scripts)});
++const root=process.env.ROOT;
++if(process.env.MODE==="write"){
++ const cache=Object.assign(scripts.createScriptInputCache({workspaceRoot:root}),{generatedOutput:()=>undefined});
++ (await import("node:fs")).mkdirSync((await import("node:path")).dirname(scripts.closureContentDirectoryV1(root)),{recursive:true});
++ const question={roots:[root+"/a.ts"],requiredSources:true},fact=await scripts.closureGraphAnswerV1(cache,root,question,{});
++ console.log(JSON.stringify({fact,segments:scripts.closureGraphSegmentsV1(cache,root,question),directory:scripts.closureContentDirectoryV1(root)}));
++}else{
++ const given=JSON.parse(process.env.GIVEN);
++ console.log(JSON.stringify({holds:scripts.closureGraphFactHoldsV1(root,given.segments,given.fact)}));
++}
++process.exit(0);
++`;
++const run=(env:Record<string,string>)=>{
++ const ran=spawnSync(process.execPath,["-e",child],{encoding:"utf8",env:{...process.env,...env}});
++ expect(ran.status,ran.stderr).toBe(0);return JSON.parse(ran.stdout.trim().split("\n").at(-1)!);
++};
++
++test("a reader and a writer renew the record they meet, and a removed record leaves the row stale",()=>{
++ const root=realpathSync(mkdtempSync(join(tmpdir(),"content-pruning-"))),stores=realpathSync(mkdtempSync(join(tmpdir(),"content-pruning-store-")));
++ try{
++  writeFileSync(join(root,"a.ts"),"export const a=1;\n");
++  const env={ROOT:root,SEMIO_MACHINE_STATE_DIRECTORY:stores},written=run({...env,MODE:"write"}),record=join(written.directory,readdirSync(written.directory)[0]!);
++  const age=()=>{const then=new Date(Date.now()-unusedAgeMs-60000);utimesSync(record,then,then);};
++  const renewed=()=>Date.now()-statSync(record).mtimeMs<quietMs;
++  const judge=()=>run({...env,MODE:"judge",GIVEN:JSON.stringify({fact:written.fact,segments:written.segments})}).holds as boolean;
++  age();expect(judge()).toBe(true);expect(renewed()).toBe(true);
++  age();run({...env,MODE:"write"});expect(renewed()).toBe(true);
++  unlinkSync(record);
++  expect(judge()).toBe(false);
++ }finally{rmSync(root,{recursive:true,force:true});rmSync(stores,{recursive:true,force:true});}
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🟨️.mjs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🟨️.mjs
+index 327f884..267261f 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🟨️.mjs
+@@ -5,7 +5,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
+ /** 🫥️ Whether an observed field read failed because the field is absent: the stable refusal key of the observation. */
+ export const fieldAbsentV1=error=>String(error?.key).endsWith("observation.field-absent");
+ import { assertNotReadParentV1, readParentV1 } from "../../../👁️observation/🚧️read-parent/🟨️.mjs";
+-import { readdirSync as vReaddirV1, closeSync as vCloseV1, fstatSync as vFstatV1, lstatSync as vLstatV1, mkdirSync as vMkdirV1, openSync as vOpenV1, readFileSync as vReadV1, writeFileSync as vWriteV1, renameSync as vRenameV1, rmSync as vRmV1 } from "node:fs";
++import { readdirSync as vReaddirV1, closeSync as vCloseV1, fstatSync as vFstatV1, lstatSync as vLstatV1, mkdirSync as vMkdirV1, openSync as vOpenV1, readFileSync as vReadV1, writeFileSync as vWriteV1, renameSync as vRenameV1, rmSync as vRmV1, utimesSync as vUtimesV1 } from "node:fs";
+ import { tmpdir as vTmpV1 } from "node:os";
+ import { setTimeout as claimDelayV1 } from "node:timers/promises";
+ import { createBoundedCacheV1 } from "../../../🧊️bounded/🟨️.mjs";
+@@ -917,6 +917,11 @@ function closureGraphDigestSyncV1(graph, segments, trusted) {
+ /** 🧾️ The directory of the content records of a workspace on this machine: one file per closure digest, naming every file of the workspace the closure reached with the sha-256 of its bytes. */
+ export function closureContentDirectoryV1(workspaceRoot) { return machinePathV1(resolve(workspaceRoot), ".cache", "f", "closure-content"); }
+ const closureContentNameV1 = (segments, fact) => createHash("sha256").update(JSON.stringify([segments, fact.digest, fact.answer])).digest("hex") + ".json";
++/** 🕰️ Renews a content record that a reader or writer meets, at most once per `CLOSURE_CONTENT_RENEW_MS`, so the collector sees its last use where access times do not advance. */
++const CLOSURE_CONTENT_RENEW_MS = 600000;
++function renewClosureContentV1(path) {
++  try { const now = new Date(); if (now.getTime() - vLstatV1(path).mtimeMs > CLOSURE_CONTENT_RENEW_MS) vUtimesV1(path, now, now); } catch {}
++}
+ /** 🔎️ The names beside each file of a content record that a resolution of an import of that file would have met first: for every file `dir/stem.ext`, the entries of `dir` that are `stem` or begin with `stem.`; a file or folder that appears later beside it (a `stem.js` ahead of `stem.ts`, a `stem/index.ts`) moves the listing, so the row stales although no listed file changed. Rows are `[directory, stem, names]` with the directory relative to the workspace ("" for its root), sorted. */
+ function closureLookupsV1(root, names) {
+   const wanted = new Map();
+@@ -945,7 +950,7 @@ function writeClosureContentV1(workspaceRoot, graph, keys, segments, fact) {
+     const directory = closureContentDirectoryV1(workspaceRoot);
+     if (!existsSync(dirname(directory))) return;
+     const target = join(directory, closureContentNameV1(segments, fact));
+-    if (existsSync(target)) return;
++    if (existsSync(target)) { renewClosureContentV1(target); return; }
+     vMkdirV1(directory, { recursive: true });
+     const temporary = target + "." + process.pid + ".tmp";
+     vWriteV1(temporary, JSON.stringify({ version: 1, digest: fact.digest, answer: fact.answer, segments, files: [...files].sort((left, right) => left[0] < right[0] ? -1 : left[0] > right[0] ? 1 : 0), lookups: closureLookupsV1(resolve(workspaceRoot), [...files.keys()]) }));
+@@ -955,13 +960,15 @@ function writeClosureContentV1(workspaceRoot, graph, keys, segments, fact) {
+ /** 🧾️ Whether the bytes of every file the content record of a row names are the recorded ones now (and the record answers what the row recorded); false without a record. */
+ function closureContentHoldsV1(workspaceRoot, segments, fact) {
+   if (typeof fact?.digest !== "string" || !/^[0-9a-f]{64}$/u.test(fact.digest)) return false;
+-  let record; try { record = JSON.parse(vReadV1(join(closureContentDirectoryV1(workspaceRoot), closureContentNameV1(segments, fact)), "utf8")); } catch { return false; }
++  const path = join(closureContentDirectoryV1(workspaceRoot), closureContentNameV1(segments, fact));
++  let record; try { record = JSON.parse(vReadV1(path, "utf8")); } catch { return false; }
+   if (record?.version !== 1 || record.digest !== fact.digest || record.answer !== fact.answer || JSON.stringify(record.segments) !== JSON.stringify(segments) || !Array.isArray(record.files) || !Array.isArray(record.lookups)) return false;
+   const root = resolve(workspaceRoot);
+   if (JSON.stringify(closureLookupsV1(root, record.files.map(entry => entry?.[0]).filter(workspaceNameAdmittedV1))) !== JSON.stringify(record.lookups)) return false;
+   for (const entry of record.files) {
+     if (!Array.isArray(entry) || entry.length !== 2 || !workspaceNameAdmittedV1(entry[0]) || fileSha256V1(resolve(root, entry[0].slice(WORKSPACE_NAME_V1.length))) !== entry[1]) return false;
+   }
++  renewClosureContentV1(path);
+   return true;
+ }
+ /** 🪪️ Whether the `closure-graph` row of a walk still holds: what the running round answered for its question, else what the stored nodes of the machine's graph give while every node the question reaches is witnessed ({@link closureGraphDigestSyncV1}); it holds while the closure digest is the recorded one, or, after the digest moved, while the answer through the row's view is the recorded one (an edit the view leaves out). A question that cannot be decided without visiting modules does not hold here (an asynchronous judge prepares it first, {@link prepareClosureGraphRowsV1}), so the verdict is never wrong, at worst an entry is derived again. */
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
+index 54d23b2..413c730 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
+@@ -561,7 +561,7 @@ export async function collectCacheV1(workspace:string,ledger:CacheLedgerV1,reque
+    if(area.collect?.stages){
+     const present=rootOf(area.root),matcher=new RegExp(area.pattern!,"u");
+     for(const place of [{id:area.id+":stages",directory:present,claimed:false},...placesOf(present).map(row=>({id:area.id+":stages@"+row.template,directory:row.directory,claimed:row.claimed}))]){
+-     const root=place.directory,short=ports.shortPlaces?shortPlaces():undefined,own=(folder:string)=>short?.record===undefined||cacheShortFolderOwnV1(folder,short.record,short.user,place.claimed);let checkouts:string[]=[];
++     const root=place.directory,short=ports.shortPlaces?shortPlaces():undefined,own=(folder:string)=>short===undefined||cacheShortFolderOwnV1(folder,short.user,place.claimed);let checkouts:string[]=[];
+      try{checkouts=(await readdir(root,{withFileTypes:true})).filter(entry=>entry.isDirectory()&&matcher.test(entry.name)).map(entry=>entry.name).sort();}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")notes.push(text("gc.held",{path:place.id,holder:"unreadable"}));}
+      const names:string[]=[];
+      for(const checkout of checkouts){
+@@ -600,7 +600,7 @@ export async function collectCacheV1(workspace:string,ledger:CacheLedgerV1,reque
+     if(row.own===undefined||short?.captures===undefined)continue;
+     const folder=join(row.directory,row.own),base=join(folder,short.captures);
+     if(!existsSync(base)||resolve(base)===resolve(capturePorts.base))continue;
+-    if(cacheShortFolderOwnV1(folder,short.record!,short.user,row.claimed))bases.push({id:"source-captures@"+row.template,base});
++    if(cacheShortFolderOwnV1(folder,short.user,row.claimed))bases.push({id:"source-captures@"+row.template,base});
+     else notes.push(text("gc.held",{path:row.template+"/"+row.own,holder:"owner"}));
+    }
+    for(const{id,base}of bases){
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏠️short-places/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏠️short-places/🟦️.ts
+index ac907b1..43d2d17 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏠️short-places/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏠️short-places/🟦️.ts
+@@ -1,12 +1,13 @@
+ import {createHash} from "node:crypto";
+-import {lstatSync,readFileSync,realpathSync} from "node:fs";
++import {lstatSync,realpathSync} from "node:fs";
+ import {homedir} from "node:os";
+ import {posix,win32} from "node:path";
++import {claimedShortRootV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🧭️route/🟨️.mjs";
+ import {checkoutSnapshotProtocolV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
+ 
+ /** 🏠️ One place a short root may have: its template, the folder that holds one folder per checkout, the name of this checkout's folder in it and whether each folder there must carry this user's claim record. */
+ export type CacheShortPlaceV1=Readonly<{template:string;directory:string;own?:string;claimed:boolean}>;
+-export type CacheShortPlacesV1=Readonly<{places:readonly CacheShortPlaceV1[];unread:boolean;captures?:string;record?:string;user:string}>;
++export type CacheShortPlacesV1=Readonly<{places:readonly CacheShortPlaceV1[];unread:boolean;captures?:string;user:string}>;
+ export type CacheShortContextV1=Readonly<{workspace:string;home:string;chosen?:string;platform:string}>;
+ 
+ const object=(value:unknown):Record<string,unknown>|undefined=>value!==null&&typeof value==="object"&&!Array.isArray(value)?value as Record<string,unknown>:undefined;
+@@ -17,7 +18,7 @@ const name=(value:unknown):value is string=>typeof value==="string"&&value!==""&
+  * @see ./🧪️tests/🔣️.json */
+ export function cacheShortPlacesV1(shortBase:unknown,context:CacheShortContextV1):CacheShortPlacesV1{
+  const none={places:[],unread:true,user:context.home} as const,short=object(shortBase),collected=object(short?.collected),contents=object(collected?.contents),parents=collected?.parents,length=short?.hashCharacters;
+- if(!collected||!contents||!Array.isArray(parents)||!parents.length||!name(collected.record)||!Number.isSafeInteger(length)||(length as number)<1)return none;
++ if(!collected||!contents||!Array.isArray(parents)||!parents.length||collected.claims!=="driveRoot.claim.record"||!Number.isSafeInteger(length)||(length as number)<1)return none;
+  const flavor=context.platform==="win32"?win32:posix,workspace=flavor.resolve(context.workspace),drive=context.platform==="win32"&&/^[A-Za-z]:\\$/u.test(flavor.parse(workspace).root)?flavor.parse(workspace).root:undefined;
+  const values:Record<string,string|undefined>={home:context.home,checkoutParent:flavor.dirname(workspace),drive,chosen:context.chosen&&flavor.isAbsolute(context.chosen)?context.chosen:undefined};
+  const digest=(text:string)=>createHash("sha256").update(text).digest("hex").slice(0,length as number),separator=object(short!.driveRoot)?.separator;
+@@ -33,7 +34,7 @@ export function cacheShortPlacesV1(shortBase:unknown,context:CacheShortContextV1
+   places.push({template,directory,...own===undefined?{}:{own},claimed});
+  }
+  const captures=Object.keys(contents).find(key=>contents[key]==="captures");
+- return{places,unread:false,...name(captures)?{captures}:{},record:collected.record,user:context.home};
++ return{places,unread:false,...name(captures)?{captures}:{},user:context.home};
+ }
+ 
+ /** 🖥️ The places of this process: the rule of the checkout snapshot, the home the platform rule names and the chosen short root. */
+@@ -54,8 +55,8 @@ export function cacheShortPlaceStateV1(directory:string,present:string):"open"|"
+  }catch(error){return (error as NodeJS.ErrnoException).code==="ENOENT"?"absent":"unreadable";}
+ }
+ 
+-/** 🔐️ Whether one folder of a place is this user's: a claim record must name this user, and a place that claims needs one. */
+-export function cacheShortFolderOwnV1(folder:string,record:string,user:string,claimed:boolean):boolean{
+- let text:string;try{text=readFileSync(folder+"/"+record,"utf8");}catch(error){return (error as NodeJS.ErrnoException).code==="ENOENT"&&!claimed;}
+- try{return (JSON.parse(text) as {owner?:unknown}|null)?.owner===user;}catch{return false;}
++/** 🔐️ Whether one folder of a place is this user's: a place that claims asks the claim record the user's profile keeps, any other place lies in folders of this user already.
++ * @see ../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🧭️route/🟨️.mjs */
++export function cacheShortFolderOwnV1(folder:string,user:string,claimed:boolean,environment:Readonly<Record<string,string|undefined>>=process.env):boolean{
++ return !claimed||claimedShortRootV1(folder,user,environment);
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏠️short-places/🧪️tests/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏠️short-places/🧪️tests/🐍️.py
+index fb68edb..c437eb8 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏠️short-places/🧪️tests/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏠️short-places/🧪️tests/🐍️.py
+@@ -11,7 +11,7 @@ import sys
+ def places(short, context):
+     none = {"places": [], "unread": True, "user": context["home"]}
+     collected = short.get("collected")
+-    if not collected or "/" in collected["record"]:
++    if not collected or collected.get("claims") != "driveRoot.claim.record":
+         return none
+     flavor = ntpath if context["platform"] == "win32" else posixpath
+     workspace = flavor.normpath(context["workspace"])
+@@ -35,7 +35,7 @@ def places(short, context):
+         own = digest(context["home"] + short["driveRoot"]["separator"] + workspace) if claimed else digest(context["workspace"])
+         found.append({"template": template, "directory": directory, "own": own, "claimed": claimed})
+     captures = next(key for key, value in collected["contents"].items() if value == "captures")
+-    return {"places": found, "unread": False, "captures": captures, "record": collected["record"], "user": context["home"]}
++    return {"places": found, "unread": False, "captures": captures, "user": context["home"]}
+ 
+ 
+ print(json.dumps([places(case["short"], case["context"]) for case in json.load(sys.stdin)]))
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏠️short-places/🧪️tests/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏠️short-places/🧪️tests/🔣️.json
+index ace4720..9d8f63c 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏠️short-places/🧪️tests/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏠️short-places/🧪️tests/🔣️.json
+@@ -17,12 +17,12 @@
+       "{drive}.l",
+       "{chosen}/o"
+      ],
+-     "record": ".claim",
+      "contents": {
+       "c": "captures",
+       "s": "source lanes",
+       "o-*": "scratch overlays"
+-     }
++     },
++     "claims": "driveRoot.claim.record"
+     }
+    },
+    "context": {
+@@ -47,7 +47,6 @@
+     ],
+     "unread": false,
+     "captures": "c",
+-    "record": ".claim",
+     "user": "/home/u"
+    }
+   },
+@@ -67,12 +66,12 @@
+       "{drive}.l",
+       "{chosen}/o"
+      ],
+-     "record": ".claim",
+      "contents": {
+       "c": "captures",
+       "s": "source lanes",
+       "o-*": "scratch overlays"
+-     }
++     },
++     "claims": "driveRoot.claim.record"
+     }
+    },
+    "context": {
+@@ -104,7 +103,6 @@
+     ],
+     "unread": false,
+     "captures": "c",
+-    "record": ".claim",
+     "user": "/home/u"
+    }
+   },
+@@ -124,12 +122,12 @@
+       "{drive}.l",
+       "{chosen}/o"
+      ],
+-     "record": ".claim",
+      "contents": {
+       "c": "captures",
+       "s": "source lanes",
+       "o-*": "scratch overlays"
+-     }
++     },
++     "claims": "driveRoot.claim.record"
+     }
+    },
+    "context": {
+@@ -160,7 +158,6 @@
+     ],
+     "unread": false,
+     "captures": "c",
+-    "record": ".claim",
+     "user": "C:\\Users\\u"
+    }
+   },
+@@ -194,12 +191,12 @@
+       "{home}/.l",
+       "{elsewhere}/.l"
+      ],
+-     "record": ".claim",
+      "contents": {
+       "c": "captures",
+       "s": "source lanes",
+       "o-*": "scratch overlays"
+-     }
++     },
++     "claims": "driveRoot.claim.record"
+     }
+    },
+    "context": {
+@@ -226,12 +223,12 @@
+      "parents": [
+       ".l"
+      ],
+-     "record": ".claim",
+      "contents": {
+       "c": "captures",
+       "s": "source lanes",
+       "o-*": "scratch overlays"
+-     }
++     },
++     "claims": "driveRoot.claim.record"
+     }
+    },
+    "context": {
+@@ -246,7 +243,7 @@
+    }
+   },
+   {
+-   "name": "a record that is a path names no place",
++   "name": "claims kept anywhere else name no place",
+    "short": {
+     "hashCharacters": 4,
+     "variable": "SEMIO_LAND_CACHE",
+@@ -261,12 +258,12 @@
+       "{drive}.l",
+       "{chosen}/o"
+      ],
+-     "record": "../x",
+      "contents": {
+       "c": "captures",
+       "s": "source lanes",
+       "o-*": "scratch overlays"
+-     }
++     },
++     "claims": "collected.record"
+     }
+    },
+    "context": {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏠️short-places/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏠️short-places/🧪️tests/🟦️.ts
+index d1bbbc1..46e3eb5 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏠️short-places/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏠️short-places/🧪️tests/🟦️.ts
+@@ -1,12 +1,13 @@
+ import {expect,test} from "bun:test";
+ import {spawnSync} from "node:child_process";
+-import {existsSync,mkdirSync,mkdtempSync,realpathSync,rmSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
++import {existsSync,lstatSync,mkdirSync,mkdtempSync,realpathSync,rmSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {dirname,join} from "node:path";
+ import {requirePinnedTestToolV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+ import {readCacheLedgerV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
+ import policy from "../../../../⚡️caching/💾️storage/🧾️ledger/🔣️policy.json" with {type:"json"};
+ import {cacheRunnerPortsV1,collectCacheV1} from "../../🏃️runner/🟦️.ts";
++import {claimRecordPathV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🧭️route/🟨️.mjs";
+ import {cacheShortFolderOwnV1,cacheShortPlacesV1,cacheShortPlaceStateV1,type CacheShortPlacesV1} from "../🟦️.ts";
+ import fixtures from "./🔣️.json" with {type:"json"};
+ 
+@@ -26,9 +27,10 @@ const file=(path:string,text="x")=>{mkdirSync(dirname(path),{recursive:true});wr
+ test("a folder is this user's only as its claim record says, and a linked place is never entered",()=>{
+  const root=scratch();
+  try{
+-  const folder=join(root,"a");mkdirSync(folder);
+-  expect([cacheShortFolderOwnV1(folder,".claim","u",false),cacheShortFolderOwnV1(folder,".claim","u",true)]).toEqual([true,false]);
+-  for(const[text,own]of[['{"owner":"u"}',true],['{"owner":"v"}',false],["{",false]] as const){file(join(folder,".claim"),text);expect(cacheShortFolderOwnV1(folder,".claim","u",true),text).toBe(own);expect(cacheShortFolderOwnV1(folder,".claim","u",false),text).toBe(own);}
++  const folder=join(root,"a"),profile={LOCALAPPDATA:join(root,"profile")};mkdirSync(folder);
++  expect([cacheShortFolderOwnV1(folder,"u",false,profile),cacheShortFolderOwnV1(folder,"u",true,profile)]).toEqual([true,false]);
++  const found=lstatSync(folder,{bigint:true}),record=claimRecordPathV1(folder,"u",profile),kept={directory:folder,user:"u",owner:"o",volume:String(found.dev),file:String(found.ino)};
++  for(const[change,own]of[[{},true],[{user:"v"},false],[{file:"0"},false],[{owner:""},false]] as const){file(record,JSON.stringify({...kept,...change}));expect(cacheShortFolderOwnV1(folder,"u",true,profile),JSON.stringify(change)).toBe(own);}
+   mkdirSync(join(root,"real"));
+   expect(cacheShortPlaceStateV1(join(root,"real"),join(root,"none"))).toBe("open");
+   expect(cacheShortPlaceStateV1(join(root,"real"),join(root,"real"))).toBe("present");
+@@ -42,13 +44,13 @@ test("a dry run lists the captures of every place, names a refused folder and sa
+  try{
+   mkdirSync(workspace,{recursive:true});
+   const captures=(base:string)=>{for(const name of [id,"ba98765"]){file(join(base,name,".snapshot.json"),"{}");utimesSync(join(base,name,".snapshot.json"),old,old);utimesSync(join(base,name),old,old);}};
+-  captures(join(present,"aaaa","c"));captures(join(root,"other","1111","c"));captures(join(root,"claimed","2222","c"));file(join(root,"claimed","2222",".claim"),'{"owner":"someone else"}');
++  captures(join(present,"aaaa","c"));captures(join(root,"other","1111","c"));captures(join(root,"claimed","2222","c"));
+   const run=async(places:CacheShortPlacesV1)=>{
+    lines.length=0;
+    await collectCacheV1(workspace,readCacheLedgerV1(policy),{dryRun:true,language:"en",only:new Set(["source-captures"]),reclaimBytes:0},{...cacheRunnerPortsV1({signal:new AbortController().signal,progress:async()=>{},exclusive:async()=>undefined}),hostRoot:()=>join(root,"host"),mountPoints:async()=>[],captures:{base:join(present,"aaaa","c"),installed:()=>new Set<string>(),openFiles:()=>[],retire:async()=>{throw new Error("never");}},shortPlaces:()=>places},{write:(line:string)=>lines.push(line),language:"en"} as never);
+    return lines.join("\n");
+   };
+-  const found=await run({places:[{template:"{home}/.l",directory:join(root,"other"),own:"1111",claimed:false},{template:"{drive}.l",directory:join(root,"claimed"),own:"2222",claimed:true}],unread:false,captures:"c",record:".claim",user:"me"});
++  const found=await run({places:[{template:"{home}/.l",directory:join(root,"other"),own:"1111",claimed:false},{template:"{drive}.l",directory:join(root,"claimed"),own:"2222",claimed:true}],unread:false,captures:"c",user:"me"});
+   expect(found).toContain("source-captures/"+id);
+   expect(found).toContain("source-captures@{home}/.l/"+id);
+   expect(found).not.toContain("source-captures@{drive}.l/"+id);
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧪️tests/🧫️fixtures/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧪️tests/🧫️fixtures/🔣️.json
+index 6e708b8..49a474e 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧪️tests/🧫️fixtures/🔣️.json
+@@ -19,7 +19,7 @@
+           "swapOutMegabytesPerSecond": 0,
+           "load": 2,
+           "openFiles": 8000,
+-          "openFilesMaximum": 245760,"attachedImages": null,
++          "openFilesMaximum": 245760,
+           "governor": "on"
+         },
+         "storage": {
+@@ -143,7 +143,7 @@
+           "swapOutMegabytesPerSecond": 0,
+           "load": 2,
+           "openFiles": 8000,
+-          "openFilesMaximum": 245760,"attachedImages": null,
++          "openFilesMaximum": 245760,
+           "governor": "on"
+         }
+       },
+@@ -188,7 +188,7 @@
+           "swapOutMegabytesPerSecond": 0,
+           "load": 2,
+           "openFiles": 8000,
+-          "openFilesMaximum": 245760,"attachedImages": null,
++          "openFilesMaximum": 245760,
+           "governor": "on"
+         }
+       },
+@@ -233,7 +233,7 @@
+           "swapOutMegabytesPerSecond": 63.9,
+           "load": 19.99,
+           "openFiles": 196607,
+-          "openFilesMaximum": 245760,"attachedImages": null,
++          "openFilesMaximum": 245760,
+           "governor": "on"
+         }
+       },
+@@ -267,7 +267,7 @@
+           "swapOutMegabytesPerSecond": 0,
+           "load": 20,
+           "openFiles": 196608,
+-          "openFilesMaximum": 245760,"attachedImages": null,
++          "openFilesMaximum": 245760,
+           "governor": "off"
+         }
+       },
+@@ -322,7 +322,7 @@
+           "swapOutMegabytesPerSecond": 64,
+           "load": 40,
+           "openFiles": 8000,
+-          "openFilesMaximum": 245760,"attachedImages": null,
++          "openFilesMaximum": 245760,
+           "governor": "on"
+         }
+       },
+@@ -367,7 +367,7 @@
+           "swapOutMegabytesPerSecond": null,
+           "load": null,
+           "openFiles": null,
+-          "openFilesMaximum": null,"attachedImages": null,
++          "openFilesMaximum": null,
+           "governor": "on"
+         }
+       },
+@@ -573,7 +573,7 @@
+           "swapOutMegabytesPerSecond": 0,
+           "load": 2,
+           "openFiles": 8000,
+-          "openFilesMaximum": 245760,"attachedImages": null,
++          "openFilesMaximum": 245760,
+           "governor": "on"
+         },
+         "storage": {
+@@ -2005,7 +2005,7 @@
+           "swapOutMegabytesPerSecond": 0,
+           "load": 2,
+           "openFiles": 8000,
+-          "openFilesMaximum": 245760,"attachedImages": null,
++          "openFilesMaximum": 245760,
+           "governor": "on"
+         },
+         "capacity": {
+@@ -4073,7 +4073,7 @@
+           "swapOutMegabytesPerSecond": 0,
+           "load": 2,
+           "openFiles": 8000,
+-          "openFilesMaximum": 245760,"attachedImages": null,
++          "openFilesMaximum": 245760,
+           "governor": "on"
+         },
+         "storage": {
+@@ -4326,7 +4326,7 @@
+           "swapOutMegabytesPerSecond": 0,
+           "load": 2,
+           "openFiles": 8000,
+-          "openFilesMaximum": 245760,"attachedImages": null,
++          "openFilesMaximum": 245760,
+           "governor": "on"
+         },
+         "storage": {
+@@ -4593,7 +4593,7 @@
+           "swapOutMegabytesPerSecond": 0,
+           "load": 2,
+           "openFiles": 8000,
+-          "openFilesMaximum": 245760,"attachedImages": null,
++          "openFilesMaximum": 245760,
+           "governor": "on"
+         },
+         "storage": {
+@@ -4839,7 +4839,7 @@
+           "swapOutMegabytesPerSecond": 0,
+           "load": 2,
+           "openFiles": 8000,
+-          "openFilesMaximum": 245760,"attachedImages": null,
++          "openFilesMaximum": 245760,
+           "governor": "on"
+         },
+         "storage": {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧬️schema/🔣️.json
+index bc7b38a..51d5e2e 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧬️schema/🔣️.json
+@@ -120,7 +120,7 @@
+         },
+         "command": {
+           "type": "string",
+-          "pattern": "^repo [a-z]"
++          "pattern": "^(repo [a-z]|\\{command\\}$)"
+         },
+         "repair": {
+           "$ref": "#/definitions/RepairId"
+@@ -662,6 +662,7 @@
+               "description": "EN: The command that publishes the missing partition images, per platform (`default` for any other); `repo setup native` only supports Linux and Windows, macOS provisions through the tool setup that births its compiler partition. DE: Der Befehl, der die fehlenden Partitions-Images veröffentlicht, je Plattform (`default` für jede andere); `repo setup native` unterstützt nur Linux und Windows, macOS richtet über das Werkzeug-Setup ein, das seine Compiler-Partition anlegt.",
+               "type": "object",
+               "required": ["default"],
++              "properties": {"default": {"type": "string", "pattern": "^repo "}},
+               "additionalProperties": {"type": "string", "pattern": "^repo "}
+             }
+           }

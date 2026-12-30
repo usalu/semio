@@ -1,0 +1,29 @@
+{
+  "valid": [
+    {
+      "input": "/🧶️bundles/a.js",
+      "output": "🧶️bundles/a.js"
+    },
+    {
+      "input": "./🛡️favicon.svg",
+      "output": "🛡️favicon.svg"
+    }
+  ],
+  "invalid": [
+    "https://example.test/x",
+    "//example.test/x",
+    "../x",
+    "./../x",
+    "/a/../x",
+    "/a/%2e%2e/x",
+    "/a%2fb",
+    "/a?x=1",
+    "/a#x",
+    "/a\\b",
+    "/_semio/plugin-modules/x",
+    "/semio-release-worker.js",
+    "/semio-release-manifest.json",
+    "/documents/private.pdf",
+    "/drafts/x"
+  ]
+}

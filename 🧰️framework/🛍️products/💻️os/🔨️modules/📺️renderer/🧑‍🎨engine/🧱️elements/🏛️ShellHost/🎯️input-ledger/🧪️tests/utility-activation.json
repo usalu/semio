@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "prior": null,
+      "request": "brush",
+      "select": false,
+      "next": "brush"
+    },
+    {
+      "prior": "brush",
+      "request": "brush",
+      "select": false,
+      "next": null
+    },
+    {
+      "prior": "brush",
+      "request": "brush",
+      "select": true,
+      "next": "brush"
+    },
+    {
+      "prior": "brush",
+      "request": "picker",
+      "select": false,
+      "next": "picker"
+    },
+    {
+      "prior": "brush",
+      "request": "",
+      "select": true,
+      "next": null
+    },
+    {
+      "prior": null,
+      "request": "",
+      "select": false,
+      "next": null
+    }
+  ]
+}

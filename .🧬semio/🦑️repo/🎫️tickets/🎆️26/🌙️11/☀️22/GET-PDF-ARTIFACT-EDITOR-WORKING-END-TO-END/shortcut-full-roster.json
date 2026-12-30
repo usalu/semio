@@ -1,0 +1,118 @@
+[
+  {
+    "keys": "mod+=",
+    "action": "zoom-in"
+  },
+  {
+    "keys": "mod+-",
+    "action": "zoom-out"
+  },
+  {
+    "keys": "mod+0",
+    "action": "fit-page"
+  },
+  {
+    "keys": "pageup",
+    "action": "previous-page"
+  },
+  {
+    "keys": "pagedown",
+    "action": "next-page"
+  },
+  {
+    "keys": "mod+g",
+    "action": "next-hit"
+  },
+  {
+    "keys": "mod+shift+g",
+    "action": "previous-hit"
+  },
+  {
+    "keys": "escape",
+    "action": "cancel-placement"
+  },
+  {
+    "keys": "delete,backspace",
+    "action": "delete-selection"
+  },
+  {
+    "keys": "enter",
+    "action": "edit-text"
+  },
+  {
+    "keys": "arrowleft",
+    "action": "nudge-left"
+  },
+  {
+    "keys": "arrowright",
+    "action": "nudge-right"
+  },
+  {
+    "keys": "arrowup",
+    "action": "nudge-up"
+  },
+  {
+    "keys": "arrowdown",
+    "action": "nudge-down"
+  },
+  {
+    "keys": "shift+arrowleft",
+    "action": "nudge-left-far"
+  },
+  {
+    "keys": "shift+arrowright",
+    "action": "nudge-right-far"
+  },
+  {
+    "keys": "shift+arrowup",
+    "action": "nudge-up-far"
+  },
+  {
+    "keys": "shift+arrowdown",
+    "action": "nudge-down-far"
+  },
+  {
+    "keys": "mod+shift+]",
+    "action": "bring-to-front"
+  },
+  {
+    "keys": "mod+shift+[",
+    "action": "send-to-back"
+  },
+  {
+    "keys": "mod+]",
+    "action": "bring-forward"
+  },
+  {
+    "keys": "mod+[",
+    "action": "send-backward"
+  },
+  {
+    "keys": "mod+d",
+    "action": "duplicate-selection"
+  },
+  {
+    "keys": "shift+d",
+    "action": "draw-ink"
+  },
+  {
+    "keys": "shift+c",
+    "action": "crop-tool"
+  },
+  {
+    "keys": "f1",
+    "action": "toggle-shortcuts"
+  },
+  {
+    "keys": "shift+t",
+    "action": "toggle-spread"
+  },
+  {
+    "keys": "shift+o",
+    "action": "toggle-cover"
+  },
+  {
+    "keys": "shift+p",
+    "action": "toggle-presentation"
+  }
+]

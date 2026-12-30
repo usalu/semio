@@ -23,6 +23,7 @@ export async function runOwnerPoolChildV1({ args, write, input, environment = pr
   const known = new Set(), skip = new Set(args.skip ?? []), presence = args.presence, load = () => { try { for (const line of readFileSync(presence, "utf8").split("\n")) { const at = line.indexOf(" "); if (at > 0 && Date.now() - Number(line.slice(0, at)) < P.presenceMaximumAgeMilliseconds) known.add(line.slice(at + 1)); } } catch {} };
   if (presence !== undefined) { try { mkdirSync(dirname(presence), { recursive: true }); } catch {} load(); }
   const published = typeof args.store === "string" && typeof args.origin === "string" ? join(args.store, "v1", "origins", args.origin, "pool-published-" + String(args.dir).split("/").pop().slice(0, 12) + "-" + fleetGlobalsKeyV1(head.globals) + ".txt") : undefined;
+  const announce = unit => { if (presence !== undefined) { try { appendFileSync(presence, Date.now() + " " + unit.name + "\n"); } catch {} } if (published !== undefined) { try { appendFileSync(published, unit.name + "\n"); } catch {} } };
   let drain = false, recycle = false, running = 0, cpu = process.cpuUsage(), latest;
   const leave = () => { drain = true; setTimeout(() => process.exit(OWNER_POOL_CHILD_EXIT_V1.drained), P.drainExitMilliseconds).unref(); };
   input?.on("data", chunk => { if (String(chunk).includes("drain")) leave(); });
@@ -34,10 +35,11 @@ export async function runOwnerPoolChildV1({ args, write, input, environment = pr
   let stats, fleet = [], fleetAt = -Infinity;
   try {
     stats = await pullOwnerPoolV1({
-      units: () => units, known, stored: unit => { if (presence !== undefined) { try { appendFileSync(presence, Date.now() + " " + unit.name + "\n"); } catch {} } if (published !== undefined) { try { appendFileSync(published, unit.name + "\n"); } catch {} } }, fits: unit => !skip.has(unit.name) && ownerPoolFitsV1(unit, args.grantMegabytes ?? Infinity), turn: unit => { if (!ownerPoolHeavyV1(unit) || args.origin === undefined) return 0; if (Date.now() - fleetAt > 5000) { fleet = ownerPoolReadFleetV1(args.store); fleetAt = Date.now(); } return ownerPoolTurnMillisecondsV1(args.origin, fleet, unit.megabytes ?? 0, Date.now()) ?? 0; }, puller: args.puller, slots: () => (over() ? 0 : 1), stop: over,
+      units: () => units, known, stored: announce, fits: unit => !skip.has(unit.name) && ownerPoolFitsV1(unit, args.grantMegabytes ?? Infinity), turn: unit => { if (!ownerPoolHeavyV1(unit) || args.origin === undefined) return 0; if (Date.now() - fleetAt > 5000) { fleet = ownerPoolReadFleetV1(args.store); fleetAt = Date.now(); } return ownerPoolTurnMillisecondsV1(args.origin, fleet, unit.megabytes ?? 0, Date.now()) ?? 0; }, puller: args.puller, slots: () => (over() ? 0 : 1), stop: over,
       claim: async unit => { await opening.resend?.().catch(() => undefined); return opening.claim(unit); }, run: unit => { write({ t: "start", name: unit.name }); return opening.run(unit); }, fail: (name, message, deterministic, code) => { const filed = ownerPoolFailureClassV1({ message, deterministic, code }); write({ t: "fail", name, message: message.slice(0, 300), deterministic: filed.deterministic, code: filed.code, skipped: filed.skipped }); opening.fail?.(name, message, filed.deterministic); },
       busy: count => { running = count; }, progress: stats => { latest = { ...stats }; },
       done: (unit, ok, milliseconds) => {
+        if (ok) announce(unit);
         const used = process.cpuUsage(cpu); cpu = process.cpuUsage();
         const rss = megabytes(); if (ownerPoolRecycleV1({ rss, readyRss, recycleMegabytes: args.recycleMegabytes ?? Infinity })) recycle = true;
         write({ t: "done", name: unit.name, kind: unit.kind, ok, milliseconds, cpuMilliseconds: Math.round((used.user + used.system) / 1000), rss, peak: Math.round(process.resourceUsage().maxRSS / 1024) });

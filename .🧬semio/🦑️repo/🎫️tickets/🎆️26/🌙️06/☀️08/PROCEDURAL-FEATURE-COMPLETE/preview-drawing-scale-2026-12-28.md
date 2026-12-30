@@ -1,0 +1,9 @@
+# Procedural 2D preview drawing scale
+
+The Width control covers 1 through 100 in the authored Demo graph. The old renderer recomputed scale from every Width value, so the outline reached 230 SVG units at Width 39 and stayed there through Width 100. Its height and stroke also shrank as the user increased Width above that threshold. The fixed scale comes from the maximum of the authored slider wired to the rectangle width. The complete outline fits the preview, and both its height and stroke stay constant across Width edits.
+
+The language-neutral fixture covers Width 1, 30, 34, 39, 65 and 100. The regression failed against the previous renderer (43 passed, one failed, `20261228T145743024Z-49056-8js9gq`). The focused site owner passed all 44 tests after the change (`20261228T145823450Z-50732-xibs4n`). SQLite independently reproduced all six expected widths from the fixture’s authored maximum and viewport width (`20261228T145823461Z-50733-xq96kp`).
+
+The ticket browser harness has a `--drawing-scale` assertion for keyboard editing at both endpoints and between adjacent high values, with constant stroke and height. Syntax passed (`20261228T145925026Z-53354-4uj0rw`). The canonical preview stage is `🗑️generated/preview-trial-scale-28`. Managed session 4150 is queued behind the host memory gate. The existing f3b4a7a9934e0337 Pages preview predates this source change.
+
+All 29 site-owned Vitest files passed, 250 cases (`20261228T145957643Z-54907-olglyd`). A mixed Vitest/Bun diagnostic invocation had failed because it included Bun-only source and omitted the ticket-directory variable. The four Bun owner files passed 19 of 20 in the same run after that routing was corrected. The remaining authored-root test exceeded the default 5-second transport timeout and passed at 7.4 seconds in an isolated 15-second run (`20261228T150115824Z-58938-2wbo6y`).

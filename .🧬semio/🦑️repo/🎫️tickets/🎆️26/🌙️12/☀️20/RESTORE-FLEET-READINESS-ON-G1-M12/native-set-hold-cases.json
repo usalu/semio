@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "cases": [
+    {"name":"complete set and singleton under hold", "holdAt":"entry", "horizonExpired":false, "queued":["set/put","set/delete","singleton"], "members":["set/put","set/delete"], "expectedHeld":["set/put","set/delete"], "expectedEligible":["singleton"], "setRetained":true, "setCommitted":false, "appliedReceipt":false},
+    {"name":"expired set remains parked", "holdAt":"entry", "horizonExpired":true, "queued":["set/put","set/delete","singleton"], "members":["set/put","set/delete"], "expectedHeld":["set/put","set/delete"], "expectedEligible":["singleton"], "setRetained":true, "setCommitted":false, "appliedReceipt":false},
+    {"name":"hold before commit after planning", "holdAt":"before-commit", "horizonExpired":false, "queued":["set/put","set/delete","singleton"], "members":["set/put","set/delete"], "expectedHeld":["set/put","set/delete"], "expectedEligible":["singleton"], "setRetained":true, "setCommitted":false, "appliedReceipt":false},
+    {"name":"one set and two independent singletons", "holdAt":"entry", "horizonExpired":false, "queued":["set/put","singleton-a","singleton-b"], "members":["set/put"], "expectedHeld":["set/put"], "expectedEligible":["singleton-a","singleton-b"], "setRetained":true, "setCommitted":false, "appliedReceipt":false}
+  ]
+}

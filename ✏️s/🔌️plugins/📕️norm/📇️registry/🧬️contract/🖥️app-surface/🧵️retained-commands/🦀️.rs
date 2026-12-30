@@ -2,6 +2,10 @@
 
 use super::*;
 
+#[path = "🛂️admission/🦀️.rs"]
+mod admission;
+pub use admission::admit_before_store;
+
 #[path = "📸️evaluation-read/🦀️.rs"]
 mod evaluation_read;
 pub use evaluation_read::NormEvaluationRead;
@@ -101,7 +105,7 @@ pub const fn publication_lane_id(lane: ArtifactToolPublicationLane) -> &'static 
     }
 }
 
-/// ⏱️ The one bounded-first-step contract all forty-five norm tool identities share.
+/// ⏱️ The default bounded-first-step contract for retained norm tools.
 pub fn norm_bounded_contract() -> ToolExecutionContract {
     ToolExecutionContract::bounded_first_step(NORM_RETAINED_RAW_BYTES, 64, 64, NORM_RETAINED_OUTPUT_BYTES, 7_999)
 }
@@ -113,6 +117,11 @@ pub fn norm_bounded_contract() -> ToolExecutionContract {
 pub trait NormRetainedEditor: semio_plugin::ArtifactEditor<Config = NoConfig, ConfigMutation = NoConfigMutation, DraftMutation = semio_plugin::NoDraftMutation> {
     const TOOL_IDS: &'static [&'static str] = NORM_RETAINED_TOOL_IDS;
     const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = NORM_PUBLICATION_CONTRACTS;
+
+    /// 🎟️ The per-turn Work limit for this editor's retained command factory.
+    fn retained_command_contract() -> ToolExecutionContract {
+        norm_bounded_contract()
+    }
     type Family: NormFamily<Document = Self::Snapshot, Mutation = Self::Mutation>;
     type ResultsWindowConfigOwner: WindowConfigOwner<State = semio_s_plugin_norm_results_config::schema::NormResultsWindowConfig, Mutation = semio_s_plugin_norm_results_config::mutations::NormResultsWindowConfigMutation>;
 
@@ -126,6 +135,9 @@ pub trait NormRetainedEditor: semio_plugin::ArtifactEditor<Config = NoConfig, Co
 
     /// 🪺️ The exact native edit vocabulary used by inspector form preparation.
     fn inspector_rules() -> &'static NormEditRules;
+
+    /// 🏷️ The field table whose labels, units and pickers the windows of this editor show.
+    fn inspector_field_meta() -> NormFieldMetaFn;
 
     /// 🧭️ The family resolver retains its typed semantic admission and special handlers.
     fn inspector_resolve(document: &Self::Snapshot, edit: &NormEdit) -> Result<Vec<Self::Mutation>, String>;
@@ -186,7 +198,7 @@ pub fn dispatch_norm_command<A: NormRetainedEditor>(
         return Ok(Emit::default());
     }
     let Some(mutation) = A::selected_check_window_mutation(command) else {
-        return A::dispatch_retained(command, doc, cfg);
+        return A::dispatch_retained(command, doc, cfg).and_then(|emit| admit_before_store(doc.snapshot, emit));
     };
     let view = view.ok_or_else(|| Fault::from("norm-results-window-view-required"))?;
     Ok(Emit {
@@ -263,7 +275,7 @@ impl<A: NormRetainedEditor> semio_framework::ToolJobFactory for NormBoundedComma
     }
 
     fn execution_contract(&self) -> ToolExecutionContract {
-        norm_bounded_contract()
+        A::retained_command_contract()
     }
 
     semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: NORM_RETAINED_RAW_BYTES, checkpoint_resume: true);

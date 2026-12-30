@@ -1,0 +1,5 @@
+[
+  {"name":"aligned terminal resume","peerStart":{"segment":1,"bytes":0},"prepared":true},
+  {"name":"interior terminal resume","peerStart":{"segment":1,"bytes":1},"prepared":false},
+  {"name":"cursor past terminal","peerStart":{"segment":2,"bytes":0},"prepared":false}
+]

@@ -1,5 +1,5 @@
 /** ✋️ Replays viewport input after routing settles, preserving the original recipient and optional camera. */
-import { captureEditorSurfaceOwner, isEditorControlTarget } from "../../⌨️editor-input/🟦️.ts";
+import { captureEditorSurfaceOwner, isEditorControlTarget, isEditorElement } from "../../⌨️editor-input/🟦️.ts";
 import { useEffect, useRef } from "../../⚛️react-port/🟦️.ts";
 import { heldEventCopyV1, type HeldDeliveryV1, type InputBarrierV1 } from "../🟦️.ts";
 import { useHeldInputFlushV1 } from "../⚛️use/🟦️.ts";
@@ -19,7 +19,7 @@ export function useHeldViewportInputV1<Camera extends { clone(): Camera }>(hostR
       if (event.type === "pointerup" || event.type === "pointercancel" || event.type === "pointerdown") contacts.current.delete(pointer);
       if (!queue.committing.now && !barrier.pending() && !queue.held.size()) return;
       if (pendingPress && !(event.type === "pointerdown" ? pendingPress() : held)) return;
-      if (!(target instanceof Element) || isEditorControlTarget(target, host)) return;
+      if (!isEditorElement(target) || isEditorControlTarget(target, host)) return;
       const current = captureEditorSurfaceOwner(host, target);
       const camera = cameraRef?.current?.clone() ?? null;
       const copy = heldEventCopyV1(event);

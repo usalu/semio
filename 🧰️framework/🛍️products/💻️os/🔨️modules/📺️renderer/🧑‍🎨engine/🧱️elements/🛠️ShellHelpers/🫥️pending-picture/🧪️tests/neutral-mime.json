@@ -1,0 +1,6 @@
+[
+  {"format":"png", "input":"", "expected":"image/png"},
+  {"format":"png", "input":"application/octet-stream", "expected":"image/png"},
+  {"format":"jpeg", "input":"", "expected":"image/jpeg"},
+  {"format":"jpeg", "input":"application/octet-stream", "expected":"image/jpeg"}
+]

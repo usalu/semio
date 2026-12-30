@@ -1,0 +1,36 @@
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const kernel = fs.readFileSync('🧰️framework/🔨️modules/🎠️kernel/🦀️.rs', 'utf8');
+const facade = fs.readFileSync('🧰️framework/📦️packages/🦀️rust/🦀️.rs', 'utf8');
+const owner = fs.readFileSync('🧰️framework/🔨️modules/🎠️kernel/📮️host-effect/🦀️.rs', 'utf8');
+const values = fs.readFileSync('🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust/🦀️.rs', 'utf8');
+assert.ok(/pub use semio_framework_value_derive::\{[^}]*FromValue[^}]*ToValue/.test(values), 'value facade exports both derive macros');
+assert.ok(/use semio_framework_value::\{DslValue,FromValue,ToValue\}/.test(owner), 'owner imports the facade traits and derive macros');
+assert.ok(/artifact_retire_leaf/.test(values), 'value facade exports the retirement macro');
+assert.ok(/\#\[derive\(Clone,Copy,Debug,PartialEq,Eq\)\]\s*pub enum HostEffectOwner/.test(owner));
+assert.ok(/pub struct OwnedHostEffect\s*\{\s*pub effect:Effect,\s*pub owner:HostEffectOwner\s*\}/.test(owner));
+assert.ok(/pub fn host_effect_wire_value\(effect:&Effect,owner:HostEffectOwner\)->DslValue/.test(owner));
+assert.ok(/pub fn host_effect_wire_owner\(value:DslValue\)->Result<HostEffectOwner,\(\)>/.test(owner));
+assert.ok(/#\[path\s*=\s*"📮️host-effect\/🦀️\.rs"\]\s*mod\s+host_effect\s*;/u.test(kernel), 'kernel mounts the effect owner');
+for (const name of ['OwnedHostEffect', 'HostEffectOwner', 'host_effect_wire_value', 'host_effect_wire_owner']) {
+  assert.match(kernel, new RegExp('pub use host_effect::\\{[^}]*\\b' + name + '\\b', 'u'));
+  assert.match(facade, new RegExp('pub use semio_framework_kernel::\\{[^}]*\\b' + name + '\\b', 'u'));
+}
+const plugin = '🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/';
+const read = path => fs.readFileSync(plugin + path, 'utf8');
+const app = read('⚛️reactor/🔌️app/🦀️.rs');
+const instance = read('🧵️instance/🔌️plugin-app-impl/🦀️.rs');
+const outbox = read('🧵️instance/👷️jobs/📥️staging/🧱️components/🦀️.rs');
+const producer = read('⚛️reactor/🏃️runtime/🧰️ops/🧾️typed-operations/🦀️.rs');
+const decoder = read('⚛️reactor/🔄️turn/📬️task-resumes-and-wire-effects/🦀️.rs');
+const route = read('⚛️reactor/🔄️turn/🩹️reconcile-drive-and-publication-receipts/🦀️.rs');
+assert.ok(/fn take_owned_typed_operation_effect\(&mut self\)\s*->\s*Option<semio_framework::kernel::OwnedHostEffect>/.test(app));
+assert.ok(/fn take_owned_typed_operation_effect\(&mut self\)\s*->\s*Option<semio_framework::kernel::OwnedHostEffect>/.test(instance));
+assert.ok(/pub typed_effect_outbox:\s*ArtifactFixedQueue<OwnedHostEffect>/.test(outbox));
+assert.ok(/pub use semio_framework::kernel::\{HostEffectOwner,OwnedHostEffect\}/.test(outbox));
+assert.ok(/host_effect_wire_value\(&owned.effect,\s*owned.owner\)/.test(producer));
+assert.ok(/pub fn decode_wire_effect\(bytes:\s*&\[u8\]\)\s*->\s*Result<semio_framework::kernel::OwnedHostEffect,\s*\(\)>/.test(decoder));
+assert.ok(/push_admitted_effect\(effects,\s*resume.instance,\s*owned.effect\)/.test(decoder));
+assert.ok(/push_admitted_effect\(effects,\s*instance,\s*owned.effect\)/.test(route));
+assert.ok(/pub effects:\s*Vec<Effect>/.test(kernel));
+assert.ok(fs.readFileSync('🧰️framework/🔨️modules/🌱️value/🔁️codec/📦️container-codecs/🦀️.rs', 'utf8').includes('impl ToValue for DslValue'));

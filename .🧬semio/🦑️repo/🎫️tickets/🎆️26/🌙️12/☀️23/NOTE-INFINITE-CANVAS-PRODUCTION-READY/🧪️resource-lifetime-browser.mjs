@@ -1,0 +1,35 @@
+import { createServer } from "vite";
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+const root=process.cwd(), ticket=path.dirname(fileURLToPath(import.meta.url));
+const html=path.join(ticket,"🧪️resource-lifetime-browser.html");
+const server=await createServer({configFile:false,root,cacheDir:path.join(ticket,"🗑️generated","vite-resource-lifetime"),logLevel:"error",server:{host:"127.0.0.1",port:0,watch:{ignored:"**/*"},fs:{allow:[root]}},optimizeDeps:{entries:[html]}});
+let browser;
+try {
+ await server.listen(); const url="http://127.0.0.1:"+server.httpServer.address().port+"/"+encodeURI(path.relative(root,html).split(path.sep).join("/"));
+ browser=await chromium.launch({headless:true,args:["--disable-dev-shm-usage"]});
+ const page=await browser.newPage(), errors=[];page.on("pageerror",e=>errors.push(String(e)));
+ await page.goto(url,{waitUntil:"networkidle",timeout:45000});
+ const audio=page.locator("audio");await audio.waitFor();await page.getByRole("button",{name:"Play audio"}).click();
+ await page.waitForFunction(()=>window.playTrusted===true && document.querySelector("audio")?.currentTime>0.1 && !document.querySelector("audio").paused,{timeout:5000});
+ const before=await page.evaluate(()=>{window.originalAudio=document.querySelector("audio");return {time:originalAudio.currentTime,focused:document.activeElement===originalAudio,trusted:playTrusted,duration:originalAudio.duration}});
+ assert.equal(before.focused,true);assert.equal(before.trusted,true);assert.equal(before.duration,4);
+ await page.evaluate(()=>window.setResource("one",0));
+ const same=await page.evaluate(()=>({same:document.querySelector("audio")===originalAudio,focused:document.activeElement===originalAudio,paused:originalAudio.paused,time:originalAudio.currentTime}));
+ assert.equal(same.same,true);assert.equal(same.focused,true);assert.equal(same.paused,false);assert(same.time>=before.time);
+ await page.evaluate(()=>window.setResource("one",1));
+ await page.waitForFunction(()=>document.querySelector("audio") && document.querySelector("audio")!==window.originalAudio);
+ const replaced=await page.evaluate(()=>{window.secondAudio=document.querySelector("audio");return {different:secondAudio!==originalAudio,oldPaused:originalAudio.paused,oldConnected:originalAudio.isConnected,sourceChanged:secondAudio.src!==originalAudio.src}});
+ assert.equal(replaced.different,true);assert.equal(replaced.oldPaused,true);assert.equal(replaced.oldConnected,false);assert.equal(replaced.sourceChanged,true);
+ await page.evaluate(()=>window.originalAudio.dispatchEvent(new Event("error")));
+ assert.equal(await audio.count(),1);assert.equal(await page.locator("[role=status]").count(),0);
+ await page.getByRole("button",{name:"Play audio"}).click();
+ await page.waitForFunction(()=>window.playTrusted===true && window.secondAudio.currentTime>0.1 && !window.secondAudio.paused && window.secondAudio.duration===5, null, {timeout:5000});
+ const recovered=await page.evaluate(()=>({time:secondAudio.currentTime,focused:document.activeElement===secondAudio,duration:secondAudio.duration,trusted:playTrusted}));assert.equal(recovered.focused,true);
+ await page.evaluate(()=>window.setResource("two",1));
+ const rekey=await page.evaluate(()=>({different:document.querySelector("audio")!==secondAudio,oldConnected:secondAudio.isConnected,oldPaused:secondAudio.paused}));assert.equal(rekey.different,true);assert.equal(rekey.oldConnected,false);assert.equal(rekey.oldPaused,true);
+ await page.evaluate(()=>window.secondAudio.dispatchEvent(new Event("error")));assert.equal(await audio.count(),1);assert.equal(await page.locator("[role=status]").count(),0);assert.deepEqual(errors,[]);
+ console.log(JSON.stringify({before,same,replaced,recovered,rekey,staleError:"synthetic dispatch on detached elements",errors}));
+} finally { await browser?.close(); await server.close(); }

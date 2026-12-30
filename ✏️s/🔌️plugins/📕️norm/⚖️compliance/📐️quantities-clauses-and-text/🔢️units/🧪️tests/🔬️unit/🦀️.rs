@@ -126,3 +126,21 @@ fn the_engineering_preset_picks_site_units() {
     assert_eq!(UnitId::Newton.in_system(UnitSystem::Si), UnitId::Newton);
     assert_eq!(UnitId::Kelvin.in_system(UnitSystem::Engineering), UnitId::Kelvin);
 }
+
+#[test]
+fn fan_power_and_pressure_remain_distinct_quantities() {
+    let fan=UnitId::WattPerCubicMetrePerSecond;
+    assert_eq!(fan.quantity_kind(),Some(QuantityKind::FanPower));
+    assert_eq!(fan.symbol(),"W/(m³/s)");
+    assert_eq!(UnitId::Pascal.quantity_kind(),Some(QuantityKind::Pressure));
+    assert!(matches!(fan.convert(1600.0,UnitId::Pascal),Err(UnitError::Incompatible { .. })));
+}
+
+#[test]
+fn restored_kinds_match_neutral_units() {
+    let rows: Vec<serde_json::Value> = serde_json::from_str(include_str!("quantity-kinds.json")).unwrap();
+    for row in rows {
+        let unit = UnitId::lookup(row["unit"].as_str().unwrap()).unwrap();
+        assert_eq!(serde_json::to_value(unit.quantity_kind().unwrap()).unwrap(), row["kind"]);
+    }
+}

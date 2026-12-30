@@ -1,0 +1,32 @@
+[
+  {
+    "case": "same",
+    "selected": "o:3:2:1",
+    "draft": "pending",
+    "prompt": false
+  },
+  {
+    "case": "keep",
+    "selected": "o:3:2:1",
+    "draft": "pending",
+    "prompt": true
+  },
+  {
+    "case": "stale",
+    "selected": "o:3:2:1",
+    "draft": "newer",
+    "prompt": true
+  },
+  {
+    "case": "discard",
+    "selected": "o:3:2:2",
+    "draft": "before-2",
+    "prompt": true
+  },
+  {
+    "case": "page-discard",
+    "selected": "o:3:2:257",
+    "draft": "before-257",
+    "prompt": true
+  }
+]

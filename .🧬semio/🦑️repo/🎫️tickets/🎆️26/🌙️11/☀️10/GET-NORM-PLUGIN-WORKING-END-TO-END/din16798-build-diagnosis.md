@@ -1,0 +1,3 @@
+# DIN 16798 Build Diagnosis
+
+The Base WASI build reports `semio-s-artifact-norm-din16798-diff` as not compiled because the `semio-build-scheduler rustc` invocation exited with status 75. Admission messages report that unit waiting 128 seconds, requesting approximately 627 MB while the available budget was 558 MB, and selection for a solo admission check. The complete cargo log contains no compiler-message diagnostic for that package. This establishes a scheduler failure for this attempt; it does not establish that the package will compile once admitted. The ISO 16757 E0560 is a separate actual compiler diagnostic. No source was changed and no additional build was started.

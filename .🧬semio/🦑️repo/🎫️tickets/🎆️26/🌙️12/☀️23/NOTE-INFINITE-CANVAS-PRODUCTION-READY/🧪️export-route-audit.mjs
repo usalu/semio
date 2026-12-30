@@ -1,0 +1,22 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import assert from "node:assert/strict";
+import Ajv from "ajv";
+const dir = new URL(".", import.meta.url);
+const fixture = JSON.parse(readFileSync(new URL("🧫️export-route-audit.json", dir), "utf8"));
+const schema = { type:"object", additionalProperties:false, required:["version","routes","transfer"], properties:{ version:{const:1}, routes:{type:"array",minItems:4,items:{type:"object",additionalProperties:false,required:["scope","format","producer","output"],properties:{scope:{enum:["whole","selection"]},format:{enum:["pdf","png","text","json"]},producer:{enum:["retained-render","synchronous-render"]},output:{enum:["ordinary-download"]}}}}, transfer:{type:"object",additionalProperties:false,required:["localSegmentedTask","signedSegmentedTask","claimedJsonTestOnly","cleanupFailureRetiresLocalTask"],properties:Object.fromEntries(["localSegmentedTask","signedSegmentedTask","claimedJsonTestOnly","cleanupFailureRetiresLocalTask"].map(key=>[key,{type:"boolean"}]))}}};
+const valid = new Ajv().compile(schema); assert.ok(valid(fixture), JSON.stringify(valid.errors));
+const root = process.cwd();
+const plugin = join(root,"✏️s","🔌️plugins",readdirSync(join(root,"✏️s","🔌️plugins")).find(name=>name.includes("note")));
+function find(dir, ending) { for(const entry of readdirSync(dir,{withFileTypes:true})) { const path=join(dir,entry.name); if(entry.isDirectory()) { const hit=find(path,ending); if(hit)return hit; } else if(path.endsWith(ending)) return path; } }
+const source = path => readFileSync(path,"utf8");
+const command=source(find(plugin,"🎮️commands/💾️save-download/🦀️.rs"));
+const work=source(find(plugin,"🎮️commands/💾️save-download/🧵️work/🦀️.rs"));
+const retained=source(find(plugin,"✏️editor/🧵️retained/🦀️.rs"));
+const host=source(find(join(root,"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer"),"⚡️host-effects/📤️export-effects/🟦️.ts"));
+assert.match(work,/format == "png" \|\| format == "pdf"/); assert.match(work,/CompleteDownload \{ download/); assert.match(command,/"text" => written\(documents::write_plain_text/); assert.match(command,/"json" => kept\(/); assert.match(command,/"selection" if selected.is_empty\(\)/);
+assert.match(retained,/#\[cfg\(test\)\]\s*pub\(super\) fn build_claimed_for_test/);
+const segmented=host.slice(host.indexOf("} else if (encodingText?.startsWith(SEGMENTED_DOWNLOAD_MARKER_PREFIX))"),host.indexOf("downloadMediaExport(filename"));
+assert.match(segmented,/if \(effectOwner.browserActor === undefined\) \{\s*task = documentTransferRef.current.trackDocumentTransfer/); assert.match(segmented,/catch \(cleanup\) \{ throw new AggregateError/); assert.match(segmented,/finally \{\s*task\?\.finish\(\)/);
+assert.deepEqual(fixture.transfer,{localSegmentedTask:true,signedSegmentedTask:false,claimedJsonTestOnly:true,cleanupFailureRetiresLocalTask:true});
+console.log(`validated ${fixture.routes.length} neutral routes and current source witnesses`);

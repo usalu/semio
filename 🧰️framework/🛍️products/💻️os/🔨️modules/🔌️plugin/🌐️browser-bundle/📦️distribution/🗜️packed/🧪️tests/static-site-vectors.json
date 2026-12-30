@@ -1,0 +1,70 @@
+{
+  "cores": [
+    {
+      "url": "https://site.test/a.wasm",
+      "outcome": "retry",
+      "opens": 2
+    },
+    {
+      "url": "https://site.test/b.wasm",
+      "outcome": "cancel",
+      "opens": 1
+    }
+  ],
+  "wasm": [
+    0,
+    97,
+    115,
+    109,
+    1,
+    0,
+    0,
+    0,
+    1,
+    5,
+    1,
+    96,
+    0,
+    1,
+    127,
+    3,
+    2,
+    1,
+    0,
+    7,
+    10,
+    1,
+    6,
+    97,
+    110,
+    115,
+    119,
+    101,
+    114,
+    0,
+    0,
+    10,
+    6,
+    1,
+    4,
+    0,
+    65,
+    42,
+    11
+  ],
+  "answer": 42,
+  "published": [
+    {
+      "name": "plain",
+      "path": "/a.wasm",
+      "type": "application/wasm",
+      "gzip": false
+    },
+    {
+      "name": "gzip",
+      "path": "/.core-1234567890abcdef.wasm.gz.bin",
+      "type": "application/octet-stream",
+      "gzip": true
+    }
+  ]
+}

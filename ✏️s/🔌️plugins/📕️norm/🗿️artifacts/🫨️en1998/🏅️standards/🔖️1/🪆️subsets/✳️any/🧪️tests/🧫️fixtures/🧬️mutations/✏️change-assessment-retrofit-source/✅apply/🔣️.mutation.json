@@ -1,0 +1,5 @@
+{
+  "mutation": "changeAssessmentRetrofitSource",
+  "id": "as-1",
+  "newRetrofitCapacitySource": "Test report 17/2026"
+}

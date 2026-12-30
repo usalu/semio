@@ -1,0 +1,31 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import {pathToFileURL} from "node:url";
+import Ajv from "ajv";
+import lodash from "lodash";
+const root="🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/";
+const {documentControlContext}=await import(pathToFileURL(path.resolve(root+"🎛️control-port/🟦️.ts")).href);
+const {InputCommitLaneV1}=await import(pathToFileURL(path.resolve(root+"🎯️commit-lane/🟦️.ts")).href);
+const vectors=JSON.parse(fs.readFileSync(new URL("pdf-navigation-draft-vectors.json",import.meta.url),"utf8"));
+const schema=JSON.parse(fs.readFileSync(new URL("pdf-navigation-draft-vectors.schema.json",import.meta.url),"utf8"));
+assert.equal(new Ajv({strict:true}).validate(schema,vectors),true);
+const original={id:7,key:"pdf-page-rotation",component:{type:"input",kind:"text",value:"0",draftTarget:"pdf/page/1/rotation"},bindings:[{trigger:"commit",action:{scope:"pdf",name:"set-page-rotation",version:1},args:{page:1,field:"x"}}]};
+for(const row of vectors.cases){
+ let current=original,revision="1",sends=[];const listeners=new Set();
+ const store={getState:()=>({surface:"pdf.object",revision:Number(revision)}),getNodeSnapshot:id=>current?.id===id?current:undefined,findNode:predicate=>current&&predicate(current)?current:undefined,subscribeRevision:fn=>{listeners.add(fn);return()=>listeners.delete(fn)},buildIntent:(record,binding,input)=>({node:record.id,args:binding.args,input,revision:Number(revision)})};
+ const context=documentControlContext({store,onIntent:intent=>{sends.push(intent)}});
+ const owner={active:true,subscribeRetirement:()=>()=>{}};const lane=new InputCommitLaneV1(owner);
+ let release;const blocker=new Promise(resolve=>{release=resolve});const fixed={target:"other",value:"0",revision:"1"};
+ const busy=lane.submit({read:()=>fixed,send:()=>blocker,subscribe:()=>()=>{},active:()=>true,expected:"1"});
+ let sent=false;const read=()=>{const candidate=context.controls.read(original.id);if(!candidate||candidate.component.draftTarget!==original.component.draftTarget)return null;return {target:candidate.component.draftTarget,value:candidate.component.value,revision}};
+ const queued=lane.submit({read,send:()=>{sent=true;const record=context.controls.read(original.id);context.controls.dispatch(record,"commit","90");return {kind:"applied",inputSeq:2}},subscribe:fn=>{listeners.add(fn);return()=>listeners.delete(fn)},active:()=>true,expected:"90"});
+ const next={...original,component:{...original.component,draftTarget:row.oldScope?original.component.draftTarget:"pdf/page/2/rotation",value:row.sameValue?"0":"180"},bindings:[{...original.bindings[0],args:{page:row.oldScope?1:2,field:"x"}}]};
+ current=row.sameRecord?original:next;revision=row.sameRevision?"1":"2";
+ const adapterBefore=sends.length;context.controls.dispatch(original,"commit","90");const adapterSends=sends.length!==adapterBefore;
+ if(adapterSends)assert.equal(sends.at(-1).args.page,1);
+ const oracleAdapter=lodash.eq(current,original),oracleLane=!!current&&lodash.isEqual([current.component.draftTarget,current.component.value,revision],[original.component.draftTarget,"0","1"]);
+ assert.equal(oracleAdapter,row.adapterSends,row.id);assert.equal(oracleLane,row.laneAccepts,row.id);assert.equal(adapterSends,row.adapterSends,row.id);
+ release({kind:"applied",inputSeq:1});await busy;const outcome=await queued.then(()=>true,()=>false);assert.equal(outcome,row.laneAccepts,row.id);assert.equal(sent,row.laneAccepts,row.id);
+}
+console.log(vectors.cases.length+" neutral cases passed actual retained-node adapter and queued commit lane");

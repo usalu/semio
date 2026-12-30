@@ -145,6 +145,7 @@ message En1996Mutation {
     InsertMovementJoint insert_movement_joint = 141;
     RemoveMovementJoint remove_movement_joint = 142;
     ChangeWallWebSpacingM change_wall_web_spacing_m = 143;
+    ChangeConcentratedAction change_concentrated_action = 144;
   }
 }
 message ChangeConcentratedBearingLength {
@@ -773,4 +774,10 @@ message RemoveMovementJoint {
 message ChangeWallWebSpacingM {
   string id = 1;
   double new_web_spacing_m = 2;
+}
+message ChangeConcentratedAction {
+  string wall_id = 1;
+  string load_case_id = 2;
+  string id = 3;
+  ConcentratedAction new_action = 4;
 }

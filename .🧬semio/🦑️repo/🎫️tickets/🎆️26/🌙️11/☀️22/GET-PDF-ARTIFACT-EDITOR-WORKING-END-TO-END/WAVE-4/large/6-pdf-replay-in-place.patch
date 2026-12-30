@@ -1,0 +1,74 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🔺️diff/🔀️tri-state-indexed-and-keyed/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🔺️diff/🔀️tri-state-indexed-and-keyed/🦀️.rs
+@@ -125,19 +125,18 @@
+             }
+         }
+         let mut removed = self.removed.clone();
+-        removed.sort_unstable_by(|a, b| b.cmp(a));
+-        for index in removed {
+-            if index < next.len() {
+-                next.remove(index);
+-            }
+-        }
++        removed.sort_unstable();
+         let mut added = self.added.clone();
+         added.sort_by_key(|item| item.index);
+-        for item in added {
+-            let index = item.index.min(next.len());
+-            next.insert(index, item.value);
++        let mut kept = next.into_iter().enumerate().filter(|(index, _)| removed.binary_search(index).is_err()).map(|(_, item)| item);
++        let mut applied = Vec::with_capacity(added.len() + kept.size_hint().1.unwrap_or(0));
++        for item in added {
++            let gap = item.index.saturating_sub(applied.len());
++            applied.extend(kept.by_ref().take(gap));
++            applied.push(item.value);
+         }
+-        next
++        applied.extend(kept);
++        applied
+     }
+ 
+     /// ➕️ Sequential coalesce: `self` then `other`, transported through `self`'s index moves.
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🔺️diff/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🔺️diff/🧪️tests/🔬️unit/🦀️.rs
+@@ -186,3 +186,40 @@
+     }
+     std::fs::write(std::path::Path::new(&output).join("export-cost.txt"), report).expect("report");
+ }
++
++/// 🪡️ LAW: applying a validated indexed triple in one pass gives what removing and then inserting one item at a time gave.
++#[test]
++fn an_indexed_triple_applies_like_removing_and_inserting_one_at_a_time() {
++    let mut state = 0x2545_f491_4f6c_dd1du64;
++    let mut roll = |bound: usize| {
++        state ^= state << 13;
++        state ^= state >> 7;
++        state ^= state << 17;
++        (state % bound.max(1) as u64) as usize
++    };
++    for case in 0..2_000 {
++        let base: Vec<u32> = (0..roll(24) as u32).collect();
++        let removed: Vec<usize> = (0..base.len()).filter(|_| roll(3) == 0).collect();
++        let modified: Vec<PdfIndexedItem<u32>> = (0..base.len()).filter(|index| !removed.contains(index) && roll(4) == 0).map(|index| PdfIndexedItem { index, value: 1_000 + index as u32 }).collect();
++        let additions = roll(12);
++        let length = base.len() - removed.len() + additions;
++        let mut places: Vec<usize> = (0..length).collect();
++        while places.len() > additions {
++            places.remove(roll(places.len()));
++        }
++        let added: Vec<PdfIndexedItem<u32>> = places.into_iter().map(|index| PdfIndexedItem { index, value: 2_000 + index as u32 }).collect();
++        let diff = PdfIndexedDiff { removed, modified, added };
++        diff.validate(base.len(), "content").expect("a generated triple is valid");
++        let mut expected = base.clone();
++        for item in &diff.modified {
++            expected[item.index] = item.value;
++        }
++        for index in diff.removed.iter().rev() {
++            expected.remove(*index);
++        }
++        for item in &diff.added {
++            expected.insert(item.index, item.value);
++        }
++        assert_eq!(diff.apply(&base), expected, "case {case}");
++    }
++}

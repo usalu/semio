@@ -4,9 +4,6 @@
   "title": "EnergyModelDiff",
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "model"
-  ],
   "properties": {
     "model": {
       "type": "object",
@@ -173,6 +170,7 @@
           "additionalProperties": false,
           "required": [
             "air_loops",
+            "air_system_designs",
             "plant_loops",
             "outdoor_air_systems",
             "airflow_network",
@@ -181,6 +179,9 @@
           "properties": {
             "air_loops": {
               "$ref": "https://json.schemas.assets.semio-tech.com/s/energy/model/model.json#/properties/air_loops"
+            },
+            "air_system_designs": {
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/energy/model/model.json#/properties/air_system_designs"
             },
             "plant_loops": {
               "$ref": "https://json.schemas.assets.semio-tech.com/s/energy/model/model.json#/properties/plant_loops"
@@ -264,6 +265,19 @@
       "type": [
         "object",
         "null"
+      ]
+    },
+    "portableWeather": {
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "https://json.schemas.assets.semio-tech.com/s/energy/model/snapshot/portable-weather/schema.json" },
+        {
+          "type": "object",
+          "oneOf": [
+            { "properties": { "kind": { "const": "detached" } }, "required": ["kind"], "additionalProperties": false },
+            { "properties": { "kind": { "const": "attached" }, "capture": { "$ref": "https://json.schemas.assets.semio-tech.com/s/energy/model/snapshot/portable-weather/schema.json" } }, "required": ["kind", "capture"], "additionalProperties": false }
+          ]
+        }
       ]
     }
   }

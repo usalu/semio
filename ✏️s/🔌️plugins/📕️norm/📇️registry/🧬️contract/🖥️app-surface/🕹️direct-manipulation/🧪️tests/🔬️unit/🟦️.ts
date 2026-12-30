@@ -2,6 +2,7 @@
 import { expect, test } from "bun:test";
 import fixture from "../../../../🧪️tests/🧫️fixtures/🎯️grip-keyboard/🔣️.json" with { type: "json" };
 import type { Handle } from "../../../../../../🎬️structural-scene/🧬️schema/🟦️.ts";
+import rest from "../../../../🧪️tests/🧫️fixtures/📌️rest-parameter/🔣️.json" with { type: "json" };
 import { HandleDragToolV1, restParameterV1, type DragEventV1, type DragStateV1 } from "../../🛠️handle-drag-tool/🟦️.ts";
 
 type HandleRow = (typeof fixture.handles)[keyof typeof fixture.handles];
@@ -87,3 +88,7 @@ for (const row of fixture.rests) {
     expect(restParameterV1(handle, row.value ?? undefined)).toBeCloseTo(row.expect, 12);
   });
 }
+
+test("a handle rests at the value the document holds as the shared cases say", () => {
+  for (const row of rest.cases) expect(restParameterV1(row.handle as unknown as Handle, (row as { value?: unknown }).value), row.name).toBeCloseTo(row.expected, 9);
+});

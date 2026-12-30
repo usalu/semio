@@ -103,7 +103,7 @@ def web_tension(out):
 
 def joint_rows():
     script = pathlib.Path(__file__).resolve().parents[2] / "🔩️joint-rows" / "🐍️.py"
-    run = subprocess.run([sys.executable, "-I", str(script)], capture_output=True, text=True, check=True)
+    run = subprocess.run([sys.executable, "-I", "-B", str(script)], capture_output=True, text=True, check=True)
     return json.loads(run.stdout)
 
 
@@ -210,7 +210,7 @@ def stainless(out):
     th, s = sp.symbols("th s")
     eps_expr = s / 200000 + sp.Float(0.002) * (s / 220) ** 7
     tangent = float(1 / sp.diff(eps_expr, s).subs(s, 200))
-    agree("tangent", tangent, out["st_ro_tangent"], 1e-4)
+    agree("tangent", tangent, out["st_ro_tangent"], 1e-12)
     agree("secant", 200.0 / float(eps_expr.subs(s, 200)), out["st_es"])
     inverse = float(interpolate.interp1d([1, .82, .68, .64, .60, .54, .49, .40, .27, .14, .06, .03, 0][::-1], THETAS[::-1])(0.5))
     agree("k02 at 650", float(interpolate.interp1d(THETAS, [1, .82, .68, .64, .60, .54, .49, .40, .27, .14, .06, .03, 0])(650)), out["st_k02_650"])

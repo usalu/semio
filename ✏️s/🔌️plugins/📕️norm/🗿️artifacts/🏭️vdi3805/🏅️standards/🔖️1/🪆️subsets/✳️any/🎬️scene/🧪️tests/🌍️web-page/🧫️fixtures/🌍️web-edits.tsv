@@ -1,0 +1,8 @@
+edit	row	title_en	title_de	before	after
+authorityMin = 0.8	vdi3805.2.authority.VLV-50-001	Valve authority range	Ventilautoritätsbereich	0.000000/0.000000 0.0000 Pass	0.000000/0.000000 1.0000 Fail
+kvsM3S = 0.00175	vdi3805.2.curve.kvsMatch.VLV-50-001.curve-kvs	kvs curve endpoint in m³/h	kvs-Kennlinienendpunkt in m³/h	4.500000/4.275000 0.9500 UnverifiedBasis	4.500000/5.985000 1.3300 UnverifiedBasis
+kvsM3S = 0.00175	vdi3805.2.curve.point.VLV-50-001.curve-kvs.0	Curve point envelope	Kennlinienpunkt-Hüllkurve	0.000000/4.725000 0.0000 UnverifiedBasis	0.000000/6.615000 0.0000 UnverifiedBasis
+kvsM3S = 0.00175	vdi3805.2.curve.point.VLV-50-001.curve-kvs.1	Curve point envelope	Kennlinienpunkt-Hüllkurve	4.500000/4.725000 0.9524 UnverifiedBasis	4.500000/6.615000 0.6803 UnverifiedBasis
+kvsM3S = 0.00175	vdi3805.2.kvs.VLV-50-001	Flow coefficient kvs in m³/h	Durchflusskoeffizient kvs in m³/h	4.500000/2.500000 0.5556 UnverifiedBasis	6.300000/2.500000 0.3968 UnverifiedBasis
+bbox.maxX = 0.3	vdi3805.1.geometry.bbox.VLV-50-001	Geometry bounding box	Geometrie-Begrenzungsrahmen	0.003000/0.000000 0.0000 Pass	0.006000/0.000000 0.0000 Pass
+bbox.maxX = 0.3	vdi3805.1.geometry.connection.position.VLV-50-001.0.x	Connection position	Anschlussposition	0.000000/0.150000 0.0000 Pass	0.000000/0.300000 0.0000 Pass

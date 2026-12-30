@@ -1,0 +1,87 @@
+[
+  {
+    "name": "dangling edge",
+    "op": "replace",
+    "path": "/loops/0/coedges/0/edge",
+    "value": 999,
+    "error": "reference"
+  },
+  {
+    "name": "dangling pcurve",
+    "op": "replace",
+    "path": "/loops/0/coedges/0/pcurve",
+    "value": 999,
+    "error": "reference"
+  },
+  {
+    "name": "broken trim cycle",
+    "op": "replace",
+    "path": "/edges/0/end",
+    "value": 7,
+    "error": "loop"
+  },
+  {
+    "name": "same direction at shared edges",
+    "op": "reverseLoop",
+    "path": "/loops/0/coedges",
+    "error": "manifold"
+  },
+  {
+    "name": "loop owned twice",
+    "op": "replace",
+    "path": "/faces/1/outer",
+    "value": 0,
+    "error": "ownership"
+  },
+  {
+    "name": "face owned twice",
+    "op": "replace",
+    "path": "/shells/0/faces/1",
+    "value": 0,
+    "error": "ownership"
+  },
+  {
+    "name": "shell owned twice",
+    "op": "replace",
+    "path": "/solids/0/inners",
+    "value": [
+      0
+    ],
+    "error": "ownership"
+  },
+  {
+    "name": "duplicate persistent label",
+    "op": "replace",
+    "path": "/edges/0/label",
+    "value": "1",
+    "error": "label"
+  },
+  {
+    "name": "unreachable vertex",
+    "op": "append",
+    "path": "/vertices",
+    "value": {
+      "position": [
+        9,
+        9,
+        9
+      ],
+      "tolerance": 0,
+      "label": "99"
+    },
+    "error": "unreachable"
+  },
+  {
+    "name": "open shell",
+    "op": "replace",
+    "path": "/shells/0/faces",
+    "value": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "error": "manifold"
+  }
+]

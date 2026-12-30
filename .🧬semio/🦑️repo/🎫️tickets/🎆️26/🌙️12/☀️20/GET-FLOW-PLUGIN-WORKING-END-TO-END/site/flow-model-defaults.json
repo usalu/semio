@@ -1,0 +1,46 @@
+{
+  "text": [
+    [
+      "from_port",
+      ""
+    ],
+    [
+      "to_port",
+      ""
+    ],
+    [
+      "name",
+      "value"
+    ],
+    [
+      "schema",
+      "dictionary"
+    ],
+    [
+      "format",
+      "svg"
+    ]
+  ],
+  "scalar": [
+    [
+      "default_slider_value",
+      "3.0"
+    ],
+    [
+      "default_slider_min",
+      "FLOW_SLIDER_MIN"
+    ],
+    [
+      "default_slider_max",
+      "FLOW_SLIDER_MAX"
+    ],
+    [
+      "default_slider_step",
+      "FLOW_SLIDER_STEP"
+    ],
+    [
+      "default_neuron_preview",
+      "true"
+    ]
+  ]
+}

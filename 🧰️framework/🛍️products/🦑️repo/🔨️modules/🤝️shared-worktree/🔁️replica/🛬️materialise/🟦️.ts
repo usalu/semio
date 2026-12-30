@@ -22,7 +22,7 @@ import {existsSync,readFileSync,type Stats} from "node:fs";
 import {appendFile,chmod,copyFile,lstat,mkdir,open,readFile,readdir,readlink,rename,rm,rmdir,symlink,unlink,writeFile} from "node:fs/promises";
 import {dirname,join,sep} from "node:path";
 import {caseRenamePlanV1,renameCaseV1} from "../🔠️case-guard/🟦️.ts";
-import {completePendingRestoreV1} from "../🩹️pending-restores/🟦️.ts";
+import {completePendingRestoreV1,keepPendingRestoresV1,pendingRestoreMatchesV1} from "../🩹️pending-restores/🟦️.ts";
 import {baseIsHeldV1,fullContents,histories,replacedByHeadV1,absolute,ancestryOf,capable,code,echoHeld,echoRecords,echoRestores,gone,noteOnce,plain,racy,renameEpermTarget,resolved,respell,setFile,sharingCode,shortSha,sleep,stales,storeReachableV1,throttled,token,type ReplicaV1,type StateEntry,unicode,unsafePath,variantOf,verifiedDirectories} from "../🟦️.ts";
 
 const durabilities=new WeakMap<ReplicaV1,DurabilityV1>(),tornLedgers=new WeakMap<ReplicaV1,TornLedgerV1>();
@@ -560,7 +560,9 @@ async function materialiseWork(replica:ReplicaV1,path:string,entry:FleetManifest
   }
  }
  let same=false,lose=false,older=false;
- const restoring=entry.operation==="put"&&echoRestores.get(replica)?.has(path)===true;
+ const restores=echoRestores.get(replica);
+ let restoring=entry.operation==="put"&&restores?.has(path)===true;
+ if(restoring&&!pendingRestoreMatchesV1(replica.settings.worktree,path)){restores!.delete(path);keepPendingRestoresV1(replica.settings.worktree,restores!);restoring=false;}
  if(here!==undefined){
   same=entry.operation==="put"?here.isFile()&&here.size===entry.bytes&&(await hashFileV1(target)).sha256===entry.sha256:here.isSymbolicLink()&&await readlink(target)===entry.target;
   if(!same){

@@ -1,0 +1,9 @@
+# One allocation for materialized SQLite BLOB output
+
+The mounted PDF COS size forecast avoids flattening, and the relational reader reconstructs the COS body directly into pages. The owned SQL row still has a contiguous BLOB representation. Its multi-page projection currently makes one extra temporary Vec before the framework's final owned cell allocation. The attached detached fill helper copies borrowed page fragments directly into an already admitted destination. It leaves allocation and release to the caller, keeps any copied prefix with that caller on cancellation, and bounds each direct copy to 64 KiB. It handles opaque read sources through a 4 KiB scratch buffer and refuses missing or overreported bytes or an unreserved or occupied destination.
+
+Twelve detached Rust cases matched an independent Node Buffer reference in `20261228T064537809Z-98681-ss8rsl`, including empty, 4 KiB and 64 KiB boundaries, a 786,469-byte value, cancellation, short source, overreported reads and refusal before a reservation. Pointer checks verify the initialized output retains its supplied allocation within this model. No product implementation or physical accounting test was changed.
+
+A complete implementation can mirror the framework's existing Cell::PagedText with a borrowed octet source. Owned Cell::owned must admit the one final BLOB and emit bounded progress using its original allocation stage. ProjectionStorage::copy_cell_into must write into its retained row value before each cancellation checkpoint. Both native and ordinary borrowed projections must keep logical width and byte limits, and PDF/DXF/DWG exhaustive Cell matches need review in the same source batch. The current native snapshot encoding and durable store do not become fully paged through that change.
+
+[Borrowed fragment helper](pdf-sqlite-blob-finish-method.rs), [neutral cases](pdf-sqlite-blob-finish-cases.json), [executable oracle](pdf-sqlite-blob-finish-check.cjs).

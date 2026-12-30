@@ -161,7 +161,7 @@ async fn outline_edits_match_the_shared_fixture() {
     }
     let ids: Vec<String> = a.snapshot().expect("projection").objects.iter().map(|object| object.id.clone()).collect();
     for (id, name) in ids.iter().zip(&names) {
-        act(&mut a, "patchObject", serde_json::json!({ "objectId": id, "field": "name", "value": name })).await;
+        crate::context::command(&mut a, "patchObject", serde_json::json!({ "objectId": id, "field": "name", "value": name })).await;
     }
     for (index, step) in fixture["steps"].as_array().unwrap().iter().enumerate() {
         let snapshot = a.snapshot().expect("projection");
@@ -175,7 +175,7 @@ async fn outline_edits_match_the_shared_fixture() {
                 dispatch(&mut a, LowpolyCommand::GroupObjects(group_objects::GroupObjects { name: None })).await;
             }
             "move" => {
-                act(&mut a, "moveObjectOrder", serde_json::json!({ "objectId": named_id(&snapshot, &text("item")), "targetRowId": row(&named_id(&snapshot, &text("target"))), "dropPosition": text("position") })).await;
+                crate::context::command(&mut a, "moveObjectOrder", serde_json::json!({ "objectId": named_id(&snapshot, &text("item")), "targetRowId": row(&named_id(&snapshot, &text("target"))), "dropPosition": text("position") })).await;
             }
             "ungroup" => {
                 dispatch(&mut a, LowpolyCommand::UngroupObjects(ungroup_objects::UngroupObjects { group_id: Some(named_id(&snapshot, &text("group"))) })).await;

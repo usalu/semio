@@ -1,8 +1,25 @@
 """🔮️ Samples RGBA from each one-page PDF framed by its four-byte big-endian length."""
 import sys
+from importlib.metadata import version
+from pathlib import Path
+
+site_packages = None
+if sys.argv[1:2] == ["--site-packages"]:
+    site_packages = Path(sys.argv[2])
+    if not site_packages.is_absolute() or not site_packages.is_dir():
+        raise ValueError("PDFium site-packages must be an existing absolute directory")
+    site_packages = site_packages.resolve()
+    sys.path.insert(0, str(site_packages))
+    del sys.argv[1:3]
 
 import pypdfium2 as pdfium
 from pypdfium2 import raw
+
+if version("pypdfium2") != "5.15.2":
+    raise ValueError("expected pypdfium2 version 5.15.2")
+if site_packages is not None and site_packages not in Path(pdfium.__file__).resolve().parents:
+    raise ValueError("expected PDFium from the selected site-packages")
+
 
 
 def sample(data: bytes) -> bytes:

@@ -1,0 +1,240 @@
+{
+  "annex": "De",
+  "site": {
+    "sApR": 1.5,
+    "aGr": 0.6,
+    "deGroundCombo": "C-T",
+    "enGroundType": "c",
+    "enSpectrumType": "type1",
+    "importanceClass": "ii",
+    "vS30MS": 285.0,
+    "nSpt": 0.0,
+    "cUKpa": 0.0,
+    "softClayThicknessM": 0.0,
+    "softClayPi": 0.0,
+    "liquefiableLayer": false,
+    "alluviumThicknessM": 0.0,
+    "alluviumVSMS": 0.0,
+    "belowAlluviumVSMS": 0.0
+  },
+  "buildings": [
+    {
+      "id": "bldg-setback",
+      "name": "Setback RC block (irregular in elevation)",
+      "planWidthM": 18.0,
+      "planLengthM": 14.0,
+      "systems": [
+        {
+          "id": "sys-x",
+          "direction": "x",
+          "systemType": "frame",
+          "material": "rc",
+          "ductilityClass": "dcm",
+          "q0": 3.0,
+          "alphaUOverAlpha1": 1.2,
+          "kW": 1.0,
+          "baseShearResistanceN": 900000.0
+        },
+        {
+          "id": "sys-y",
+          "direction": "y",
+          "systemType": "frame",
+          "material": "rc",
+          "ductilityClass": "dcm",
+          "q0": 3.0,
+          "alphaUOverAlpha1": 1.2,
+          "kW": 1.0,
+          "baseShearResistanceN": 900000.0
+        }
+      ],
+      "storeys": [
+        {
+          "id": "r1",
+          "heightM": 3.5,
+          "permanentGkN": 1167390.0,
+          "correlatedOccupancy": true,
+          "variables": [
+            {
+              "id": "r1-q",
+              "category": "b",
+              "qkN": 858375.0
+            }
+          ],
+          "stiffnessX": 90000000.0,
+          "stiffnessY": 90000000.0,
+          "centreOfMassXM": 9.0,
+          "centreOfMassYM": 7.0,
+          "centreOfStiffnessXM": 9.0,
+          "centreOfStiffnessYM": 7.0,
+          "driftXM": 0.008,
+          "driftYM": 0.008,
+          "shearResistanceN": 300000.0
+        },
+        {
+          "id": "r2",
+          "heightM": 3.5,
+          "permanentGkN": 1125697.5,
+          "correlatedOccupancy": true,
+          "variables": [
+            {
+              "id": "r2-q",
+              "category": "b",
+              "qkN": 827718.75
+            }
+          ],
+          "stiffnessX": 85000000.0,
+          "stiffnessY": 85000000.0,
+          "centreOfMassXM": 9.0,
+          "centreOfMassYM": 7.0,
+          "centreOfStiffnessXM": 9.0,
+          "centreOfStiffnessYM": 7.0,
+          "driftXM": 0.009,
+          "driftYM": 0.009,
+          "shearResistanceN": 300000.0
+        },
+        {
+          "id": "r3",
+          "heightM": 3.5,
+          "permanentGkN": 758803.5,
+          "correlatedOccupancy": true,
+          "variables": [
+            {
+              "id": "r3-q",
+              "category": "b",
+              "qkN": 557943.75
+            }
+          ],
+          "stiffnessX": 56000000.0,
+          "stiffnessY": 56000000.0,
+          "centreOfMassXM": 9.0,
+          "centreOfMassYM": 7.0,
+          "centreOfStiffnessXM": 9.0,
+          "centreOfStiffnessYM": 7.0,
+          "driftXM": 0.01,
+          "driftYM": 0.01,
+          "shearResistanceN": 300000.0
+        },
+        {
+          "id": "r4",
+          "heightM": 3.5,
+          "permanentGkN": 700434.0,
+          "correlatedOccupancy": true,
+          "variables": [
+            {
+              "id": "r4-q",
+              "category": "b",
+              "qkN": 412020.0
+            }
+          ],
+          "stiffnessX": 52500000.0,
+          "stiffnessY": 52500000.0,
+          "centreOfMassXM": 9.0,
+          "centreOfMassYM": 7.0,
+          "centreOfStiffnessXM": 9.0,
+          "centreOfStiffnessYM": 7.0,
+          "driftXM": 0.011,
+          "driftYM": 0.011,
+          "shearResistanceN": 300000.0
+        }
+      ],
+      "members": [
+        {
+          "id": "col-r1",
+          "material": "rc",
+          "role": "column",
+          "detailingCompatibleWithQ": true,
+          "minDimensionM": 0.35,
+          "rho": 0.012,
+          "rhoPrime": 0.0,
+          "omegaWd": 0.12,
+          "steelSectionClass": 0,
+          "fastenerDiameterMm": 0.0,
+          "timberThicknessMm": 0.0,
+          "wallThicknessM": 0.0,
+          "wallEffectiveHeightM": 0.0,
+          "wallLengthM": 0.0,
+          "wallDirectionRad": 0.0,
+          "wallStoreyId": "",
+          "wallStartXM": 0.0,
+          "wallStartYM": 0.0,
+          "wallPoissonRatio": 0.25,
+          "effectiveStiffnessBasis": "declared",
+          "effectiveStiffnessRatio": 1.0
+        },
+        {
+          "id": "beam-r1",
+          "material": "rc",
+          "role": "beam",
+          "detailingCompatibleWithQ": true,
+          "minDimensionM": 0.3,
+          "rho": 0.01,
+          "rhoPrime": 0.005,
+          "omegaWd": 0.08,
+          "steelSectionClass": 0,
+          "fastenerDiameterMm": 0.0,
+          "timberThicknessMm": 0.0,
+          "wallThicknessM": 0.0,
+          "wallEffectiveHeightM": 0.0,
+          "wallLengthM": 0.0,
+          "wallDirectionRad": 0.0,
+          "wallStoreyId": "",
+          "wallStartXM": 0.0,
+          "wallStartYM": 0.0,
+          "wallPoissonRatio": 0.25,
+          "effectiveStiffnessBasis": "declared",
+          "effectiveStiffnessRatio": 1.0
+        }
+      ],
+      "planRegular": true,
+      "elevationRegular": false,
+      "t1Method": "ct",
+      "t1GivenS": 0.0,
+      "ct": 0.075,
+      "driftLimitClass": "ductile",
+      "nu": 0.5,
+      "multipleResistingSystems": false,
+      "claimsSimpleMasonry": false,
+      "masonryWallAreaRatio": 0.0,
+      "accidentalEccentricityRatio": 0.05,
+      "setbackRatio": 0.15,
+      "planEnvelopeGapRatio": 0.0,
+      "jointGapM": 0.0,
+      "nonstructuralWeightN": 0.0,
+      "nonstructuralHeightM": 0.0,
+      "nonstructuralPeriodS": 0.0,
+      "nonstructuralQ": 2.0,
+      "nonstructuralResistanceN": 0.0,
+      "columnMomentSumNm": 0.0,
+      "beamMomentSumNm": 0.0,
+      "overturningBaseXM": 0.0,
+      "overturningBaseYM": 0.0,
+      "tieDownMomentNm": 0.0,
+      "storeyStiffnessBasis": "declared",
+      "storeyStiffnessRatio": 0.5,
+      "nonstructuralGammaA": 1.0,
+      "analysisMethod": "derived",
+      "structuralModel": "unstated"
+    }
+  ],
+  "bridges": [],
+  "assessments": [],
+  "silos": [],
+  "tanks": [],
+  "foundations": [],
+  "retainingWalls": [],
+  "towers": [],
+  "joints": [],
+  "bearings": [],
+  "piers": [],
+  "accelerograms": [],
+  "diaphragms": [],
+  "soilLayers": [],
+  "placements": [],
+  "tieBeams": [],
+  "slopes": [],
+  "isolationSystems": [],
+  "pierBases": [],
+  "criticalRegions": [],
+  "cases": [],
+  "tankShellAssessments": []
+}

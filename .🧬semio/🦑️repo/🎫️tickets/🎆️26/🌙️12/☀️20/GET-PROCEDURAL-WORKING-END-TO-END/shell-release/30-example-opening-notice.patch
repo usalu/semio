@@ -1,0 +1,132 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🍞️transient-notice/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🍞️transient-notice/🟦️.tsx
+@@ -5,7 +5,7 @@
+ 
+ export type TransientNoticeViewV1 = Readonly<{ id: number; message: string; kind: Severity; code?: string | undefined; action?: Readonly<{ label: string; run(): void }> | undefined }>;
+ 
+-/** 🍞️ One transient notice: errors and warnings interrupt as assertive alerts, everything else is polite status, and the close button is named with its notice. */
++/** 🍞️ One transient notice, above the footer so it never covers the title bar or the window tabs: errors and warnings interrupt as assertive alerts, everything else is polite status, and the close button is named with its notice. */
+ export function TransientNotice(props: Readonly<{ notice: TransientNoticeViewV1; closeLabel: string; onClose(): void }>): React.ReactElement {
+   const frameRef = useSharedBorderFrameRef<HTMLDivElement>();
+   const urgent = props.notice.kind !== "info";
+@@ -19,7 +19,7 @@
+       aria-live={urgent ? "assertive" : "polite"}
+       data-semio-transient-notice=""
+       data-notice-code={props.notice.code}
+-      className={cn("pointer-events-auto absolute top-[calc(var(--navbar-band-height)+var(--spacing-single))] left-1/2 z-50 w-max max-w-[min(90vw,40rem)] -translate-x-1/2 break-words border px-double py-single text-sm", TRANSIENT_NOTICE_TONE_CLASS[props.notice.kind])}
++      className={cn("pointer-events-auto absolute bottom-[calc(var(--footer-band-height)+var(--spacing-single))] left-1/2 z-50 w-max max-w-[min(90vw,40rem)] -translate-x-1/2 break-words border px-double py-single text-sm", TRANSIENT_NOTICE_TONE_CLASS[props.notice.kind])}
+     >
+       {props.notice.message}
+       {props.notice.action ? (
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📣️example-opening/🟦️.ts
+@@ -0,0 +1,37 @@
++/** 📣️ The life of the "Opening example …" notice: shown when the example is handed to the program and gone when that settles, fails, is superseded or is cancelled; a failure leaves its own notice instead.
++ *
++ * 🧱️ Child module of {@link ../🟦️.tsx | ShellHost}.
++ */
++
++/** 🧾️ What the shell does for one opening: show the notice, take it back, and say why the program refused or threw. */
++export type ExampleOpeningPortsV1<O> = {
++  readonly signal: AbortSignal;
++  readonly show: () => void;
++  readonly dismiss: () => void;
++  readonly refused: (outcome: O) => void;
++  readonly threw: (error: unknown) => void;
++};
++
++/** 🧹️ The notice in force once an opening ends: an opening notice leaves, any other notice stays. */
++export function withoutExampleOpeningNotice<N extends { readonly kind: string; readonly code?: string | undefined }>(notice: N | null): N | null {
++  return notice?.kind === "info" && notice.code?.startsWith("example.") ? null : notice;
++}
++
++/** 🚪️ Runs `open` under the notice; a cancelled opening takes its notice back at once and reports nothing afterwards. */
++export async function announceExampleOpening<O extends { readonly kind: string }>(ports: ExampleOpeningPortsV1<O>, open: () => Promise<O>): Promise<O> {
++  const { signal, show, dismiss, refused, threw } = ports;
++  if (!signal.aborted) {
++    show();
++    signal.addEventListener("abort", dismiss, { once: true });
++  }
++  try {
++    const outcome = await open();
++    if (!signal.aborted) (outcome.kind === "refused" ? () => refused(outcome) : dismiss)();
++    return outcome;
++  } catch (error) {
++    if (!signal.aborted) threw(error);
++    throw error;
++  } finally {
++    signal.removeEventListener("abort", dismiss);
++  }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔶️scope/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔶️scope/🟦️.tsx
+@@ -1,5 +1,7 @@
+ /** 🔶️ The scope phase of useCommandBar. */
+-import { useCallback, useLayoutEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts";
++import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts";
++import { announceExampleOpening, withoutExampleOpeningNotice } from "../../📣️example-opening/🟦️.ts";
++import type { InputOutcomeV1 } from "../../🎯️input-ledger/🟦️.ts";
+ import { type AppDefinition, type AppRole, documentActivationLabel, examplesForApp, type LocalizedLabel, openExampleAfterActivation, resolveWindowActions } from "@semio-tech/framework";
+ import { inputRefusalNoticeTextV1 } from "../../🎯️input-ledger/🟦️.ts";
+ import { MODE_STEP_CONTROL_IDS, SURFACE_ROLE_CONTROL_IDS, SURFACE_ROLE_ORDER, roleButtonDisabledV1, surfaceRoleAppsV1 } from "../../🔀️surface-switch/🟦️.ts";
+@@ -49,6 +51,9 @@
+   exampleOptionsRef.current = exampleOptions;
+ 
+   const exampleActivationRef = useRef<AbortController | null>(null);
++  const dismissOpeningNotice = useCallback(() => dispatch({ type: "SET_TRANSIENT_NOTICE", value: withoutExampleOpeningNotice }), [dispatch]);
++  useEffect(() => () => exampleActivationRef.current?.abort(), []);
++  useEffect(() => { if (core.error || core.instanceFault) dismissOpeningNotice(); }, [core.error, core.instanceFault, dismissOpeningNotice]);
+   const dispatchActiveExample = useCallback(
+     (exampleId: string) => {
+       if (!session || !focusedApp || !focusedProgram) return;
+@@ -62,20 +67,18 @@
+         handoff: async () => {
+           const example = exampleOptionsRef.current.find((option) => option.id === exampleId)?.label ?? exampleId;
+           const code = `example.${exampleId}`;
+-          if (exampleId !== "") showTransientNotice(documentActivationLabel("openingExample", uiLocale, { example }), "info", code);
+           const failed = (reason: string) => showTransientNotice(documentActivationLabel("exampleRefused", uiLocale, { example, reason }), "error", code);
+-          try {
+-            const outcome = await onAction(buildActiveExampleAction(focusedApp.controllerId, exampleId));
+-            if (outcome.kind === "refused") failed(outcome.diagnostic === undefined ? inputRefusalNoticeTextV1(outcome.reason, uiLocale) : settledFaultNoticeV1(outcome.diagnostic, focusedApp, uiTerminology).text);
+-            return outcome;
+-          } catch (error) {
+-            failed(error instanceof Error ? error.message : String(error));
+-            throw error;
+-          }
++          return announceExampleOpening<InputOutcomeV1>({
++            signal: activation.signal,
++            show: () => { if (exampleId !== "") showTransientNotice(documentActivationLabel("openingExample", uiLocale, { example }), "info", code); },
++            dismiss: dismissOpeningNotice,
++            refused: (outcome) => { if (outcome.kind === "refused") failed(outcome.diagnostic === undefined ? inputRefusalNoticeTextV1(outcome.reason, uiLocale) : settledFaultNoticeV1(outcome.diagnostic, focusedApp, uiTerminology).text); },
++            threw: (error) => failed(error instanceof Error ? error.message : String(error)),
++          }, () => onAction(buildActiveExampleAction(focusedApp.controllerId, exampleId)));
+         },
+       });
+     },
+-    [loadedPlugins, onAction, session, focusedApp, focusedProgram, focusedPluginManifest, activateOnDemand, uiLocale, showTransientNotice, exampleOptionsRef],
++    [loadedPlugins, onAction, session, focusedApp, focusedProgram, focusedPluginManifest, activateOnDemand, uiLocale, showTransientNotice, exampleOptionsRef, dismissOpeningNotice],
+   );
+ 
+   const committedExample = core.committedExamplesByProgramRef.current.get(programHistoryKeyV1(focusedProgram));
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/♻️slice-reducers/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/♻️slice-reducers/🟦️.ts
+@@ -300,7 +300,7 @@
+     case "CLOSE_DIALOG":
+       return state.dialog?.openingId === action.openingId ? { ...state, dialog: null } : state;
+     case "SET_TRANSIENT_NOTICE":
+-      return withField(state, "transientNotice", action.value);
++      return withField(state, "transientNotice", resolveUpdatable(action.value, state.transientNotice));
+     case "SET_OPEN_WITH_FOCUS_ROLE":
+       return withField(state, "openWithFocusRole", action.value);
+     case "APPLY_TUTORIAL_UI_SNAPSHOT":
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎛️shell-actions/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎛️shell-actions/🟦️.ts
+@@ -64,7 +64,7 @@
+   | { readonly type: "COMPLETE_INTRODUCTION_INTERACTION"; readonly index: number }
+   | { readonly type: "SET_DIALOG"; readonly value: OverlayState["dialog"] }
+   | { readonly type: "CLOSE_DIALOG"; readonly openingId: number }
+-  | { readonly type: "SET_TRANSIENT_NOTICE"; readonly value: TransientNotice | null }
++  | { readonly type: "SET_TRANSIENT_NOTICE"; readonly value: Updatable<TransientNotice | null> }
+   | { readonly type: "SET_OPEN_WITH_FOCUS_ROLE"; readonly value: AppRole | null }
+   | { readonly type: "SET_TUTORIAL"; readonly value: string | null }
+   | { readonly type: "SET_TUTORIAL_PLAYING"; readonly value: Updatable<boolean> }

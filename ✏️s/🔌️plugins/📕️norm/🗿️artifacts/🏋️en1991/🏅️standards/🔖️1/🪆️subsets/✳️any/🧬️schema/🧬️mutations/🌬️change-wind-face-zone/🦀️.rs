@@ -13,7 +13,7 @@ pub struct ChangeWindFaceZone {
     pub new_zone: String,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeWindFaceZone where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_wind_face_zone::ChangeWindFaceZone> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeWindFaceZone where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeWindFaceZone> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "wind-face-zone",
@@ -29,12 +29,12 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeWindFaceZone where
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeWindFaceZone where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_wind_face_zone::ChangeWindFaceZone> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeWindFaceZone where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeWindFaceZone> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<semio_s_artifact_norm_en1991_diff::En1991Diff> {
-        crate::change_wind_face_zone::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        crate::change_wind_face_zone::inverse::inverse(self, base)
+        inverse::inverse(self, base)
     }
 }
 

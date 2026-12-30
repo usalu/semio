@@ -1,0 +1,49 @@
+{
+  "mime": "text/plain",
+  "cases": [
+    {
+      "id": "single",
+      "runs": [
+        "Raum β"
+      ],
+      "delivered": [
+        "Raum β"
+      ]
+    },
+    {
+      "id": "replacement",
+      "runs": [
+        "Flur",
+        "Treppenhaus"
+      ],
+      "delivered": [
+        "Treppenhaus"
+      ]
+    },
+    {
+      "id": "cancel",
+      "runs": [
+        "Raum"
+      ],
+      "delivered": []
+    },
+    {
+      "id": "unmount",
+      "runs": [
+        "Flur"
+      ],
+      "delivered": []
+    },
+    {
+      "id": "concurrent",
+      "runs": [
+        "Raum",
+        "Flur"
+      ],
+      "delivered": [
+        "Raum",
+        "Flur"
+      ]
+    }
+  ]
+}

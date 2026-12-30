@@ -4,11 +4,15 @@
 Second implementation written from the clause formulas (EN 1990 6.10a/b, EN 1999-1-1 6.1-6.3, 6.7.4, 8.5, 8.6, 7.2,
 EN 1999-1-2, 1-3, 1-4, 1-5), not from the Rust. Numerically it differs on purpose: section properties are integrated
 over thin slices, chi is the root of the Ayrton-Perry equation found by bisection, the critical temperature and the
-S-N endurance are found by search. Only the standard library is used.
+S-N endurance are found by search. Beside the standard library it uses numpy, and `--web-edits` takes I_t and I_w of I sections from sectionproperties.
 """
 from __future__ import annotations
 import importlib.util
+import itertools
+import functools
 import json, math, pathlib, sys
+
+import numpy
 
 E, G = 70_000e6, 27_000e6
 
@@ -43,47 +47,71 @@ def ndp(key, annex="en"):
 
 
 GM1, GM2, GMW, GMFI, GG, GQ, XI = (ndp(k) for k in ("gamma-m1", "gamma-m2", "gamma-mw", "gamma-m-fi", "gamma-g", "gamma-q", "xi"))
+GFF = ndp("gamma-ff")
+GG_INF = NDP["ndp.en1990.gG_inf.str.A1"]["recommended"]
 DEFL, SIGMA_RATIO = ndp("deflection-ratio"), ndp("stress-ratio")
 K_FI = {"RC1": NDP["ndp.en1990.kfi.1"]["recommended"], "RC2": NDP["ndp.en1990.kfi.2"]["recommended"], "RC3": NDP["ndp.en1990.kfi.3"]["recommended"]}
 RELIABILITY = {}
 SB = 5.67e-8
 
-BANDS = {
-    "aw6060-t6": [(0.025, 160e6, 215e6, True, 0.48, 0.56)],
-    "aw6061-t6": [(0.025, 240e6, 260e6, True, 0.48, 0.67)],
-    "aw6063-t6": [(0.025, 160e6, 195e6, False, 0.41, 0.56)],
-    "aw6082-t6": [(0.005, 250e6, 290e6, True, 0.48, 0.64), (0.025, 260e6, 310e6, True, 0.48, 0.60)],
-    "aw5083-o": [(0.1, 125e6, 275e6, False, 1.0, 1.0)],
-    "aw5083-h111": [(0.1, 125e6, 275e6, False, 1.0, 1.0)],
-}
-ALIASES = {"aw6060t6": "aw6060-t6", "en-aw-6060-t6": "aw6060-t6", "aw6061t6": "aw6061-t6", "aw6063t6": "aw6063-t6",
+FORMS = {"sheet": ["sheet"], "extrudedProfile": ["", "profile", "extruded"], "extrudedTube": ["", "extruded"], "extrudedBar": ["bar", "", "extruded"], "drawnTube": ["drawn"], "forging": ["forged"]}
+BANDS = {}
+for _id in NDP:
+    if _id.startswith("ndp.en1999.alloy.") and _id.endswith(".t-max"):
+        _band = _id.removeprefix("ndp.en1999.").removesuffix(".t-max")
+        _word = _band.split(".")[2].partition("up-to-")[0].rstrip("-")
+        BANDS.setdefault(_band.split(".")[1], []).append((_word, ndp(_band + ".t-max"), ndp(_band + ".f-o"), ndp(_band + ".f-u"), ndp(_band + ".buckling-class") == 1, ndp(_band + ".rho-o-haz"), ndp(_band + ".rho-u-haz")))
+ALIASES = {"aw6060t6": "aw6060-t6", "en-aw-6060-t6": "aw6060-t6", "aw6060t66": "aw6060-t66", "aw6061t6": "aw6061-t6", "aw6063t6": "aw6063-t6",
            "aw6082t6": "aw6082-t6", "aw5083o": "aw5083-o", "aw5083h111": "aw5083-h111"}
 
 
-def alloy(designation, t):
-    key = designation.lower().replace("_", "-")
-    key = ALIASES.get(key, key)
-    rows = BANDS.get(key)
-    if not rows:
-        return None
-    for r in rows:
+def alloy_key(mat):
+    key = mat["designation"].lower().replace("_", "-")
+    return ALIASES.get(key, key)
+
+
+def bands_of(mat):
+    """📏️ The thickness bands of the product form: a bar uses its own bands of Table 3.2b where the alloy has them, else those of every extrusion."""
+    rows, words = BANDS.get(alloy_key(mat), []), FORMS[mat["productForm"]]
+    if words[0] == "bar" and any(r[0] == "bar" for r in rows):
+        words = ["bar"]
+    return sorted((r[1:] for r in rows if r[0] in words), key=lambda r: r[0])
+
+
+def raw_alloy(mat, t):
+    for r in bands_of(mat):
         if t <= r[0] + 1e-12:
             return dict(fo=r[1], fu=r[2], a=r[3], rho_o=r[4], rho_u=r[5])
-    r = rows[-1]
-    return dict(fo=r[1], fu=r[2], a=r[3], rho_o=r[4], rho_u=r[5])
+    return None
 
 
-def alloy_for_section(designation, s):
-    ts = [e["thickness"] for e in s.get("elements", [])] + [s["flangeThickness"], s["webThickness"]]
-    found = [alloy(designation, t) for t in ts if t > 0]
-    found = [f for f in found if f]
-    return min(found, key=lambda f: f["fo"]) if found else None
+def haz_loss(mat, t, tig):
+    """🔥️ Footnote of Table 3.2: heat-treated alloys lose 0.8 for TIG and 0.8 again beyond the covered thickness, strain-hardened ones 0.9 beyond it only, temper O nothing."""
+    key = alloy_key(mat)
+    beyond = t > ndp("haz-strength.t-max-" + ("tig" if tig else "mig")) + 1e-12
+    if key.startswith("aw5"):
+        return ndp("haz-strength.strain-hardened") if beyond and not key.endswith("-o") else 1.0
+    f = ndp("haz-strength.heat-treated")
+    return (f if tig else 1.0) * (f if beyond else 1.0)
 
 
-def default_alloy(designation):
-    key = designation.lower().replace("_", "-")
-    key = ALIASES.get(key, key)
-    return alloy(designation, 1.0) if key in BANDS else None
+def alloy(mat, t, tig=False, raw=None):
+    al = raw or raw_alloy(mat, t)
+    loss = haz_loss(mat, t, tig)
+    return al and {**al, "rho_o": al["rho_o"] * loss, "rho_u": al["rho_u"] * loss}
+
+
+def alloy_for_section(mat, s):
+    ts = [t for t in [e["thickness"] for e in s.get("elements", [])] + [s["flangeThickness"], s["webThickness"]] if t > 0]
+    found = [raw_alloy(mat, t) for t in ts]
+    if not found or not all(found):
+        return None
+    tig = any(e["welded"] and e.get("weldProcess", "mig").lower() == "tig" for e in s.get("elements", []))
+    return alloy(mat, max(ts), tig, min(found, key=lambda f: f["fo"]))
+
+
+def default_alloy(mat):
+    return raw_alloy(mat, bands_of(mat)[-1][0]) if bands_of(mat) else None
 
 
 PSI = {"residential": (.7, .5, .3), "A": (.7, .5, .3), "office": (.7, .5, .3), "B": (.7, .5, .3), "selfWeight": (.7, .5, .3),
@@ -102,16 +130,11 @@ def gamma_mf(annex):
 
 # ---------------------------------------------------------------- EN 1990
 def char_effects(member, a):
-    if a.get("source") == "udl":
-        L = max(member["length"], 1e-6)
-        w = a["gKLine"] + a["qKLine"]
-        sup = member.get("support", "simplySupported")
-        km, kv = {"cantilever": (0.5, 1.0), "continuous": (1 / 12, 0.5)}.get(sup, (1 / 8, 0.5))
-        return [a["nK"], a["vYK"], w * L * kv + a["vZK"], w * L * L * km + a["mYK"], a["mZK"], a["torsionK"], a["localLoadK"]]
+    """📐️ Characteristic forces of one action: the line loads [N/m] over the whole span plus the entered forces."""
     L = max(member["length"], 1e-6)
     w = a["gKLine"] + a["qKLine"]
-    km, kv = {"cantilever": (1.0, 1.0), "continuous": (1 / 8, 0.5)}.get(member.get("support", "simplySupported"), (1 / 4, 0.5))
-    return [a["nK"], a["vYK"], w * kv + a["vZK"], w * L * km + a["mYK"], a["mZK"], a["torsionK"], a["localLoadK"]]
+    km, kv = {"cantilever": (0.5, 1.0), "continuous": (1 / 12, 0.5)}.get(member.get("support", "simplySupported"), (1 / 8, 0.5))
+    return [a["nK"], a["vYK"], w * L * kv + a["vZK"], w * L * L * km + a["mYK"], a["mZK"], a["torsionK"], a["localLoadK"]]
 
 
 def vadd(*vs):
@@ -122,55 +145,70 @@ def vmul(v, f):
     return [x * f for x in v]
 
 
-def split(member):
-    perm = [a for a in member["actions"] if a["kind"] == "permanent"]
-    var = [a for a in member["actions"] if a["kind"] not in ("permanent", "fire")]
-    g = [0.0] * 7
-    for a in perm:
-        g = vadd(g, char_effects(member, a))
-    return perm, var, g
+def acting_sets(member):
+    """🧭️ EN 1990 6.4.3 by enumeration of on/off states of every action; yields (increasing permanent, relieving permanent, acting variable) for every state."""
+    rows = [(a, char_effects(member, a)) for a in member["actions"] if a["kind"] != "fire"]
+    for state in itertools.product((True, False), repeat=len(rows)):
+        marked = [(a, e, on) for (a, e), on in zip(rows, state)]
+        yield ([e for a, e, on in marked if a["kind"] == "permanent" and on],
+               [e for a, e, on in marked if a["kind"] == "permanent" and not on],
+               [(psi(a["category"]), e) for a, e, on in marked if a["kind"] != "permanent" and on])
+
+
+def total(vectors):
+    return vadd([0.0] * 7, *vectors)
 
 
 def uls_combos(member):
-    perm, var, g = split(member)
     k_fi = RELIABILITY["k_fi"]
     gamma_g, gamma_q = GG * k_fi, GQ * k_fi
-    if not var:
-        return [("uls-g", vmul(g, gamma_g))]
     out = []
-    for i, lead in enumerate(var):
-        comp = [0.0] * 7
-        for j, o in enumerate(var):
-            if i != j:
-                comp = vadd(comp, vmul(char_effects(member, o), gamma_q * psi(o["category"])[0]))
-        le = char_effects(member, lead)
-        out.append(("uls-610a", vadd(vmul(g, gamma_g), vmul(le, gamma_q * psi(lead["category"])[0]), comp)))
-        out.append(("uls-610b", vadd(vmul(g, XI * gamma_g), vmul(le, gamma_q), comp)))
+    for up, down, var in acting_sets(member):
+        g, relief = total(up), vmul(total(down), GG_INF)
+        if not var:
+            out.append(("uls-g", vadd(vmul(g, gamma_g), relief)))
+        for i, (p, lead) in enumerate(var):
+            comp = total(vmul(e, gamma_q * q[0]) for j, (q, e) in enumerate(var) if j != i)
+            out.append(("uls-610a", vadd(vmul(g, gamma_g), relief, vmul(lead, gamma_q * p[0]), comp)))
+            out.append(("uls-610b", vadd(vmul(g, XI * gamma_g), relief, vmul(lead, gamma_q), comp)))
     return out
 
 
 def sls_combos(member, kind):  # kind: characteristic | frequent | quasiPermanent
-    perm, var, g = split(member)
-    if not var:
-        return [g]
+    lead_of = {"characteristic": lambda p: 1.0, "frequent": lambda p: p[1], "quasiPermanent": lambda p: p[2]}[kind]
+    other_of = 0 if kind == "characteristic" else 2
     out = []
-    for i, lead in enumerate(var):
-        le = char_effects(member, lead)
-        p = psi(lead["category"])
-        e = vadd(g, le if kind == "characteristic" else vmul(le, p[1] if kind == "frequent" else p[2]))
-        for j, o in enumerate(var):
-            if i != j:
-                po = psi(o["category"])
-                e = vadd(e, vmul(char_effects(member, o), po[0] if kind == "characteristic" else po[2]))
-        out.append(e)
+    for up, down, var in acting_sets(member):
+        if down:
+            continue
+        if not var:
+            out.append(total(up))
+        for i, (p, lead) in enumerate(var):
+            out.append(vadd(total(up), vmul(lead, lead_of(p)), total(vmul(e, q[other_of]) for j, (q, e) in enumerate(var) if j != i)))
     return out
 
 
-def fire_effects(member):
-    perm, var, g = split(member)
-    for a in var:
-        g = vadd(g, vmul(char_effects(member, a), psi(a["category"])[2]))
-    return g
+def characteristic_line_load(actions):
+    """🪟️ Largest |w| of EN 1990 6.14b by enumeration: every subset of the variable line loads (a relieving one may be absent) with each of its loads leading and the others at psi0."""
+    line = lambda a: a["gKLine"] + a["qKLine"]
+    g = sum(line(a) for a in actions if a["kind"] == "permanent")
+    var = [(line(a), psi(a["category"])[0]) for a in actions if a["kind"] not in ("permanent", "fire")]
+    worst = abs(g)
+    for k in range(1, len(var) + 1):
+        for chosen in itertools.combinations(var, k):
+            worst = max(worst, *(abs(g + q + sum(p * o for j, (o, p) in enumerate(chosen) if j != i)) for i, (q, _) in enumerate(chosen)))
+    return worst
+
+
+def fire_combos(member):
+    """🔥️ EN 1990 (6.11b): G + A_d + sum(psi2 * Q), the actions of kind `fire` at their design value."""
+    accidental = total(char_effects(member, a) for a in member["actions"] if a["kind"] == "fire")
+    out = []
+    for up, down, var in acting_sets(member):
+        if not down:
+            out.append(vadd(total(up), accidental, total(vmul(e, p[2]) for p, e in var)))
+            out += [vadd(total(up), accidental, total(vmul(e, p[1] if i == lead else p[2]) for i, (p, e) in enumerate(var))) for lead, (p, _) in enumerate(var) if p == PSI["wind"]]
+    return out
 
 
 def proxy(id_, length, actions):
@@ -178,9 +216,18 @@ def proxy(id_, length, actions):
     return {"id": id_, "length": L, "support": "simplySupported", "actions": actions}
 
 
+def stress_proxy(id_, length, actions):
+    """🫙️ A shell: its forces are membrane stresses, line loads have no meaning on them."""
+    return proxy(id_, length, [{**a, "gKLine": 0.0, "qKLine": 0.0} for a in actions])
+
+
 # ---------------------------------------------------------------- slices
+def haz_step(t):
+    return "up-to-6" if t <= 0.006 else "up-to-12" if t <= 0.012 else "up-to-25" if t <= 0.025 else "above-25"
+
+
 def haz_width(t):
-    return 0.020 if t <= 0.006 else 0.030 if t <= 0.012 else 0.035 if t <= 0.025 else 0.040
+    return ndp("haz-mig-width." + haz_step(t))
 
 
 def haz_width_for(el):
@@ -189,21 +236,20 @@ def haz_width_for(el):
 
 def behaves_outstand(el):
     ts, d = el.get("edgeStiffenerThickness", 0.0), el.get("edgeStiffenerDepth", 0.0)
-    return el["outstand"] and not (ts > 0 and ts >= el["thickness"] and d >= 5 * ts)
+    return el["outstand"] and not (ts > 0 and ts >= el["thickness"] and d >= ndp("edge-stiffener-min-depth-ratio") * ts)
+
+
+def plate_rows(table, a, outstand, welded, columns):
+    """🔖️ Registry numbers of the buckling class, support and weld state of a plate in `class-limit` (Table 6.2) or `local-buckling` (Table 6.3)."""
+    return tuple(ndp(f"{table}.{'a' if a else 'b'}.{'outstand' if outstand else 'internal'}.{'welded' if welded else 'unwelded'}.{column}") for column in columns)
 
 
 def limits(a, outstand, welded):
-    if a:
-        return {(False, False): (11, 16, 22), (False, True): (9, 13, 18), (True, False): (3, 4.5, 6), (True, True): (2.5, 4, 5)}[(outstand, welded)]
-    return {(False, False): (13, 16.5, 18), (False, True): (10, 13.5, 15), (True, False): (3.5, 4.5, 5), (True, True): (3, 3.5, 4)}[(outstand, welded)]
+    return plate_rows("class-limit", a, outstand, welded, ("beta-1", "beta-2", "beta-3"))
 
 
 def consts(a, outstand, welded):
-    if a and not welded:
-        return (10, 24) if outstand else (32, 220)
-    if (a and welded) or ((not a) and not welded):
-        return (9, 20) if outstand else (29, 198)
-    return (8, 16) if outstand else (25, 150)
+    return plate_rows("local-buckling", a, outstand, welded, ("c1", "c2"))
 
 
 def rho_c(b_eps, a, outstand, welded):
@@ -213,8 +259,20 @@ def rho_c(b_eps, a, outstand, welded):
     return min(1.0, max(0.0, c1 / b_eps - c2 / b_eps ** 2))
 
 
+def epsilon(fo):
+    return math.sqrt(ndp("epsilon-reference") / fo)
+
+
+def web_rho_v(slenderness, fo, hw, a):
+    """🕸️ Shear buckling factor of a web panel of depth `hw` and stiffener spacing `a` (0 = none) for the slenderness h_w/t_w."""
+    flat, panel, limit = ndp("shear-buckling-k-tau"), ndp("shear-buckling.k-tau-panel"), ndp("shear-buckling.slenderness-limit")
+    k_tau = flat if a <= 0 else flat + panel * (hw / a) ** 2 if a >= hw else panel + flat * (hw / a) ** 2
+    lam = ndp("shear-buckling.slenderness-factor") * slenderness * math.sqrt(fo / E) * math.sqrt(flat / k_tau)
+    return 1.0 if lam <= limit else limit / lam
+
+
 def eta_of(psi_):
-    return 0.7 + 0.3 * psi_ if psi_ > -1 else 0.8 / (1 - psi_)
+    return ndp("stress-gradient.base") + ndp("stress-gradient.slope") * psi_ if psi_ > -1 else ndp("stress-gradient.reversed") / (1 - psi_)
 
 
 def cls(b_eps, lim):
@@ -232,33 +290,71 @@ def tube_dims(s):
 
 
 def elem_beta_eps(el, fo, eta):
-    return (eta if (not el["outstand"] and "web" in el["id"].lower()) else 1.0) * el["width"] / el["thickness"] / math.sqrt(250e6 / fo) if el["thickness"] > 0 else math.inf
+    return (eta if (not el["outstand"] and "web" in el["id"].lower()) else 1.0) * el["width"] / el["thickness"] / epsilon(fo) if el["thickness"] > 0 else math.inf
+
+
+def fitted(s, el):
+    """📏️ (width, thickness) of the space the section leaves for a plate."""
+    h, b, tf, tw, k = s["height"], s["width"], s["flangeThickness"], s["webThickness"], s["kind"]
+    web = (h - 2 * tf, tw)
+    if k in ("box", "rhs"):
+        size = web if "web" in el["id"].lower() else (b - 2 * tw, tf)
+    elif k == "angle":
+        t = max(tf, tw)
+        legs = [e["id"] for e in s["elements"] if e["outstand"]]
+        size = ((max(h, b) if len(legs) < 2 else h if legs[0] == el["id"] else b) - t, t)
+    elif k in ("free", "chs", "tube"):
+        return None
+    else:
+        size = web if not el["outstand"] else (b - tw, tf) if k == "channel" else ((b - tw) / 2, tf)
+    return size if min(size) > 0 else None
+
+
+def resisting(s):
+    """🪶️ The section with every wall as thin as the thinnest plate entered for it."""
+    out = dict(s)
+    for el in s.get("elements", []):
+        size = fitted(s, el)
+        if not size or not 0 < el["thickness"] < size[1]:
+            continue
+        web = "web" in el["id"].lower() if s["kind"] in ("box", "rhs") else not el["outstand"]
+        for field in ("webThickness", "flangeThickness") if s["kind"] == "angle" else ("webThickness" if web else "flangeThickness",):
+            out[field] = min(out[field], el["thickness"])
+    return out
+
+
+def judged(s, el):
+    size = fitted(s, el)
+    return {**el, "width": max(el["width"], size[0]), "thickness": min(el["thickness"], size[1])} if size else el
 
 
 def section_class(s, fo, a, eta):
     if is_tube(s):
         d, t = tube_dims(s)
-        return cls(3 * math.sqrt(d / t) / math.sqrt(250e6 / fo), limits(a, False, False))
-    return max([cls(elem_beta_eps(e, fo, eta), limits(a, behaves_outstand(e), e["welded"])) for e in s.get("elements", [])] or [1])
+        return cls(3 * math.sqrt(d / t) / epsilon(fo), limits(a, False, False))
+    return max([cls(elem_beta_eps(judged(s, e), fo, eta), limits(a, behaves_outstand(e), e["welded"])) for e in s.get("elements", [])] or [1])
 
 
-def parts_of(el, ctx):
-    w = max(el["width"], 0.0)
-    rho = rho_c(elem_beta_eps(el, ctx["fo"], ctx["eta"]), ctx["a"], behaves_outstand(el), el["welded"]) if ctx["local"] else 1.0
-    if ctx["haz"] is None or not el["welded"]:
+def heat(el, clear, ctx):
+    """🔥️ The HAZ of a plate's own weld as an interval along the plate (0 at the root), or None."""
+    if el is None or ctx["haz"] is None or not el["welded"]:
+        return None
+    if el.get("weldDirection", "longitudinal").lower() == "transverse":
+        return (0.0, clear)
+    bh, wp = haz_width_for(el), el.get("weldPosition", 0.0)
+    return (wp - bh, wp + bh)
+
+
+def parts_of(s, el, ctx, clear, hot):
+    """✂️ The plate cut at the ends of every HAZ: each piece in the HAZ of its own weld or of one behind a junction (`hot`, intervals) keeps at most rho_haz."""
+    w = max(min(el["width"], clear), 0.0)
+    rho = rho_c(elem_beta_eps(judged(s, el), ctx["fo"], ctx["eta"]), ctx["a"], behaves_outstand(el), el["welded"]) if ctx["local"] else 1.0
+    if ctx["haz"] is None:
         return [(0.0, w, rho)]
-    bh = haz_width_for(el)
-    wp = el.get("weldPosition", 0.0)
-    transverse = el.get("weldDirection", "longitudinal").lower() == "transverse"
-    h0 = 0.0 if transverse else min(w, max(0.0, wp - bh))
-    h1 = w if transverse else min(w, max(0.0, wp + bh))
-    out = []
-    if h0 > 1e-12:
-        out.append((0.0, h0, rho))
-    if h1 > h0:
-        out.append((h0, h1, min(rho, ctx["haz"])))
-    if w - h1 > 1e-12:
-        out.append((h1, w, rho))
+    own = heat(el, w, ctx)
+    spans = [i for i in ([own] if own else []) + hot if min(i[1], w) > max(i[0], 0.0)]
+    marks = sorted({0.0, w} | {min(max(x, 0.0), w) for i in spans for x in i})
+    out = [(p, q, min(rho, ctx["haz"]) if any(i[0] <= (p + q) / 2 <= i[1] for i in spans) else rho) for p, q in zip(marks, marks[1:]) if q - p > 1e-12]
     return out or [(0.0, w, rho)]
 
 
@@ -273,79 +369,71 @@ def find_named(els, web, i):
 
 
 def make_strips(s, ctx):
+    """🧩️ The plates of a section as members of a graph: every plate runs between two junctions; the heat of a weld that reaches a junction covers it and goes on into every other plate there."""
     h, b, tf, tw = s["height"], s["width"], s["flangeThickness"], s["webThickness"]
     hw = max(h - 2 * tf, 0.0)
-    els = s.get("elements", [])
-    out = []
+    els, kind = s.get("elements", []), s["kind"]
+    plates, joints_ = [], {}
 
-    def fl(el, root, d, zc, t, width):
-        if el is None:
-            out.append(dict(y=root + d * width / 2, z=zc, dy=width, dz=t, thin="z", f=1.0, role="F"))
-            return
-        for s0, s1, f in parts_of(el, ctx):
-            out.append(dict(y=root + d * (s0 + s1) / 2, z=zc, dy=s1 - s0, dz=t, thin="z", f=f, role="F"))
+    def plate(el, role, clear, t, place, start, end):
+        plates.append((el, role, max(clear, 0.0), t, place, start, end))
 
-    def web(el, yc, zroot, t, height):
-        if el is None:
-            out.append(dict(y=yc, z=zroot - height / 2, dy=t, dz=height, thin="y", f=1.0, role="W"))
-            return
-        for s0, s1, f in parts_of(el, ctx):
-            out.append(dict(y=yc, z=zroot - (s0 + s1) / 2, dy=t, dz=s1 - s0, thin="y", f=f, role="W"))
-
-    kind = s["kind"]
     if kind in ("box", "rhs"):
-        clear = max(b - 2 * tw, 0.0)
+        clear = b - 2 * tw
         for i, sg in enumerate((1, -1)):
             zc = sg * (h - tf) / 2
-            fl(find_named(els, False, i), -clear / 2, 1, zc, tf, clear)
-            for side in (-1, 1):
-                out.append(dict(y=side * (b - tw) / 2, z=zc, dy=tw, dz=tf, thin="z", f=1.0, role="S"))
-        for i, side in enumerate((-1, 1)):
-            web(find_named(els, True, i), side * (b - tw) / 2, hw / 2, tw, hw)
+            plate(find_named(els, False, i), "F", clear, tf, lambda x, zc=zc: (x - clear / 2, zc), (i, 0), (i, 1))
+            for side, y in enumerate((-1, 1)):
+                joints_[(i, side)] = (y * (b - tw) / 2, zc, tw, tf)
+        for side, y in enumerate((-1, 1)):
+            plate(find_named(els, True, side), "W", hw, tw, lambda x, yc=y * (b - tw) / 2: (yc, hw / 2 - x), (0, side), (1, side))
     elif kind == "angle":
         t = max(tf, tw)
-        out.append(dict(y=t / 2, z=t / 2, dy=t, dz=t, thin="z", f=1.0, role="S"))
-        v, hz = find(els, True, 0), find(els, True, 1)
-        if v is None:
-            out.append(dict(y=t / 2, z=t + (h - t) / 2, dy=t, dz=max(h - t, 0.0), thin="y", f=1.0, role="W"))
-        else:
-            for s0, s1, f in parts_of(v, ctx):
-                out.append(dict(y=t / 2, z=t + (s0 + s1) / 2, dy=t, dz=s1 - s0, thin="y", f=f, role="W"))
-        if hz is None:
-            out.append(dict(y=t + (b - t) / 2, z=t / 2, dy=max(b - t, 0.0), dz=t, thin="z", f=1.0, role="F"))
-        else:
-            for s0, s1, f in parts_of(hz, ctx):
-                out.append(dict(y=t + (s0 + s1) / 2, z=t / 2, dy=s1 - s0, dz=t, thin="z", f=f, role="F"))
-    elif kind == "channel":
-        wo = max(b - tw, 0.0)
-        for i, sg in enumerate((1, -1)):
-            zc = sg * (h - tf) / 2
-            fl(find(els, True, i), tw / 2, 1, zc, tf, wo)
-            out.append(dict(y=0.0, z=zc, dy=tw, dz=tf, thin="z", f=1.0, role="S"))
-        web(find(els, False, 0), 0.0, hw / 2, tw, hw)
+        joints_["heel"] = (t / 2, t / 2, t, t)
+        plate(find(els, True, 0), "W", h - t, t, lambda x: (t / 2, t + x), "heel", None)
+        plate(find(els, True, 1), "F", b - t, t, lambda x: (t + x, t / 2), "heel", None)
     else:
-        wo = max((b - tw) / 2, 0.0)
+        wo = b - tw if kind == "channel" else (b - tw) / 2
         for i, sg in enumerate((1, -1)):
             zc = sg * (h - tf) / 2
-            fl(find(els, True, i), tw / 2, 1, zc, tf, wo)
-            fl(find(els, True, i), -tw / 2, -1, zc, tf, wo)
-            out.append(dict(y=0.0, z=zc, dy=tw, dz=tf, thin="z", f=1.0, role="S"))
-        web(find(els, False, 0), 0.0, hw / 2, tw, hw)
+            joints_[i] = (0.0, zc, tw, tf)
+            for d in (1,) if kind == "channel" else (1, -1):
+                plate(find(els, True, i), "F", wo, tf, lambda x, d=d, zc=zc: (d * (tw / 2 + x), zc), i, None)
+        plate(find(els, False, 0), "W", hw, tw, lambda x: (0.0, hw / 2 - x), 0, 1)
+    past = {}
+    for el, _, clear, _, _, start, end in plates:
+        own = heat(el, clear, ctx)
+        if own is None:
+            continue
+        crosses = el.get("weldDirection", "longitudinal").lower() == "transverse"
+        for node, reach in ((start, -own[0]), (end, own[1] - clear)):
+            if node is not None and (crosses or reach > 0):
+                past[node] = max(past.get(node, 0.0), reach)
+    out = [dict(y=y, z=z, dy=dy, dz=dz, thin="z", f=ctx["haz"] if node in past else 1.0, role="S") for node, (y, z, dy, dz) in joints_.items()]
+    for el, role, clear, t, place, start, end in plates:
+        ends = clear if el is None else max(min(el["width"], clear), 0.0)
+        hot = ([(0.0, past[start])] if start in past else []) + ([(ends - past[end], ends)] if end in past else [])
+        for p, q, factor in [(0.0, clear, 1.0)] if el is None else parts_of(s, el, ctx, clear, hot):
+            y, z = place((p + q) / 2)
+            dy, dz = (t, q - p) if role == "W" else (q - p, t)
+            out.append(dict(y=y, z=z, dy=dy, dz=dz, thin="y" if role == "W" else "z", f=factor, role=role))
     return out
 
 
 def integrate(strips, n=120):
-    """📐️ Section properties by midpoint integration over n*n cells per strip."""
+    """📐️ Section properties by midpoint integration over n*n cells per strip; the outer fibre stays that of the real plate, whose thickness is only reduced in the calculation."""
     cells = []
+    ymin = zmin = math.inf
+    ymax = zmax = -math.inf
     for s in strips:
         dy = s["dy"] * (s["f"] if s["thin"] == "y" else 1.0)
         dz = s["dz"] * (s["f"] if s["thin"] == "z" else 1.0)
         if dy <= 0 or dz <= 0:
             continue
         cells.append((s["y"], s["z"], dy, dz, s["role"]))
+        ymin, ymax = min(ymin, s["y"] - s["dy"] / 2), max(ymax, s["y"] + s["dy"] / 2)
+        zmin, zmax = min(zmin, s["z"] - s["dz"] / 2), max(zmax, s["z"] + s["dz"] / 2)
     A = Sy = Sz = Av = Af = 0.0
-    ymin = zmin = math.inf
-    ymax = zmax = -math.inf
     for y, z, dy, dz, role in cells:
         a = dy * dz
         A += a
@@ -355,8 +443,6 @@ def integrate(strips, n=120):
             Av += a
         else:
             Af += a
-        ymin, ymax = min(ymin, y - dy / 2), max(ymax, y + dy / 2)
-        zmin, zmax = min(zmin, z - dz / 2), max(zmax, z + dz / 2)
     if A <= 0:
         return dict(a=0, iy=0, iz=0, wy=0, wz=0, yg=0, zg=0, av=0, af=0)
     yg, zg = Sy / A, Sz / A
@@ -384,7 +470,7 @@ def props(s, ctx):
     if is_tube(s):
         d, t = tube_dims(s)
         di = max(d - 2 * t, 0.0)
-        f = rho_c(3 * math.sqrt(d / t) / math.sqrt(250e6 / ctx["fo"]), ctx["a"], False, False) if ctx["local"] else 1.0
+        f = rho_c(3 * math.sqrt(d / t) / epsilon(ctx["fo"]), ctx["a"], False, False) if ctx["local"] else 1.0
         A = math.pi / 4 * (d * d - di * di)
         I = math.pi / 64 * (d ** 4 - di ** 4)
         r = dict(a=A * f, iy=I * f, iz=I * f, wy=2 * I / d * f, wz=2 * I / d * f, yg=0.0, zg=0.0, av=2 * A * f / math.pi, af=2 * A * f / math.pi)
@@ -392,6 +478,26 @@ def props(s, ctx):
         r = integrate(make_strips(s, ctx), n=40)
     _cache[key] = r
     return r
+
+
+SOLID = False
+
+
+@functools.lru_cache(maxsize=None)
+def solid_i_torsion(h, b, tf, tw):
+    """🧱️ (I_t [m⁴], I_w [m⁶]) of the sharp-cornered I section by the third-party library `sectionproperties` on a mesh of 1 mm²; the thin-wall sums overestimate both by about 1 %."""
+    from sectionproperties.analysis import Section
+    from sectionproperties.pre import Geometry
+    from shapely.geometry import Polygon
+
+    y1, y2, z1, z2 = b / 2, tw / 2, h / 2, h / 2 - tf
+    outline = [(-y1, -z1), (y1, -z1), (y1, -z2), (y2, -z2), (y2, z2), (y1, z2), (y1, z1), (-y1, z1), (-y1, z2), (-y2, z2), (-y2, -z2), (-y1, -z2)]
+    shape = Geometry(Polygon([(y * 1e3, z * 1e3) for y, z in outline]))
+    shape.create_mesh(mesh_sizes=[1.0])
+    section = Section(shape)
+    section.calculate_geometric_properties()
+    section.calculate_warping_properties()
+    return section.get_j() * 1e-12, section.get_gamma() * 1e-18
 
 
 def geometry(s):
@@ -425,7 +531,8 @@ def geometry(s):
     A = 2 * b * tf + hw * tw
     iy = (b * h ** 3 - max(b - tw, 0) * hw ** 3) / 12
     iz = 2 * (tf * b ** 3 / 12) + hw * tw ** 3 / 12
-    return dict(a=A, iy=iy, iz=iz, it=(2 * b * tf ** 3 + hw * tw ** 3) / 3, iw=tf * b ** 3 * (h - tf) ** 2 / 24)
+    it, iw = solid_i_torsion(h, b, tf, tw) if SOLID else ((2 * b * tf ** 3 + hw * tw ** 3) / 3, tf * b ** 3 * (h - tf) ** 2 / 24)
+    return dict(a=A, iy=iy, iz=iz, it=it, iw=iw)
 
 
 def plastic(s):
@@ -469,6 +576,49 @@ def chi_ap(lam, alpha, lam0):
     return (lo + hi) / 2
 
 
+def buckling_shape(s):
+    """🧭️ Second moments and shear-centre offsets (y0, z0) that compression buckling reads: of a channel its own axes with the shear centre outside the web, of an angle the principal axes (minor one last) with the shear centre where the leg centrelines meet, else the axes y and z without an offset."""
+    geo = geometry(s)
+    h, b, tf, tw = s["height"], s["width"], s["flangeThickness"], s["webThickness"]
+    if s["kind"] == "channel":
+        bc, hc = max(b - tw / 2, 0), max(h - tf, 0)
+        yg = b * tf * (b - tw) / max(geo["a"], 1e-18)
+        return geo["iy"], geo["iz"], yg + 3 * bc * bc * tf / max(6 * bc * tf + hc * tw, 1e-18), 0.0
+    if s["kind"] != "angle":
+        return geo["iy"], geo["iz"], 0.0, 0.0
+    t = max(tf, tw)
+    parts = [(t * h, t / 2, h / 2, t, h), ((b - t) * t, (b + t) / 2, t / 2, b - t, t)]
+    area = sum(a for a, *_ in parts)
+    yc, zc = sum(a * y for a, y, *_ in parts) / area, sum(a * z for a, _, z, *_ in parts) / area
+    yy = sum(a * (w * w / 12 + (y - yc) ** 2) for a, y, z, w, d in parts)
+    zz = sum(a * (d * d / 12 + (z - zc) ** 2) for a, y, z, w, d in parts)
+    yz = sum(a * (y - yc) * (z - zc) for a, y, z, w, d in parts)
+    values, vectors = numpy.linalg.eigh([[yy, yz], [yz, zz]])
+    offset = vectors.T @ numpy.array([t / 2 - yc, t / 2 - zc])
+    return float(values[1]), float(values[0]), float(offset[0]), float(offset[1])
+
+
+def compression(s, member, area):
+    """🌀️ `((I_y, L_y), (I_z, L_z), N_cr)` of a compressed member: an angle takes both lengths as the longer one; N_cr is the torsional load, for a channel or an angle the smallest root of the cubic that couples it with bending."""
+    k = {"continuous": 0.7, "cantilever": 2.0}.get(member.get("support", "simplySupported"), 1.0)
+    ly, lz, lt = (member[f"bucklingLength{x}"] if member[f"bucklingLength{x}"] > 0 else k * member["length"] for x in "YZT")
+    iy, iz, y0, z0 = buckling_shape(s)
+    if s["kind"] == "angle":
+        ly = lz = max(ly, lz)
+    geo = geometry(s)
+    polar = (iy + iz) / max(area, 1e-18) + y0 * y0 + z0 * z0
+    if lt <= 0 or polar <= 0:
+        return (iy, ly), (iz, lz), math.inf
+    twist = (G * geo["it"] + math.pi ** 2 * E * geo["iw"] / lt ** 2) / polar
+    if s["kind"] not in ("channel", "angle"):
+        return (iy, ly), (iz, lz), twist
+    along, across = math.pi ** 2 * E * iz / lz ** 2, math.pi ** 2 * E * iy / ly ** 2
+    poly = numpy.polynomial.Polynomial
+    n = poly([0, 1])
+    cubic = polar * (n - along) * (n - across) * (n - twist) - n ** 2 * z0 ** 2 * (n - across) - n ** 2 * y0 ** 2 * (n - along)
+    return (iy, ly), (iz, lz), min(root.real for root in cubic.roots() if abs(root.imag) < 1e-6 * twist and root.real > 0)
+
+
 def lam_bar(L, I, A, fo):
     if I <= 0 or A <= 0 or L <= 0:
         return 0.0
@@ -476,10 +626,22 @@ def lam_bar(L, I, A, fo):
     return math.sqrt(A * fo / ncr)
 
 
-def kappa(k0, lam):
-    s = min(1.0, max(0.0, (lam - 0.2) / 1.0))
+def kappa(k0, lam, a):
+    """🔗️ Table 6.5 by buckling class, not above the registered straight line from k0 at 0.2 to 1 at its end slenderness; 1 without a longitudinal weld (k0 None)."""
+    if k0 is None:
+        return 1.0
     k0 = min(1.0, max(0.0, k0))
-    return k0 + (1 - k0) * s
+    line = k0 + (1 - k0) * min(1.0, max(0.0, (lam - 0.2) / (ndp("kappa-end-lambda") - 0.2)))
+    if a:
+        lost = 1 - k0
+        table = 1 - lost / 10 ** lam - (ndp("kappa-table.a.constant") + ndp("kappa-table.a.share") * (1 - lost)) * math.exp(ndp("kappa-table.a.exponent") * (1 - lam) * math.log(lam)) if lam > 0 else k0
+    else:
+        table = 1 + ndp("kappa-table.b.first") * (ndp("kappa-table.b.base") * lam) ** (ndp("kappa-table.b.shift") - lam) - ndp("kappa-table.b.second") * lam ** (ndp("kappa-table.b.exponent") * (1 - lam)) if lam > ndp("kappa-table.b.limit") else 1.0
+    return max(0.0, min(line, table))
+
+
+def chi_twist(lam, a):
+    return min(chi_ap(lam, buckling_curve(a)[0], ndp("torsional-curve.lambda-0")), chi_ap(lam, ndp("torsional-curve.general.alpha"), ndp("torsional-curve.general.lambda-0")))
 
 
 def ratio(x, r):
@@ -490,8 +652,17 @@ def ratio(x, r):
     return min(abs(x) / r, 1e6)
 
 
+def curve(name):
+    """📉️ (alpha, lambda_0) of a buckling curve of the registry."""
+    return ndp(f"{name}.alpha"), ndp(f"{name}.lambda-0")
+
+
+def buckling_curve(a):
+    return curve("buckling-curve.a" if a else "buckling-curve.b")
+
+
 def ltb_curve(c):
-    return (0.10, 0.6) if c <= 2 else (0.20, 0.4)
+    return curve("ltb-curve.class-1-2" if c <= 2 else "ltb-curve.class-3-4")
 
 
 def shape_factor(c, wpl, wel, b_eps, lim):
@@ -504,6 +675,12 @@ def shape_factor(c, wpl, wel, b_eps, lim):
     return 1.0
 
 
+def taken(v, resistance):
+    """✂️ Share of the yield strength a shear force between half and all of its resistance uses up."""
+    share = abs(v) / resistance if resistance > 0 else 0.0
+    return (2 * share - 1) ** 2 if 0.5 < share < 1.0 else 0.0
+
+
 def web_spacings(length, positions):
     """🦴️ Web panel widths between the transverse stiffeners inside the girder and its ends; `[0.0]` (unstiffened) without a stiffener."""
     inner = sorted({round(p, 9) for p in positions if 0.0 < p < length})
@@ -514,7 +691,7 @@ def web_spacings(length, positions):
 
 
 def member_checks(member, s, mat, annex, out, positions=()):
-    al = alloy_for_section(mat["designation"], s)
+    al = alloy_for_section(mat, s)
     if al is None:
         out.append({"id": f"en1999.3.2.alloy.{member['id']}", "utilization": 1.0})
         return
@@ -529,7 +706,7 @@ def member_checks(member, s, mat, annex, out, positions=()):
     for name, eff in uls_combos(member):
         n, vy, vz, my, mz, tt, fl = eff
         gross = props(s, ctx_gross(fo, a))
-        c = -n / max(gross["a"], 1e-18)
+        c = -n / max(gross["a"], 1e-18) + (abs(mz) / max(gross["wz"], 1e-18) if s["kind"] in ("box", "rhs", "channel", "angle") else 0.0)
         s1, s2 = c + abs(my) / max(gross["wy"], 1e-18), c - abs(my) / max(gross["wy"], 1e-18)
         smax, smin = max(s1, s2), min(s1, s2)
         eta = eta_of(smin / smax) if smax > 0 else 1.0
@@ -541,42 +718,45 @@ def member_checks(member, s, mat, annex, out, positions=()):
         haz_u = props(s, {**base, "local": False, "haz": al["rho_u"]})
         has_haz = any(e["welded"] for e in s.get("elements", []))
         # per element classification utilization
-        for el in s.get("elements", []):
+        for el in (judged(s, e) for e in s.get("elements", [])):
             b_eps = elem_beta_eps(el, fo, eta)
             lim = limits(a, behaves_outstand(el), el["welded"])
             lib[f"en1999.6.1.4.class.{member['id']}.{el['id']}"] = max(lib.get(f"en1999.6.1.4.class.{member['id']}.{el['id']}", -1e18), b_eps / lim[2])
         nt_yield = haz_o["a"] * fo / GM1
-        nt_ult = (haz_u["a"] if has_haz else 0.9 * gross["a"]) * fu / GM2
-        nt_rd = min(nt_yield, nt_ult)
-        nc_rd = eff_o["a"] * fo / GM1
+        nt_ult = (haz_u["a"] if has_haz else ndp("net-section.factor") * gross["a"]) * fu / GM2
+        crossed = member["transverseWeld"]
+        weld_f = min(al["rho_u"] * fu / GM2, fo / GM1) if crossed else math.inf
+        nt_rd = min(nt_yield, nt_ult, loc_p["a"] * weld_f)
+        nc_rd = min(eff_o["a"] * fo / GM1, loc_p["a"] * weld_f)
         nabs, nrd = (n, nt_rd) if n >= 0 else (-n, nc_rd)
         put("en1999.6.2.3.n", nabs / nrd if nrd else 0.0)
         wpl_y, wpl_z = plastic(s)
         if is_tube(s):
             d, t = tube_dims(s)
-            gb, glim = 3 * math.sqrt(d / t) / math.sqrt(250e6 / fo), limits(a, False, False)
+            gb, glim = 3 * math.sqrt(d / t) / epsilon(fo), limits(a, False, False)
         else:
-            cand = [(elem_beta_eps(e, fo, eta), limits(a, behaves_outstand(e), e["welded"])) for e in s.get("elements", [])]
-            gb, glim = max(cand, key=lambda x: x[0] / x[1][2]) if cand else (0.0, (11, 16, 22))
+            cand = [(elem_beta_eps(judged(s, e), fo, eta), limits(a, behaves_outstand(e), e["welded"])) for e in s.get("elements", [])]
+            gb, glim = max(cand, key=lambda x: x[0] / x[1][2]) if cand else (0.0, (math.inf,) * 3)
         al_y = 1.0 if has_haz else shape_factor(klass, wpl_y, gross["wy"], gb, glim)
         al_z = 1.0 if has_haz else shape_factor(klass, wpl_z, gross["wz"], gb, glim)
         wy = eff_o["wy"] if has_haz else (loc_p["wy"] if klass == 4 else gross["wy"])
         wz = eff_o["wz"] if has_haz else (loc_p["wz"] if klass == 4 else gross["wz"])
-        mry, mrz = al_y * wy * fo / GM1, al_z * wz * fo / GM1
+        m_free = al_y * wy * fo / GM1
+        mry, mrz = min(m_free, loc_p["wy"] * weld_f), min(al_z * wz * fo / GM1, loc_p["wz"] * weld_f)
+        v_keep = al["rho_o"] if crossed else math.inf
+        vpl_z = min(haz_o["av"], gross["av"] * v_keep) * fo / (math.sqrt(3) * GM1)
+        vpl_y = min(haz_o["af"], gross["af"] * v_keep) * fo / (math.sqrt(3) * GM1)
+        mrz *= 1 - taken(vy, vpl_y)
         put("en1999.6.2.5.m", abs(my) / mry if mry else 0.0)
-        put("en1999.6.2.5.mz", abs(mz) / mrz if mrz else 0.0)
+        put("en1999.6.2.5.mz", ratio(mz, mrz))
         hw = max(s["height"] - 2 * s["flangeThickness"], 0.0)
         tw = s["webThickness"]
-        vpl_z = haz_o["av"] * fo / (math.sqrt(3) * GM1)
-        vpl_y = haz_o["af"] * fo / (math.sqrt(3) * GM1)
         if is_tube(s) or tw <= 0 or hw <= 0:
             rv = 1.0
         else:
             rvs = []
             for a_sp in web_spacings(member["length"], positions):
-                ktau = (5.34 + 4 * (hw / a_sp) ** 2 if a_sp >= hw else 4.0 + 5.34 * (hw / a_sp) ** 2) if a_sp > 0 else 5.34
-                lw = 0.35 * (hw / tw) * math.sqrt(fo / E) * math.sqrt(5.34 / ktau)
-                rvs.append(1.0 if lw <= 0.83 else 0.83 / lw)
+                rvs.append(web_rho_v(hw / tw, fo, hw, a_sp))
             rv = min(rvs)
         vb = rv * vpl_z
         put("en1999.6.2.6.v", abs(vz) / vpl_z if vpl_z else 0.0)
@@ -596,22 +776,21 @@ def member_checks(member, s, mat, annex, out, positions=()):
         rho_v = (2 * abs(vz) / vr - 1) ** 2 if vr > 0 and abs(vz) > 0.5 * vr else 0.0
         mv = max(mry - rho_v * haz_o["av"] ** 2 / (4 * max(tw, 1e-9)) * fo / GM1, 0.0)
         put("en1999.6.2.8.mv", abs(my) / mv if mv else (0.0 if abs(my) < 1e-12 else 1e6))
-        nm_rd = nt_rd if n >= 0 else nc_rd
+        nm_rd = (nt_rd if n >= 0 else nc_rd) * max(0.0, 1 - taken(vz, vr) * haz_o["av"] / gross["a"])
+        if taken(vz, vr) > 0:
+            mry = min(mry, mv)
         if klass >= 3 or has_haz:
             e_nz = abs(loc_p["zg"] - gross["zg"]) if klass == 4 else 0.0
             e_ny = abs(loc_p["yg"] - gross["yg"]) if klass == 4 else 0.0
             unm = ratio(nabs, nm_rd) + ratio(abs(my) + nabs * e_nz, mry) + ratio(abs(mz) + nabs * e_ny, mrz)
         else:
-            psi_ = 1.5 if s["kind"] in ("tube", "chs") else 1.0 if s["kind"] in ("box", "rhs", "angle") else 2.0
+            psi_ = ndp("psi-section-tube") if s["kind"] in ("tube", "chs") else 1.0 if s["kind"] in ("box", "rhs", "angle", "channel") else min(max(al_y * al_y, 1.0), ndp("psi-section-i"))
             unm = ratio(nabs, nm_rd) ** psi_ + ratio(my, mry) + ratio(mz, mrz)
         put("en1999.6.2.9.nm", unm)
-        k = {"continuous": 0.7, "cantilever": 2.0}.get(member.get("support", "simplySupported"), 1.0)
-        pick = lambda l: l if l > 0 else k * member["length"]
-        lcy, lcz, lct = pick(member["bucklingLengthY"]), pick(member["bucklingLengthZ"]), pick(member["bucklingLengthT"])
         llt = member["ltbLength"] if member["ltbLength"] > 0 else member["length"]
         aloc = loc_p["a"]
-        k0 = eff_o["a"] / aloc if has_haz and aloc > 0 else 1.0
-        alpha, l0 = (0.20, 0.10) if a else (0.32, 0.0)
+        k0 = eff_o["a"] / aloc if has_haz and aloc > 0 else None
+        alpha, l0 = buckling_curve(a)
         nc = max(-n, 0.0)
 
         def omega(kc, L):
@@ -622,36 +801,34 @@ def member_checks(member, s, mat, annex, out, positions=()):
 
         def nb(I, L):
             lam = lam_bar(L, I, aloc, fo)
-            kc = kappa(k0, lam) * chi_ap(lam, alpha, l0)
+            kc = kappa(k0, lam, a) * chi_ap(lam, alpha, l0)
             return lam, omega(kc, L) * kc * aloc * fo / GM1
 
-        lam_z, nbz = nb(geo["iz"], lcz)
-        lam_y, nby = nb(geo["iy"], lcy)
-        chi_z = chi_ap(lam_z, alpha, l0)
+        flex_y, flex_z, ncrt = compression(s, member, gross["a"])
+        lam_z, nbz = nb(*flex_z)
+        lam_y, nby = nb(*flex_y)
         put("en1999.6.3.1.fb", ratio(nc, nby))
         put("en1999.6.3.1.fb.z", ratio(nc, nbz))
         if has_haz or member["transverseWeld"]:
             put("en1999.6.3.1.haz", ratio(nc, min(nby, nbz)))
-        i0 = (geo["iy"] + geo["iz"]) / max(gross["a"], 1e-18)
-        if lct > 0 and i0 > 0:
-            ncrt = (G * geo["it"] + math.pi ** 2 * E * geo["iw"] / lct ** 2) / i0
-        else:
-            ncrt = math.inf
         lam_t = math.sqrt(aloc * fo / ncrt) if math.isfinite(ncrt) and ncrt > 0 else 0.0
-        nbt = kappa(k0, lam_t) * chi_ap(lam_t, 0.20 if a else 0.32, 0.20) * aloc * fo / GM1
+        kct = kappa(k0, lam_t, a) * chi_twist(lam_t, a)
+        nbt = omega(kct, member["bucklingLengthT"] if member["bucklingLengthT"] > 0 else {"continuous": 0.7, "cantilever": 2.0}.get(member.get("support", "simplySupported"), 1.0) * member["length"]) * kct * aloc * fo / GM1
         put("en1999.6.3.1.tb", ratio(nc, nbt))
+        if s["kind"] in ("channel", "angle"):
+            nby, nbz = min(nby, nbt), min(nbz, nbt)
         if member["restrainedLtb"] or llt <= 0 or geo["iz"] <= 0:
             mcr = math.inf
         else:
             mcr = member["c1"] * math.pi ** 2 * E * geo["iz"] / llt ** 2 * math.sqrt(max(geo["iw"] / geo["iz"] + llt ** 2 * G * geo["it"] / (math.pi ** 2 * E * geo["iz"]), 0.0))
-        lam_lt = math.sqrt(mry * GM1 / mcr) if math.isfinite(mcr) and mcr > 0 else 0.0
+        lam_lt = math.sqrt(m_free * GM1 / mcr) if math.isfinite(mcr) and mcr > 0 else 0.0
         a_lt, l0_lt = ltb_curve(klass)
         chi_lt = chi_ap(lam_lt, a_lt, l0_lt)
         om_lt = omega(chi_lt, llt)
-        mb = om_lt * chi_lt * mry
+        mb = om_lt * chi_lt * m_free
         put("en1999.6.3.2.ltb", ratio(my, mb))
-        eta_c, gam_c, xi_c = max(0.8 * chi_z, 1.0), 1.0, max(0.8 * chi_z, 1.0)
-        eq59 = ratio(nc, nby) ** eta_c + ratio(my, om_lt * mry) ** gam_c + ratio(mz, mrz) ** xi_c
+        eta_c, gam_c, xi_c = 0.8, 1.0, 0.8
+        eq59 = ratio(nc, nby) ** eta_c + ratio(my, om_lt * m_free) ** gam_c + ratio(mz, mrz) ** xi_c
         eq60 = ratio(nc, nbz) ** eta_c + ratio(my, mb) ** gam_c + ratio(mz, mrz) ** xi_c
         put("en1999.6.3.3.int", max(eq59, eq60))
     # serviceability
@@ -726,9 +903,9 @@ def slice_props(rings, n=4000):
     return dict(a=a, yg=yg, zg=zg, iy=iyy - a * zg * zg, iz=izz - a * yg * yg, o_iy=iyy, o_iz=izz)
 
 
-def free_effective(s, rings, p, fo, a, eta):
-    """🔷️ Strip model: every edge naming a plate element is classified with its length as b; a class-4 edge loses (1-rho)*b*t at its midpoint."""
-    klass, gov, lim_gov = 1, 0.0, 22.0
+def free_effective(s, rings, p, fo, a, eta, haz=1.0):
+    """🔷️ Strip model: every edge naming a plate element is classified with its length as b; a class-4 edge loses (1-rho)*b*t and a welded one at least (1-haz)*b*t at its midpoint."""
+    klass, gov, lim_gov = 1, 0.0, math.inf
     lost = sy = sz = iy_l = iz_l = 0.0
     els = {e["id"]: e for e in s.get("elements", [])}
     for r in rings.values():
@@ -744,7 +921,8 @@ def free_effective(s, rings, p, fo, a, eta):
             if c > klass or (c == klass and b_eps / lim[2] > gov / lim_gov):
                 gov, lim_gov = b_eps, lim[2]
             klass = max(klass, c)
-            da = (1.0 - rho_c(b_eps, a, behaves_outstand(e), e["welded"])) * ln * e["thickness"]
+            keeps = rho_c(b_eps, a, behaves_outstand(e), e["welded"])
+            da = (1.0 - (min(keeps, haz) if e["welded"] else keeps)) * ln * e["thickness"]
             if da <= 0 or ln <= 0:
                 continue
             (ya, za), (yb, zb) = pts[i], pts[(i + 1) % len(pts)]
@@ -763,7 +941,7 @@ def free_effective(s, rings, p, fo, a, eta):
 
 
 def free_member_checks(member, s, mat, annex, vertices, out):
-    al = alloy_for_section(mat["designation"], s)
+    al = alloy_for_section(mat, s)
     if al is None:
         out.append({"id": f"en1999.3.2.alloy.{member['id']}", "utilization": 1.0})
         return
@@ -786,17 +964,23 @@ def free_member_checks(member, s, mat, annex, vertices, out):
         s1, s2 = c + abs(my) / max(wy, 1e-18), c - abs(my) / max(wy, 1e-18)
         smax, smin = max(s1, s2), min(s1, s2)
         eta = eta_of(smin / smax) if smax > 0 else 1.0
-        fe = free_effective(s, rings, p, fo, a, eta)
-        nt_rd = min(p["a"] * fo / GM1, 0.9 * p["a"] * fu / GM2)
-        nc_rd = fe["a"] * fo / GM1
+        named = {name for r in rings.values() for name in r["els"]}
+        hot = any(el["welded"] and el["id"] in named for el in s.get("elements", []))
+        weld_f = min(al["rho_u"] * fu / GM2, fo / GM1) if member["transverseWeld"] else fo / GM1
+        fe = free_effective(s, rings, p, fo, a, eta, al["rho_o"])
+        nt_rd = min(p["a"] * fo / GM1, ndp("net-section.factor") * p["a"] * fu / GM2, p["a"] * weld_f)
+        if hot:
+            nt_rd = min(nt_rd, fe["a"] * fo / GM1, free_effective(s, rings, p, fo, a, eta, al["rho_u"])["a"] * fu / GM2)
+        nc_rd = min(fe["a"] * fo / GM1, p["a"] * weld_f)
         nabs, nrd = (n, nt_rd) if n >= 0 else (-n, nc_rd)
         put("en1999.6.2.3.n", nabs / nrd if nrd else 0.0)
-        w_y, w_z = (fe["wy"], fe["wz"]) if fe["klass"] == 4 else (wy, wz)
+        w_y, w_z = (fe["wy"], fe["wz"]) if fe["klass"] == 4 or hot else (wy, wz)
+        w_y, w_z = min(w_y, wy * weld_f * GM1 / fo), min(w_z, wz * weld_f * GM1 / fo)
         put("en1999.6.2.5.m", abs(my) / (w_y * fo / GM1) if w_y else 0.0)
         put("en1999.6.2.5.mz", abs(mz) / (w_z * fo / GM1) if w_z else 0.0)
         k = {"continuous": 0.7, "cantilever": 2.0}.get(member.get("support", "simplySupported"), 1.0)
         pick = lambda l: l if l > 0 else k * member["length"]
-        alpha, l0 = (0.20, 0.10) if a else (0.32, 0.0)
+        alpha, l0 = buckling_curve(a)
         nc = max(-n, 0.0)
 
         def omega(kc, L):
@@ -807,25 +991,25 @@ def free_member_checks(member, s, mat, annex, vertices, out):
 
         for cid, i, L in (("en1999.6.3.1.fb", fe["iy"], pick(member["bucklingLengthY"])), ("en1999.6.3.1.fb.z", fe["iz"], pick(member["bucklingLengthZ"]))):
             lam = lam_bar(L, i, fe["a"], fo)
-            kc = kappa(1.0, lam) * chi_ap(lam, alpha, l0)
+            kc = chi_ap(lam, alpha, l0)
             put(cid, ratio(nc, omega(kc, L) * kc * fe["a"] * fo / GM1))
     for k_, v in lib.items():
         out.append({"id": k_, "utilization": v})
 
 
 # ---------------------------------------------------------------- joints
-FU = {"4.6": 400e6, "5.6": 500e6, "8.8": 800e6, "10.9": 1000e6, "a2-70": 700e6, "a4-70": 700e6, "rivet-6082": 160e6}
-AS = [(8, 36.6), (10, 58.0), (12, 84.3), (14, 115.0), (16, 157.0), (20, 245.0), (24, 353.0), (27, 459.0), (30, 561.0)]
+FU = {grade: ndp(f"fastener.{grade.replace('.', '-')}.f-u") for grade in ("4.6", "5.6", "8.8", "10.9", "a2-70", "a4-70", "rivet-6082")}
+AS = [(d, ndp(f"stress-area.m{d}")) for d in (8, 10, 12, 14, 16, 20, 24, 27, 30)]
 
 
 def stress_area(d):
     mm = d * 1e3
     best = min(AS, key=lambda r: abs(r[0] - mm))
-    return best[1] * 1e-6 if abs(best[0] - mm) < 0.5 else 0.78 * math.pi / 4 * d * d
+    return best[1] * 1e-6 if abs(best[0] - mm) < 0.5 else ndp("stress-area.shank-ratio") * math.pi / 4 * d * d
 
 
 def d0_of(d):
-    return d + (0.002 if d <= 0.024 else 0.003)
+    return d + ndp("hole-clearance.up-to-m24" if d <= 0.024 else "hole-clearance.above-m24")
 
 
 def elastic_group(rows, per_row, p1, p2, V, e):
@@ -884,8 +1068,13 @@ def ic_group(rows, per_row, p1, p2, V, e, mu, exponent):
     return elastic_group(rows, per_row, p1, p2, V, e)
 
 
-def filler_fw(f, parent_fu):
-    return {"4043": 190e6, "alsi5": 190e6, "5356": 240e6, "almg5": 240e6, "5183": 270e6}.get(f.lower(), min(parent_fu, 190e6))
+def filler_fw(f, mat):
+    """🔥️ Table 8.8 by filler and parent alloy; None for a pair the table leaves out, the lowest value of the parent for an unknown filler."""
+    digits = alloy_key(mat)[2:6]
+    parent = {"6063": "6060"}.get(digits, digits)
+    column = {g: NDP.get(f"ndp.en1999.filler.{g}.{parent}.f-w", {}).get("recommended") for g in ("4043", "5356")}
+    grade = {"4043": "4043", "alsi5": "4043", "5356": "5356", "almg5": "5356", "5183": "5356"}.get(f.lower())
+    return column[grade] if grade else min(v for v in column.values() if v)
 
 
 def net_width_paths(width, d0, lines, gauge, stagger):
@@ -905,11 +1094,11 @@ def net_width_paths(width, d0, lines, gauge, stagger):
 def connection_checks(c, mat, member, annex, out):
     if member is None:
         return
-    al = default_alloy(mat["designation"])
+    al = default_alloy(mat)
     if al is None:
         out.append({"id": f"en1999.3.2.alloy.{c['id']}", "utilization": 1.0})
         return
-    al = alloy(mat["designation"], c["bolts"]["plateThickness"]) or al
+    al = alloy(mat, c["bolts"]["plateThickness"]) or al
     kind = c["kind"].lower()
     if kind not in ("bolted", "welded", "combined", "pinned"):
         return
@@ -923,16 +1112,16 @@ def connection_checks(c, mat, member, annex, out):
     b, w = c["bolts"], c["welds"]
     for name, e in uls_combos(src):
         n, vy, vz, my, mz = e[:5]
-        V, M = math.hypot(vy, vz), math.hypot(my, mz)
+        V, M, MY, MZ = math.hypot(vy, vz), math.hypot(my, mz), abs(my), abs(mz)
         if kind == "pinned" and FU.get(b["material"].lower(), 0) > 0:
             fup = FU[b["material"].lower()]
             d = b["diameter"]
             npin = max(b["rows"] * b["boltsPerRow"], 1)
             fed = math.hypot(V, abs(n)) / npin
-            fvrd = 0.6 * fup * math.pi / 4 * d * d / GM2
-            fbrd = 1.5 * b["plateThickness"] * d * al["fo"] / GM1
-            med = fed * b["plateThickness"] / 8
-            mrd = 1.5 * math.pi * d ** 3 / 32 * 0.8 * fup / GM2
+            fvrd = ndp("pin.shear-factor") * fup * math.pi / 4 * d * d / GM2
+            fbrd = ndp("pin.bearing-factor") * b["plateThickness"] * d * al["fo"] / GM1
+            med = fed * b["plateThickness"] * (1 + 2 * ndp("pin.outer-plate-share")) / 8
+            mrd = ndp("pin.bending-factor") * math.pi * d ** 3 / 32 * ndp("pin.yield-ratio") * fup / GM2
             uv, um = 0.5 * fed / max(fvrd, 1e-9), med / max(mrd, 1e-9)
             put("en1999.8.5.pin.shear", uv)
             put("en1999.8.5.pin.bearing", fed / max(fbrd, 1e-9))
@@ -942,38 +1131,36 @@ def connection_checks(c, mat, member, annex, out):
             grade = b["material"].lower()
             nb = max(b["rows"] * b["boltsPerRow"], 1)
             lj = max(b["rows"] - 1, 0) * b["pitch"]
-            blf = 1.0 if lj <= 15 * b["diameter"] else min(1.0, max(0.75, 1 - (lj - 15 * b["diameter"]) / (200 * b["diameter"])))
+            start = ndp("long-joint.start") * b["diameter"]
+            blf = 1.0 if lj <= start else min(1.0, max(ndp("long-joint.minimum"), 1 - (lj - start) / (ndp("long-joint.divisor") * b["diameter"])))
             d = b["diameter"]
             d0 = d0_of(d)
             fub = FU[grade]
-            if grade.startswith("rivet-"):
-                fv = 0.6 * fub * math.pi / 4 * d0 ** 2 / GM2 * blf
-            else:
-                fv = (0.5 if grade == "10.9" else 0.6) * fub * stress_area(d) / GM2 * blf
-            ab = max(0.0, min(b["edgeDistance"] / (3 * d0), b["pitch"] / (3 * d0) - 0.25, fub / al["fu"], 1.0))
-            k1 = max(0.0, min(2.8 * b["edgeDistance"] / d0 - 1.7, 2.5))
-            fb = k1 * ab * al["fu"] * d * b["plateThickness"] / GM2
-            ft = 0.9 * fub * stress_area(d) / GM2
-            cnt, arm = (b["rows"], b["pitch"]) if b["rows"] > 1 else (b["boltsPerRow"], b["gauge"])
-            per = nb / max(cnt, 1)
-            z2 = sum((i - (cnt - 1) / 2) ** 2 * arm * arm for i in range(cnt)) * per
-            zmax = (cnt - 1) / 2 * arm
-            fm = M * zmax / z2 if z2 > 0 else M / max(arm, 1e-6)
+            fv = bolt_shear(grade, d, GM2) * blf
+            fb = bolt_bearing(b["edgeDistance"], b["pitch"], min(b["edgeDistance"], max(b["gauge"], ndp("table-8-2.p2-over-d0") * d0) / 2) if b["boltsPerRow"] > 1 else b["edgeDistance"], d, b["plateThickness"], al["fu"], fub, GM2)
+            ft = bolt_tension(grade, d, GM2)
+            along, across = [(max(count, 1), step) for count, step in ((b["rows"], b["pitch"]), (b["boltsPerRow"], b["gauge"]))]
+            fm = 0.0
+            for moment, own, other in ((MY, along, across), (MZ, across, along)):
+                cnt, arm = own if own[0] > 1 else other
+                places = [(q - (cnt - 1) / 2) * arm for q in range(cnt)]
+                z2 = sum(z * z for z in places) * nb / cnt
+                fm += moment * max(places) / z2 if z2 > 0 else moment / max(arm, 1e-6)
             fved = max((ic_group(b["rows"], b["boltsPerRow"], b["pitch"], b["gauge"], V, c.get("loadEccentricity", 0.0), ndp("fastener-ic.curve-mu"), ndp("fastener-ic.curve-exponent")) if c.get("forceMethod", "elastic") == "instantaneousCentre" else elastic_group(b["rows"], b["boltsPerRow"], b["pitch"], b["gauge"], V, c.get("loadEccentricity", 0.0))))
             fted = max(n, 0.0) / nb + fm
             frd = min(fv, fb)
             put("en1999.8.5.bolt", fved / max(frd, 1e-9))
             if not grade.startswith("rivet-"):
                 put("en1999.8.5.tension", fted / max(ft, 1e-9))
-                put("en1999.8.5.vt", fved / max(frd, 1e-9) + fted / (1.4 * max(ft, 1e-9)))
-                bp = 0.6 * math.pi * 1.5 * d * b["plateThickness"] * al["fu"] / GM2
+                put("en1999.8.5.vt", fved / max(frd, 1e-9) + fted / (ndp("bolt.shear-tension-factor") * max(ft, 1e-9)))
+                bp = ndp("bolt.punching-factor") * math.pi * ndp("bolt.mean-diameter-ratio") * d * b["plateThickness"] * al["fu"] / GM2
                 put("en1999.8.5.punch", fted / max(bp, 1e-9))
-            put("en1999.8.5.pitch", 2.2 * d0 / max(b["pitch"], 1e-9))
-            put("en1999.8.5.edge", 1.2 * d0 / max(b["edgeDistance"], 1e-9))
+            put("en1999.8.5.pitch", ndp("table-8-2.p1-over-d0") * d0 / max(b["pitch"], 1e-9))
+            put("en1999.8.5.edge", ndp("table-8-2.e-min-over-d0") * d0 / max(b["edgeDistance"], 1e-9))
             put("en1999.8.5.gauge", ndp("table-8-2.p2-over-d0") * d0 / max(b["gauge"], 1e-9) if b["boltsPerRow"] > 1 else 0.0)
-            put("en1999.8.5.emax", b["edgeDistance"] / (4 * b["plateThickness"] + 0.040))
+            put("en1999.8.5.emax", b["edgeDistance"] / (ndp("table-8-2.e-max-per-t") * b["plateThickness"] + ndp("table-8-2.e-max-offset")))
             if b["rows"] > 1:
-                put("en1999.8.5.pmax", b["pitch"] / max(min(14 * b["plateThickness"], 0.2), 1e-9))
+                put("en1999.8.5.pmax", b["pitch"] / max(min(ndp("table-8-2.p1-max-per-t") * b["plateThickness"], ndp("table-8-2.p1-max")), 1e-9))
             nrow = max(b["rows"], 1)
             ant = max((b["edgeDistance"] - 0.5 * d0) * b["plateThickness"], 0.0)
             anv = max((b["edgeDistance"] + (nrow - 1) * b["pitch"] - (nrow - 0.5) * d0) * b["plateThickness"], 0.0)
@@ -982,60 +1169,26 @@ def connection_checks(c, mat, member, annex, out):
             lines = b["boltsPerRow"]
             plate_w = max(lines - 1, 0) * b["gauge"] + 2 * b["edgeDistance"]
             net_w = net_width_paths(plate_w, d0, lines, b["gauge"], c.get("holeStagger", 0.0))
-            n_rd = min(plate_w * b["plateThickness"] * al["fo"] / GM1, 0.9 * net_w * b["plateThickness"] * al["fu"] / GM2)
+            n_rd = min(plate_w * b["plateThickness"] * al["fo"] / GM1, ndp("net-section.factor") * net_w * b["plateThickness"] * al["fu"] / GM2)
             put("en1999.8.5.net", V / max(n_rd, 1e-9))
         if kind in ("welded", "combined"):
             pt = max(b["plateThickness"], w["throat"] / 0.7)
-            band = alloy(mat["designation"], pt) or al
-            fw = filler_fw(w["fillerAlloy"], band["fu"])
-            metal = fw * w["throat"] / (max(w["betaW"], 0.01) * GMW)
+            band = alloy(mat, pt) or al
+            fw = filler_fw(w["fillerAlloy"], mat)
+            if fw is None:
+                put("en1999.8.6.filler", 1.0)
+            metal = (fw or 0.0) / math.sqrt(3) * w["throat"] / GMW / max(w["betaW"], 1.0)
             haz = band["rho_u"] * band["fu"] * (w["throat"] / 0.7) / (math.sqrt(3) * GM2)
             L = max(w["length"], 1e-9)
             fed = math.hypot(abs(n) / L + 6 * M / (L * L), V / L)
-            put("en1999.8.6.weld", fed / max(min(metal, haz), 1e-9))
-            put("en1999.8.6.length", max(8 * w["throat"], 0.04) / L)
-            bh = w["hazExtent"] if w["hazExtent"] > 0 else haz_width(pt)
-            tp = b["plateThickness"]
-            if w["hazExtent"] > 0:
-                ag = tp * L
-                ah = min(2 * bh * tp, ag)
-                ao, au = ag - ah * (1 - band["rho_o"]), ag - ah * (1 - band["rho_u"])
-            else:
-                ao, au = band["rho_o"] * tp * L, band["rho_u"] * tp * L
-            nhaz = min(ao * band["fo"] / GM1, au * band["fu"] / GM2)
-            put("en1999.8.6.haz", (abs(n) + V) / max(nhaz, 1e-9))
-    for e in sls_combos(src, "frequent"):
-        n, vy, vz, my, mz = e[:5]
-        V, M = math.hypot(vy, vz), math.hypot(my, mz)
-        cap = math.inf
-        if kind in ("bolted", "combined"):
-            grade = b["material"].lower()
-            if FU.get(grade, 0) > 0:
-                d = b["diameter"]
-                d0 = d0_of(d)
-                fub = FU[grade]
-                nb = max(b["rows"] * b["boltsPerRow"], 1)
-                lj = max(b["rows"] - 1, 0) * b["pitch"]
-                blf = 1.0 if lj <= 15 * d else min(1.0, max(0.75, 1 - (lj - 15 * d) / (200 * d)))
-                if grade.startswith("rivet-"):
-                    fv = 0.6 * fub * math.pi / 4 * d0 ** 2 / GM2 * blf
-                else:
-                    fv = (0.5 if grade == "10.9" else 0.6) * fub * stress_area(d) / GM2 * blf
-                ab = max(0.0, min(b["edgeDistance"] / (3 * d0), b["pitch"] / (3 * d0) - 0.25, fub / al["fu"], 1.0))
-                k1 = max(0.0, min(2.8 * b["edgeDistance"] / d0 - 1.7, 2.5))
-                fb = k1 * ab * al["fu"] * d * b["plateThickness"] / GM2
-                cap = min(cap, nb * min(fv, fb))
-        if kind == "pinned" and FU.get(b["material"].lower(), 0) > 0:
-            npin = max(b["rows"] * b["boltsPerRow"], 1)
-            cap = min(cap, 2 * npin * 0.6 * FU[b["material"].lower()] * math.pi / 4 * b["diameter"] ** 2 / GM2)
-        if kind in ("welded", "combined"):
-            fw = filler_fw(w["fillerAlloy"], al["fu"])
-            metal = fw * w["throat"] / (max(w["betaW"], 0.01) * GMW)
-            haz = al["rho_u"] * al["fu"] * (w["throat"] / 0.7) / (math.sqrt(3) * GM2)
-            cap = min(cap, min(metal, haz) * w["length"])
-        if math.isfinite(cap):
-            key = f"en1999.8.sls-freq.{c['id']}"
-            lib[key] = max(lib.get(key, -1e18), (V + abs(n)) / max(cap, 1e-9))
+            if fw:
+                put("en1999.8.6.weld", fed / max(min(metal, haz), 1e-9))
+            put("en1999.8.6.length", max(ndp("weld.min-length-per-throat") * w["throat"], ndp("weld.min-length")) / L)
+            ag = b["plateThickness"] * L
+            strips = 2 * max(haz_width(pt), w["hazExtent"]) * b["plateThickness"]
+            ahaz = {"longitudinal": min(strips, ag), "transverse": ag}[w["direction"]]
+            nhaz = min((ag - ahaz * (1 - band["rho_o"])) * band["fo"] / GM1, (ag - ahaz * (1 - band["rho_u"])) * band["fu"] / GM2)
+            put("en1999.8.6.haz", math.sqrt((abs(n) + 6 * M / L) ** 2 + 3 * V * V) / max(nhaz, 1e-9))
     for k_, v in lib.items():
         out.append({"id": k_, "utilization": v})
 
@@ -1118,7 +1271,19 @@ def fire_field(s, fo, a, th0, duration, theta_uniform):
 
 
 def fire_checks(f, member, s, mat, out, ins=None):
-    al = alloy_for_section(mat["designation"], s)
+    """🔥️ The worst result per check over the accidental combinations."""
+    worst = {}
+    for e in fire_combos(member):
+        rows = []
+        fire_combo_checks(f, member, s, mat, rows, ins, e)
+        for row in rows:
+            if row["id"] not in worst or row["utilization"] > worst[row["id"]]["utilization"]:
+                worst[row["id"]] = row
+    out.extend(worst.values())
+
+
+def fire_combo_checks(f, member, s, mat, out, ins, e):
+    al = alloy_for_section(mat, s)
     if al is None:
         out.append({"id": f"en1999.1-2.fire.{f['id']}", "utilization": 1.0})
         return
@@ -1129,8 +1294,7 @@ def fire_checks(f, member, s, mat, out, ins=None):
     theta_calc = protected_temperature(amv, max(f["durationS"], 0.0), max(f["thetaA"], 20.0), ins) if protected else member_temperature(amv, max(f["durationS"], 0.0), max(f["thetaA"], 20.0))
     theta = theta_calc
     r_n, r_my, r_mz = (1.0, 1.0, 1.0) if protected else fire_field(s, fo, a, max(f["thetaA"], 20.0), max(f["durationS"], 0.0), theta_calc)
-    e = fire_effects(member)
-    n, my, mz = e[0], e[3], e[4]
+    n, vy, vz, my, mz = e[:5]
     nc = max(-n, 0.0)
     base = dict(fo=fo, a=a, eta=1.0, local=True, haz=None)
     loc_p = props(s, base)
@@ -1139,13 +1303,15 @@ def fire_checks(f, member, s, mat, out, ins=None):
 
     def res(th, rn=1.0, rmy=1.0, rmz=1.0):
         k, ke = fire_k(th, 1), max(fire_k(th, 2), 1e-6)
-        sc = math.sqrt(k / ke)
-        kk = {"continuous": 0.7, "cantilever": 2.0}.get(member.get("support", "simplySupported"), 1.0)
-        pick = lambda l: l if l > 0 else kk * member["length"]
-        alpha, l0 = (0.20, 0.10) if a else (0.32, 0.0)
-        chi = min(chi_ap(lam_bar(pick(member["bucklingLengthY"]), geo["iy"], loc_p["a"], fo) * sc, alpha, l0),
-                  chi_ap(lam_bar(pick(member["bucklingLengthZ"]), geo["iz"], loc_p["a"], fo) * sc, alpha, l0))
-        my_r = eff["wy"] * k * fo / GMFI * rmy
+        sc = max(1.0, math.sqrt(k / ke))
+        alpha, l0 = buckling_curve(a)
+        flex_y, flex_z, ncrt = compression(s, member, geo["a"])
+        twisted = math.sqrt(loc_p["a"] * fo / ncrt) * sc if math.isfinite(ncrt) else 0.0
+        crossed = al["rho_o"] if member["transverseWeld"] else 1.0
+        start = eff["a"] / loc_p["a"] if any(x["welded"] for x in s.get("elements", [])) else None
+        slender = [(twisted, chi_twist(twisted, a))] + [(q, chi_ap(q, alpha, l0)) for q in (lam_bar(length, inertia, loc_p["a"], fo) * sc for inertia, length in (flex_y, flex_z))]
+        chi = min(min(kappa(start, q, a) * x, crossed) for q, x in slender)
+        my_r = min(eff["wy"], loc_p["wy"] * crossed) * k * fo / GMFI * rmy
         llt = member["ltbLength"] if member["ltbLength"] > 0 else member["length"]
         if member["restrainedLtb"] or llt <= 0 or geo["iz"] <= 0:
             lam = 0.0
@@ -1153,11 +1319,14 @@ def fire_checks(f, member, s, mat, out, ins=None):
             mcr = member["c1"] * math.pi ** 2 * E * geo["iz"] / llt ** 2 * math.sqrt(max(geo["iw"] / geo["iz"] + llt ** 2 * G * geo["it"] / (math.pi ** 2 * E * geo["iz"]), 0.0))
             lam = math.sqrt(eff["wy"] * fo / mcr) * sc
         a_lt, l0_lt = ltb_curve(klass)
-        return dict(nt=k * eff["a"] * fo / GMFI * rn, nc=k * eff["a"] * fo / GMFI * rn, my=my_r, mz=eff["wz"] * k * fo / GMFI * rmz,
-                    nb=chi * k * loc_p["a"] * fo / GMFI * rn, mb=chi_ap(lam, a_lt, l0_lt) * my_r)
+        cut = props(s, {**base, "local": False, "haz": al["rho_o"]})
+        tau = k * fo / math.sqrt(3) / GMFI * crossed * min(rn, 1.0)
+        n_r = k * min(eff["a"], loc_p["a"] * crossed) * fo / GMFI * rn
+        return dict(nt=n_r, nc=n_r, my=my_r, mz=min(eff["wz"], loc_p["wz"] * crossed) * k * fo / GMFI * rmz, vz=cut["av"] * tau, vy=cut["af"] * tau,
+                    nb=chi * k * loc_p["a"] * fo / GMFI * rn / ndp("fire.creep-factor"), mb=chi_ap(lam, a_lt, l0_lt) * my_r)
 
     def usum(r):
-        return min(ratio(max(n, 0.0), r["nt"]) + ratio(nc, r["nc"]) + ratio(my, r["my"]) + ratio(mz, r["mz"]), 1e6)
+        return min(max(ratio(max(n, 0.0), r["nt"]) + ratio(nc, r["nc"]) + ratio(my, r["my"]) + ratio(mz, r["mz"]), ratio(vz, r["vz"]), ratio(vy, r["vy"])), 1e6)
 
     r = res(theta, r_n, r_my, r_mz)
     mu0 = usum(res(20.0))
@@ -1175,19 +1344,20 @@ def fire_checks(f, member, s, mat, out, ins=None):
                 hi = mid
         th_cr = (lo + hi) / 2
     out.append({"id": f"en1999.1-2.fire.{f['id']}", "utilization": usum(r)})
-    out.append({"id": f"en1999.1-2.fire.buckling.{f['id']}", "utilization": ratio(nc, r["nb"])})
+    out.append({"id": f"en1999.1-2.fire.buckling.{f['id']}", "utilization": min(ratio(nc, r["nb"]) + ratio(my, r["mb"]) + ratio(mz, r["mz"]), 1e6) if nc > 0 else 0.0})
     out.append({"id": f"en1999.1-2.fire.ltb.{f['id']}", "utilization": ratio(my, r["mb"])})
-    out.append({"id": f"en1999.1-2.fire.theta-cr.{f['id']}", "utilization": (theta + 273.15) / (max(th_cr, 1.0) + 273.15)})
+    out.append({"id": f"en1999.1-2.fire.theta-cr.{f['id']}", "utilization": theta / max(th_cr, 1.0)})
     start, duration = max(f["thetaA"], 20.0), max(f["durationS"], 0.0)
     at = (lambda sec: protected_temperature(amv, sec, start, ins)) if protected else (lambda sec: member_temperature(amv, sec, start))
     if not protected and not is_tube(s) and make_strips(s, ctx_gross(fo, a)):
         out.append({"id": f"en1999.1-2.fire.field.{f['id']}", "utilization": 0.0, "status": "info"})
-    out.append({"id": f"en1999.1-2.fire.thermal-elongation.{f['id']}", "utilization": 0.0, "status": "info" if 0.0 < theta < 500.0 else "notApplicable"})
-    out.append({"id": f"en1999.1-2.fire.transient-creep.{f['id']}", "utilization": 0.0, "status": "notApplicable" if duration > 1800.0 and at(duration - 1800.0) > 170.0 else "info"})
+    heavy = protected and ins["specificHeat"] * ins["density"] * ins["thickness"] * amv / ((0.41 * 20 + 903) * 2700) > 4.0
+    out.append({"id": f"en1999.1-2.fire.thermal-elongation.{f['id']}", "utilization": 0.0, "status": "info" if 0.0 < theta < 500.0 and not heavy else "notApplicable"})
+    out.append({"id": f"en1999.1-2.fire.transient-creep.{f['id']}", "utilization": 0.0, "status": "notApplicable" if heavy or duration > 1800.0 and at(duration - 1800.0) > 170.0 else "info"})
 
 
 # ---------------------------------------------------------------- fatigue
-NC, ND, NL = 2e6, 5e6, 1e8
+NC, ND, NL = (ndp(f"fatigue.{key}") for key in ("n-c", "n-d", "n-l"))
 
 
 def detail_dc(cat):
@@ -1198,7 +1368,7 @@ def detail_dc(cat):
         v = float(tok)
     except ValueError:
         return None
-    return v * 1e6 if v in (14, 16, 18, 20, 22, 25, 28, 32, 36, 40, 45, 50, 56, 63, 71, 80, 90, 100, 112, 125) else None
+    return ndp(f"fatigue.category.{v:g}") if f"ndp.en1999.fatigue.category.{v:g}" in NDP else None
 
 
 def endurance(ds, dc, m1, m2):
@@ -1223,6 +1393,18 @@ def strength_at(dc, m1, m2, n):
     return dd * (ND / n) ** (1 / m2)
 
 
+def open_slope(blocks, dc, m1, entered, gmf):
+    """🕳️ The status of a damage sum whose second slope is not entered: open as soon as a design range lies below the knee, a fail when the blocks above the knee alone exceed 1, and nothing special otherwise."""
+    if entered > 0:
+        return {}
+    knee = dc * (NC / ND) ** (1 / m1)
+    ranges = [(abs(ds) * GFF * gmf, n) for ds, n in blocks]
+    if not any(0 < ds < knee for ds, _ in ranges):
+        return {}
+    proven = sum(n / (NC * (dc / ds) ** m1) for ds, n in ranges if ds >= knee)
+    return {"status": "fail" if proven > 1 else "unverifiedBasis"}
+
+
 def fatigue_checks(fd, member, annex, out):
     dc = detail_dc(fd["detailCategory"])
     if dc is None or fd["m1"] <= 0 or (member is None and fd["memberId"]):
@@ -1230,11 +1412,12 @@ def fatigue_checks(fd, member, annex, out):
     m1 = fd["m1"]
     m2 = fd["m2"] if fd["m2"] > 0 else m1 + 2
     gmf = gamma_mf(annex)
-    n_allow = endurance(fd["deltaSigmaEd"] * 1.0 * gmf, dc, m1, m2)
+    n_allow = endurance(abs(fd["deltaSigmaEd"]) * GFF * gmf, dc, m1, m2)
     d = 0.0 if math.isinf(n_allow) else fd["nCycles"] / n_allow
     rd = strength_at(dc, m1, m2, fd["nCycles"]) / gmf
-    out.append({"id": f"en1999.1-3.fat.{fd['id']}", "utilization": d})
-    out.append({"id": f"en1999.1-3.fat.range.{fd['id']}", "utilization": fd["deltaSigmaEd"] / max(rd, 1e-9)})
+    out.append({"id": f"en1999.1-3.fat.{fd['id']}", "utilization": d, **open_slope([(fd["deltaSigmaEd"], fd["nCycles"])], dc, m1, fd["m2"], gmf)})
+    beyond = {} if fd["m2"] > 0 or fd["nCycles"] <= ND else {"status": "fail" if abs(fd["deltaSigmaEd"]) * GFF * gmf > sn_corner_d(dc, m1) else "unverifiedBasis"}
+    out.append({"id": f"en1999.1-3.fat.range.{fd['id']}", "utilization": abs(fd["deltaSigmaEd"]) * GFF / max(rd, 1e-9), **beyond})
 
 
 def fatigue_spectra(details, members, annex, out):
@@ -1253,9 +1436,9 @@ def fatigue_spectra(details, members, annex, out):
         m2 = first["m2"] if first["m2"] > 0 else m1 + 2
         total = 0.0
         for fd in rows:
-            n_allow = endurance(fd["deltaSigmaEd"] * gmf, dc, m1, m2)
+            n_allow = endurance(abs(fd["deltaSigmaEd"]) * GFF * gmf, dc, m1, m2)
             total += 0.0 if math.isinf(n_allow) else fd["nCycles"] / n_allow
-        out.append({"id": f"en1999.1-3.fat.miner.{first['id']}", "utilization": total})
+        out.append({"id": f"en1999.1-3.fat.miner.{first['id']}", "utilization": total, **open_slope([(fd["deltaSigmaEd"], fd["nCycles"]) for fd in rows], dc, m1, first["m2"], gmf)})
 
 
 def category_checks(categories, details, members, annex, out):
@@ -1269,36 +1452,42 @@ def category_checks(categories, details, members, annex, out):
         m1 = c["m1"] if c["m1"] > 0 else rows[0]["m1"]
         if m1 <= 0:
             continue
-        m2 = c["m2"] if c["m2"] > 0 else (rows[0]["m2"] if c["m1"] <= 0 and rows[0]["m2"] > 0 else m1 + 2)
+        entered = c["m2"] if c["m2"] > 0 else rows[0]["m2"] if c["m1"] <= 0 else 0.0
+        m2 = entered if entered > 0 else m1 + 2
         total = 0.0
         for fd in rows:
-            n_allow = endurance(fd["deltaSigmaEd"] * gmf, dc, m1, m2)
+            n_allow = endurance(abs(fd["deltaSigmaEd"]) * GFF * gmf, dc, m1, m2)
             total += 0.0 if math.isinf(n_allow) else fd["nCycles"] / n_allow
-        out.append({"id": f"en1999.1-3.fat.category.{c['id']}", "utilization": total})
+        out.append({"id": f"en1999.1-3.fat.category.{c['id']}", "utilization": total, **open_slope([(fd["deltaSigmaEd"], fd["nCycles"]) for fd in rows], dc, m1, entered, gmf)})
 
 
-TRANSVERSE = (6.0, 2.0, 0.9, 0.5, 0.02)
+TRANSVERSE = tuple(ndp(f"transverse-load.{key}") for key in ("kf-base", "kf-slope", "fcr-factor", "chi-const", "m2-factor", "m2-slenderness"))
 
 
 def patch_checks(loads, members, sections, materials, out, stiffeners=()):
     """⬇️ Transverse web load of §6.7.5 with the recalled structure constants (unverified); end loads and sheets stay unevaluated."""
-    k0, k1, c_cr, chi0, m2f = TRANSVERSE
+    k0, k1, c_cr, chi0, m2f, m2_from = TRANSVERSE
     for ld in loads:
         m = members.get(ld["subjectId"])
         s = sections.get(m["sectionId"]) if m else None
         mat = materials.get(m["materialId"]) if m else None
-        if not (m and s and mat) or ld["position"] == "end" or s["kind"] in ("chs", "free"):
+        if not (m and s and mat):
+            continue
+        if s["kind"] in ("chs", "free"):
+            out.append({"id": f"en1999.6.7.5.web.{ld['id']}", "utilization": 0.0, "status": "unverifiedBasis"})
+            continue
+        if ld["position"] == "end":
             continue
         tw, tf, bf = s["webThickness"], s["flangeThickness"], s["width"]
-        hw = ld["webHeight"] if ld["webHeight"] > 0 else s["height"] - 2 * tf
-        al = alloy_for_section(mat["designation"], s)
-        if al is None or min(tw, tf, hw) <= 0:
+        heights = [s["height"] - 2 * tf] + [ld["webHeight"]] * (ld["webHeight"] > 0)
+        al = alloy_for_section(mat, s)
+        if al is None or min(tw, tf, heights[0]) <= 0:
             continue
         fo = al["fo"]
         ss = ld["bearingLength"] if ld["bearingLength"] > 0 else m["bearingLength"]
         m1 = fo * bf / (fo * tw)
         frd = math.inf
-        for a in web_spacings(m["length"], [v["position"] for v in stiffeners if v["girderId"] == m["id"]]):
+        for a, hw in ((a, h) for a in web_spacings(m["length"], [v["position"] for v in stiffeners if v["girderId"] == m["id"]]) for h in heights):
             kf = k0 + k1 * (hw / a) ** 2 if a > 0 else k0
             fcr = c_cr * kf * E * tw ** 3 / hw
 
@@ -1308,7 +1497,7 @@ def patch_checks(loads, members, sections, materials, out, stiffeners=()):
 
             lam = lambda l: math.sqrt(l * tw * fo / fcr)
             ly = reach(0.0)
-            if lam(ly) > 0.5:
+            if lam(ly) > m2_from:
                 ly = reach(m2f * (hw / tf) ** 2)
             chi = min(chi0 / lam(ly), 1.0)
             frd = min(frd, fo * chi * ly * tw / GM1)
@@ -1341,12 +1530,12 @@ def stiffener_checks(stiffeners, members, sections, materials, out):
             continue
         tw, tf = s["webThickness"], s["flangeThickness"]
         hw = s["height"] - 2 * tf
-        al = alloy_for_section(mat["designation"], s)
+        al = alloy_for_section(mat, s)
         x = st["position"]
         if al is None or min(tw, tf, hw) <= 0 or not 0 < x < m["length"]:
             continue
         fo = al["fo"]
-        eps = math.sqrt(250e6 / fo)
+        eps = epsilon(fo)
         others = [o["position"] for o in stiffeners if o["girderId"] == st["girderId"]]
         before = max([v for v in others if v < x] + [0.0])
         after = min([v for v in others if v > x] + [m["length"]])
@@ -1355,13 +1544,9 @@ def stiffener_checks(stiffeners, members, sections, materials, out):
         i_min = k["short"] * hw ** 3 * tw ** 3 / a_min ** 2 if a_min / hw < k["aspect"] else k["long"] * hw * tw ** 3
         out.append({"id": f"en1999.6.7.6.web-stiffness.{st['id']}", "utilization": i_min / inertia})
         combos = uls_combos(m)
-        v_ed = max(abs(e[2]) for _, e in combos)
-        f_loc = max(abs(e[6]) for _, e in combos)
-        kt = 5.34 + 4 * (hw / a_max) ** 2 if a_max >= hw else 4.0 + 5.34 * (hw / a_max) ** 2
-        lw = 0.35 * (hw / tw) * math.sqrt(fo / E) * math.sqrt(5.34 / kt)
-        rho_v = 1.0 if lw <= 0.83 else 0.83 / lw
-        n_ed = max(0.0, v_ed - rho_v * hw * tw * fo / (math.sqrt(3.0) * GM1)) + f_loc
-        alpha, lam0 = (0.20, 0.10) if al["a"] else (0.32, 0.0)
+        rho_v = web_rho_v(hw / tw, fo, hw, a_max)
+        n_ed = max(max(0.0, abs(e[2]) - rho_v * hw * tw * fo / (math.sqrt(3.0) * GM1)) + abs(e[6]) for _, e in combos)
+        alpha, lam0 = buckling_curve(al["a"])
         chi = chi_ap(lam_bar(k["length"] * hw, inertia, area, fo), alpha, lam0)
         out.append({"id": f"en1999.6.7.6.web-strength.{st['id']}", "utilization": n_ed / (chi * area * fo / GM1)})
 
@@ -1389,7 +1574,7 @@ def rib_effective(rib, t, fo, a, welded):
     """🪗 Effective rib under a sagging moment: fixed point of the thickness factors of the compressed flange (b/t) and the web (η·s_w/t, η from the stress ratio of its mid-line ends)."""
     p, top, bot, h = rib
     s_w = math.hypot(h, (p - top - bot) / 2)
-    eps = math.sqrt(250e6 / fo)
+    eps = epsilon(fo)
     k = [1.0, 1.0, 1.0]
     for _ in range(60):
         _, zc, _, _, _ = rib_sections(rib, t, k, 400)
@@ -1406,7 +1591,7 @@ def rib_resistances(rib, t, fo, a, welded):
     """🪗 Per pitch: M_Rd sagging and hogging, effective inertia, N_Rd and V_Rd of the rib (unverified web shear rule of the registry rows)."""
     p, top, bot, h = rib
     s_w = math.hypot(h, (p - top - bot) / 2)
-    eps = math.sqrt(250e6 / fo)
+    eps = epsilon(fo)
     out = {}
     for sense, r in ("sag", rib), ("hog", (p, bot, top, h)):
         _, (area, zc, inertia, wt, wb) = rib_effective(r, t, fo, a, welded)
@@ -1420,7 +1605,7 @@ def rib_resistances(rib, t, fo, a, welded):
 
 
 def sheet_checks(sh, mat, out, profile=None):
-    al = alloy(mat["designation"], sh["thickness"])
+    al = alloy(mat, sh["thickness"])
     if al is None:
         out.append({"id": f"en1999.3.2.alloy.{sh['id']}", "utilization": 1.0})
         return
@@ -1442,7 +1627,7 @@ def sheet_checks(sh, mat, out, profile=None):
         n, m, v = abs(e[0]), math.hypot(e[3], e[4]), math.hypot(e[1], e[2])
         rh = al["rho_o"] if sh["welded"] else 1.0
         if rib is None:
-            be = b / t / math.sqrt(250e6 / fo)
+            be = b / t / epsilon(fo)
             lim = limits(a, False, sh["welded"])
             rho = rho_c(be, a, False, sh["welded"])
             nrd = rho * b * t * rh * fo / GM1
@@ -1450,7 +1635,7 @@ def sheet_checks(sh, mat, out, profile=None):
             vrd = b * t * fo / (math.sqrt(3) * GM1)
         else:
             widest = max(rib[1], rib[2], math.hypot(rib[3], (rib[0] - rib[1] - rib[2]) / 2))
-            be = widest / t / math.sqrt(250e6 / fo)
+            be = widest / t / epsilon(fo)
             lim = limits(a, False, sh["welded"])
             nrd = rr["n"] * scale * rh
             mrd = min(rr["sag"][0], rr["hog"][0]) * scale * rh
@@ -1460,21 +1645,25 @@ def sheet_checks(sh, mat, out, profile=None):
         put("shear", v / vrd)
         put("nm", n / nrd + m / mrd)
         put("local", be / lim[2])
-    wk = abs(sum(a_["gKLine"] + a_["qKLine"] for a_ in sh["actions"] if a_["kind"] != "fire"))
+    wk = characteristic_line_load(sh["actions"])
     inertia = b * t ** 3 / 12 if rib is None else min(rr["sag"][1], rr["hog"][1]) * scale
     put("defl", 5 * wk * sh["span"] ** 4 / (384 * E * inertia) / (sh["span"] / DEFL))
+    uncovered = any(a["kind"] != "fire" and (a["mYK"] or a["mZK"]) for a in sh["actions"])
     for k_, v in lib.items():
-        out.append({"id": k_, "utilization": v})
+        row = {"id": k_, "utilization": v}
+        if uncovered and k_.startswith("en1999.1-4.defl."):
+            row["partlyCovered"] = True
+        out.append(row)
 
 
 def shell_checks(sl, mat, out):
-    al = alloy(mat["designation"], sl["thickness"])
+    al = alloy(mat, sl["thickness"])
     if al is None:
         out.append({"id": f"en1999.3.2.alloy.{sl['id']}", "utilization": 1.0})
         return
     fo = al["fo"] * (al["rho_o"] if sl["welded"] else 1.0)
     r, t, L = sl["radius"], sl["thickness"], sl["length"]
-    p = proxy(sl["id"], L, sl["actions"])
+    p = stress_proxy(sl["id"], L, sl["actions"])
     lib = {}
 
     def put(cid, u):
@@ -1482,17 +1671,11 @@ def shell_checks(sl, mat, out):
         lib[key] = max(lib.get(key, -1e18), u)
 
     w = L / math.sqrt(r * t)
-    if w < 1.7:
-        cx = max(1.36 - 1.83 / w + 2.07 / w ** 2, 0.1)
-    elif w <= 0.5 * r / t:
-        cx = 1.0
-    else:
-        cx = max(1 + 0.2 * (1 - 2 * w / (r / t)), 0.6)
-    sx_cr = 0.605 * E * cx * t / r
+    sx_cr = sigma_x_cr(r, t, L)
     st_cr = 0.92 * E * (t / r) / w
     tau_cr = 0.75 * E * (t / r) / math.sqrt(w)
     dw = math.sqrt(r / t) * t / {"A": 40.0, "C": 16.0}.get(sl["fabricationClass"], 25.0)
-    ax = 0.62 / (1 + 1.91 * (dw / t) ** 1.44)
+    ax = ndp("shell-alpha-x.numerator") / (1 + ndp("shell-alpha-x.factor") * (dw / t) ** ndp("shell-alpha-x.exponent"))
 
     def chi(lam, alpha, lam0, beta=0.6, eta=1.0):
         if lam <= lam0:
@@ -1516,8 +1699,9 @@ def shell_checks(sl, mat, out):
         ax_, at_ = sx / rx, st / rt
         put("int", max(ax_ ** kx - ki * ax_ * at_ + at_ ** kt + (tau / ru) ** ku, 0.0))
     put("regime", 0.0)
+    uncovered = any(a["gKLine"] or a["qKLine"] for a in sl["actions"])
     for k_, v in lib.items():
-        out.append({"id": k_, "utilization": v})
+        out.append({"id": k_, "utilization": v, **({"partlyCovered": True} if uncovered else {})})
 
 
 def ring_checks(rings, shells, out):
@@ -1532,7 +1716,7 @@ def ring_checks(rings, shells, out):
         r, t, length = sl["radius"], sl["thickness"], sl["length"]
         x = ring["x"]
         inside = 0 < x < length
-        out.append({"id": f"en1999.1-5.stiffener-position.{ring['id']}", "utilization": abs(x) / max(length, 1e-9), "status": "pass" if inside else "fail"})
+        out.append({"id": f"en1999.1-5.stiffener-position.{ring['id']}", "utilization": 0.0 if inside else abs(x) / max(length, 1e-9), "status": "info" if inside else "fail"})
         b_e = (0.0 if factor is None else factor) * math.sqrt(r * t)
         a_s, a_b = b_e * t, ring["depth"] * ring["thickness"]
         z_b = 0.5 * t + 0.5 * ring["depth"]
@@ -1541,11 +1725,11 @@ def ring_checks(rings, shells, out):
         at = sorted({o["x"] for o in rings if o["shellId"] == sl["id"] and 0 < o["x"] < length})
         before = max([v for v in at if v < x] + [0.0])
         after = min([v for v in at if v > x] + [length])
-        sigma = max(math.hypot(e[3], e[4]) for _, e in uls_combos(proxy(sl["id"], length, sl["actions"])))
+        sigma = max(math.hypot(e[3], e[4]) for _, e in uls_combos(stress_proxy(sl["id"], length, sl["actions"])))
         w_ed = sigma * t / max(r, 1e-9) * 0.5 * (after - before)
         w_cr = 3 * E * inertia / max(r ** 3, 1e-18)
         u = gamma_r * w_ed / max(w_cr, 1e-9)
-        out.append({"id": f"en1999.1-5.stiffener.{ring['id']}", "utilization": u, "status": ("unverifiedBasis" if LIMIT.within_limit(u) else "fail")})
+        out.append({"id": f"en1999.1-5.stiffener.{ring['id']}", "utilization": u, "status": "unverifiedBasis"})
 
 
 def torsion_modulus(s):
@@ -1563,8 +1747,9 @@ def torsion_modulus(s):
 def patch_rd(hw, tw, bf, tf, ss, a_sp, fo):
     if hw <= 0 or tw <= 0:
         return 0.0
-    kf = 6.0 + (2.0 * (hw / a_sp) ** 2 if a_sp > 0 else 0.0)
-    fcr = 0.9 * kf * E * tw ** 3 / hw
+    k0, k1, c_cr, chi0, m2f, m2_from = TRANSVERSE
+    kf = k0 + (k1 * (hw / a_sp) ** 2 if a_sp > 0 else 0.0)
+    fcr = c_cr * kf * E * tw ** 3 / hw
     m1 = bf / tw
     cap = a_sp if a_sp > 0 else math.inf
 
@@ -1573,28 +1758,29 @@ def patch_rd(hw, tw, bf, tf, ss, a_sp, fo):
 
     l = ly(0.0)
     lf = math.sqrt(l * tw * fo / fcr)
-    if lf > 0.5:
-        l = ly(0.02 * (hw / max(tf, 1e-12)) ** 2)
+    if lf > m2_from:
+        l = ly(m2f * (hw / max(tf, 1e-12)) ** 2)
         lf = math.sqrt(l * tw * fo / fcr)
-    chi = min(0.5 / max(lf, 1e-9), 1.0)
+    chi = min(chi0 / max(lf, 1e-9), 1.0)
     return fo * chi * l * tw / GM1
 
 
 def bolt_shear(grade, d, gm2):
     f = FU[grade.lower()]
     if grade.lower().startswith("rivet-"):
-        return 0.6 * f * math.pi / 4 * d0_of(d) ** 2 / gm2
-    return (0.5 if grade == "10.9" else 0.6) * f * stress_area(d) / gm2
+        return ndp("bolt.alpha-v") * f * math.pi / 4 * d0_of(d) ** 2 / gm2
+    return ndp("bolt.alpha-v-10-9" if grade == "10.9" else "bolt.alpha-v") * f * stress_area(d) / gm2
 
 
 def bolt_bearing(e1, p1, e2, d, t, fu, fub, gm2):
     d0 = d0_of(d)
-    ab = max(0.0, min(e1 / (3 * d0), p1 / (3 * d0) - 0.25, fub / fu, 1.0))
-    return max(0.0, min(2.8 * e2 / d0 - 1.7, 2.5)) * ab * fu * d * t / gm2
+    divisor = ndp("bolt.alpha-b-divisor")
+    ab = max(0.0, min(e1 / (divisor * d0), p1 / (divisor * d0) - ndp("bolt.alpha-b-offset"), fub / fu, 1.0))
+    return max(0.0, min(ndp("bolt.k1-slope") * e2 / d0 - ndp("bolt.k1-offset"), ndp("bolt.k1-max"))) * ab * fu * d * t / gm2
 
 
 def bolt_tension(grade, d, gm2):
-    return 0.9 * FU[grade.lower()] * stress_area(d) / gm2
+    return ndp("bolt.k2") * FU[grade.lower()] * stress_area(d) / gm2
 
 
 def sn_corner_d(dc, m1):
@@ -1612,7 +1798,7 @@ def damage_block(ds, n, dc, m1, m2, gff, gmf):
 
 def sigma_x_cr(r, t, L):
     w = L / math.sqrt(r * t)
-    cx = max(1.36 - 1.83 / w + 2.07 / w ** 2, 0.1) if w < 1.7 else 1.0 if w <= 0.5 * r / t else max(1 + 0.2 * (1 - 2 * w / (r / t)), 0.6)
+    cx = max(ndp("shell-cx.constant") - ndp("shell-cx.linear") / w + ndp("shell-cx.square") / w ** 2, ndp("shell-cx.floor")) if w < ndp("shell-regime.short") else 1.0 if w <= ndp("shell-regime.long-per-r-over-t") * r / t else max(1 + ndp("shell-cx.long-factor") * (1 - 2 * w / (r / t)), ndp("shell-cx.long-floor"))
     return 0.605 * E * cx * t / r
 
 
@@ -1631,7 +1817,7 @@ VECTORS = {
     "fire_step": lambda th0, amv, dur: member_temperature(amv, dur, th0) - th0,
     "sigma_x_rcr": sigma_x_cr,
     "haz_width": haz_width,
-    "shear_rho": lambda r, fo, hw, a: (lambda lw: 1.0 if lw <= 0.83 else 0.83 / lw)(0.35 * r * math.sqrt(fo / E) * math.sqrt(5.34 / ((5.34 + 4 * (hw / a) ** 2 if a >= hw else 4.0 + 5.34 * (hw / a) ** 2) if a > 0 else 5.34))),
+    "shear_rho": lambda r, fo, hw, a: web_rho_v(r, fo, hw, a),
     "haz_width_for": lambda t, process, tj: haz_width_for({"thickness": t, "weldProcess": process, "weldTJunction": tj}),
     "patch_rd": patch_rd,
     "stress_area": stress_area,
@@ -1663,7 +1849,7 @@ def evaluate(doc):
             free_member_checks(m, s, mat, annex, vertices, out)
         elif s and mat:
             rm, rs = apply_runs(m, s, [r for r in runs if r["memberId"] == m["id"]])
-            member_checks(rm, rs, mat, annex, out, [v["position"] for v in doc.get("transverseStiffeners", []) if v["girderId"] == m["id"]])
+            member_checks(rm, resisting(rs), mat, annex, out, [v["position"] for v in doc.get("transverseStiffeners", []) if v["girderId"] == m["id"]])
     for c in doc.get("connections", []):
         mat = mats.get(c["materialId"])
         if mat:
@@ -1673,7 +1859,7 @@ def evaluate(doc):
         s = secs.get(m["sectionId"]) if m else None
         mat = mats.get(m["materialId"]) if m else None
         if m and s and mat:
-            fire_checks(f, m, s, mat, out, next((q for q in doc.get("fireInsulations", []) if q["fireId"] == f["id"]), None))
+            fire_checks(f, m, resisting(s), mat, out, next((q for q in doc.get("fireInsulations", []) if q["fireId"] == f["id"]), None))
     for fd in doc.get("fatigueDetails", []):
         fatigue_checks(fd, mems.get(fd["memberId"]), annex, out)
     categories = doc.get("fatigueCategories", [])
@@ -1687,20 +1873,26 @@ def evaluate(doc):
         if mat:
             profile = next(({"pitch": q["pitch"], "top": q["topFlange"], "bottom": q["bottomFlange"], "height": q["webHeight"]} for q in doc.get("sheetProfiles", []) if q["sheetId"] == sh["id"]), None)
             sheet_checks(sh, mat, out, profile)
+    named = {c["memberId"] for c in doc.get("fireScenarios", [])}
+    for kind in ("members", "connections", "coldFormed", "shells"):
+        for owner in doc.get(kind, []):
+            if kind != "members" or owner["id"] not in named:
+                out.extend({"id": f"en1999.1-2.fire-action.{owner['id']}.{a['id']}", "utilization": 0.0, "status": "unverifiedBasis"} for a in owner["actions"] if a["kind"] == "fire")
     fire_ids = {c["id"] for c in doc.get("fireScenarios", [])}
     for q in doc.get("fireInsulations", []):
         if q["fireId"] not in fire_ids:
             out.append({"id": f"en1999.1-2.insulation-ref.{q['id']}", "utilization": 1.0, "status": "fail"})
         else:
-            ok = q["thickness"] >= 0 and (q["thickness"] <= 0 or all(q[k] > 0 for k in ("conductivity", "specificHeat", "density")))
-            out.append({"id": f"en1999.1-2.insulation.{q['id']}", "utilization": 0.0 if ok else 2.0, "status": "pass" if ok else "fail"})
+            ok = all(0 < q[k] <= limit for k, limit in (("thickness", 1e4), ("conductivity", 1e3), ("specificHeat", 1e5), ("density", 23e3)))
+            out.append({"id": f"en1999.1-2.insulation.{q['id']}", "utilization": 0.0 if ok else 2.0, "status": "info" if ok else "fail"})
     sheet_ids = {c["id"] for c in doc.get("coldFormed", [])}
     for q in doc.get("sheetProfiles", []):
         if q["sheetId"] not in sheet_ids:
             out.append({"id": f"en1999.1-4.profile-ref.{q['id']}", "utilization": 1.0, "status": "fail"})
         else:
-            ok = q["topFlange"] > 0 and q["bottomFlange"] > 0 and q["webHeight"] > 0 and q["pitch"] >= q["topFlange"] + q["bottomFlange"]
-            out.append({"id": f"en1999.1-4.profile.{q['id']}", "utilization": (q["topFlange"] + q["bottomFlange"]) / max(q["pitch"], 1e-9), "status": "pass" if ok else "fail"})
+            ok = all(0 < q[k] <= 1e4 for k in ("pitch", "topFlange", "bottomFlange", "webHeight")) and q["pitch"] >= q["topFlange"] + q["bottomFlange"]
+            u = (q["topFlange"] + q["bottomFlange"]) / max(q["pitch"], 1e-9)
+            out.append({"id": f"en1999.1-4.profile.{q['id']}", "utilization": 0.0 if ok else max(u, 1.0), "status": "info" if ok else "fail"})
     for sl in doc.get("shells", []):
         mat = mats.get(sl["materialId"])
         if mat:
@@ -1709,9 +1901,96 @@ def evaluate(doc):
     return {"checks": out}
 
 
+def web_edits(path):
+    """🌍️ The edits a visitor of the web page makes in the example it opens: every named row of the fixture is recomputed after its edit; returns the list of mismatches."""
+    global SOLID
+    SOLID = True
+    path = pathlib.Path(path)
+    fixture = json.load(open(path, encoding="utf-8"))
+    example = path.parent / fixture["document"]
+    failures = []
+    for edit in fixture["edits"]:
+        doc = json.load(open(example, encoding="utf-8"))
+        for change in edit["changes"]:
+            row = next(row for row in doc[change["collection"]] if row["id"] == change["id"])
+            assert change["field"] in row
+            row[change["field"]] = change["value"]
+        got = {c["id"]: c["utilization"] for c in evaluate(doc)["checks"]}
+        for name, expected in edit["utilisation"].items():
+            if abs(got[name] - expected) > 5e-4:
+                failures.append(f"{edit['name']}: {name}: expected {expected} got {got[name]}")
+    return failures
+
+
+def combination_vectors(shared, own):
+    """🧮️ The combinations of this norm against the shared vectors of the EN 1990 rule (Eq. 6.10: xi = 1) and against its own cases (6.10a/b, fire with psi2). Permanent loads of one source are one action; accidental loads act one at a time as an action of kind `fire`. Returns the differences and the situations without a counterpart in this norm."""
+    global GG, GQ, XI
+    names = ("nK", "vYK", "mYK")
+    slots = (0, 1, 3)
+    xi, off, skipped, compared = XI, [], [], 0
+    GG, GQ = (shared["factors"]["fundamental"][k] for k in ("permanentSup", "variable"))
+    assert GG_INF == shared["factors"]["fundamental"]["permanentInf"]
+    RELIABILITY["k_fi"] = 1.0
+
+    def members(case):
+        rows = {}
+        for load in case["loads"]:
+            values = {n: e["characteristic"][load["id"]] for n, e in zip(names, case["effects"])}
+            key = load["source"] if load["class"] == "permanent" else load["id"]
+            kind = {"variable": "imposed", "accidental": "fire"}.get(load["class"], "permanent")
+            row = rows.setdefault(key, {"id": key, "kind": kind, "category": "vector:" + load["id"], **dict.fromkeys(("gKLine", "qKLine", "nK", "vYK", "vZK", "mYK", "mZK", "torsionK", "localLoadK"), 0.0)})
+            for n, v in values.items():
+                row[n] += v
+            if load.get("psi"):
+                PSI["vector:" + load["id"]] = tuple(load["psi"])
+        fires = [r for r in rows.values() if r["kind"] == "fire"]
+        rest = [r for r in rows.values() if r["kind"] != "fire"]
+        return [{"id": "vector", "length": 1.0, "support": "simplySupported", "actions": rest + event} for event in ([[f] for f in fires] or [[]])]
+
+    def compare(name, case, expected, combos):
+        nonlocal compared
+        column = {e["id"]: slot for e, slot in zip(case["effects"], slots)}
+        weights = {i["id"]: i["weights"] for i in case["interactions"]}
+        peaks = {e: (max(c[column[e]] for c in combos), min(c[column[e]] for c in combos)) for e in expected["effects"]}
+        pairs = [(f"{e}.{side}", got, expected["effects"][e][side]["value"]) for e in peaks for side, got in zip(("max", "min"), peaks[e])]
+        pairs += [(i, max(sum(w * c[column[e]] for e, w in weights[i].items()) for c in combos), v["value"]) for i, v in expected.get("interactions", {}).items()]
+        pairs += [(f"{e}.utilisation", max(peaks[e][0] / r["positive"], -peaks[e][1] / r["negative"]), expected["utilisations"][e]) for e, r in expected.get("resistances", {}).items()]
+        compared += len(pairs)
+        off.extend({"case": name, "target": t, "got": g, "expected": v} for t, g, v in pairs if abs(g - v) > 1e-8 * max(1.0, abs(v)))
+
+    def combos_of(case, situation):
+        found = []
+        for member in members(case):
+            found += {"fundamental": lambda: [e for _, e in uls_combos(member)], "accidental": lambda: fire_combos(member)}.get(situation, lambda: sls_combos(member, situation))()
+        return found
+
+    by_id = {case["id"]: case for case in shared["cases"]}
+    XI = 1.0
+    for case in shared["cases"]:
+        for expected in case["situations"]:
+            situation = expected["situation"]
+            if situation in ("equilibrium", "seismic", "accidental"):
+                skipped.append(f"{case['id']}/{situation}")
+            else:
+                compare(f"{case['id']}/{situation}", case, expected, combos_of(case, situation))
+    XI = own["xi"]
+    for expected in own["cases"]:
+        case = by_id[expected["shared"]]
+        compare(expected["id"], case, expected, combos_of(case, expected["situation"]))
+    XI = xi
+    return {"compared": compared, "skipped": skipped, "failures": off}
+
+
 if __name__ == "__main__":
+    if len(sys.argv) > 3 and sys.argv[1] == "--combination-vectors":
+        print(json.dumps(combination_vectors(*(json.load(open(path, encoding="utf-8")) for path in sys.argv[2:4])), ensure_ascii=False))
+        sys.exit(0)
     if len(sys.argv) > 2 and sys.argv[1] == "--vectors":
         bad = run_vectors(sys.argv[2])
+        print(json.dumps({"failures": bad}))
+        sys.exit(1 if bad else 0)
+    if len(sys.argv) > 2 and sys.argv[1] == "--web-edits":
+        bad = web_edits(sys.argv[2])
         print(json.dumps({"failures": bad}))
         sys.exit(1 if bad else 0)
     args = [a for a in sys.argv[1:] if a != "--json"]

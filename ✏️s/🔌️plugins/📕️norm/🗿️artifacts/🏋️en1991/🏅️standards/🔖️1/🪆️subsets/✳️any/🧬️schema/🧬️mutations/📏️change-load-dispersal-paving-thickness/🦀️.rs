@@ -13,7 +13,7 @@ pub struct ChangeLoadDispersalPavingThickness {
     pub new_pavement_thickness: f64,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeLoadDispersalPavingThickness where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_load_dispersal_paving_thickness::ChangeLoadDispersalPavingThickness> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeLoadDispersalPavingThickness where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeLoadDispersalPavingThickness> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "load-dispersal-paving-thickness",
@@ -29,12 +29,12 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeLoadDispersalPavin
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeLoadDispersalPavingThickness where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_load_dispersal_paving_thickness::ChangeLoadDispersalPavingThickness> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeLoadDispersalPavingThickness where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeLoadDispersalPavingThickness> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<semio_s_artifact_norm_en1991_diff::En1991Diff> {
-        crate::change_load_dispersal_paving_thickness::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        crate::change_load_dispersal_paving_thickness::inverse::inverse(self, base)
+        inverse::inverse(self, base)
     }
 }
 

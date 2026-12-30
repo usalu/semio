@@ -1,0 +1,32 @@
+[
+  {
+    "owner": "object-model",
+    "name": "default_columns",
+    "expected": 1728
+  },
+  {
+    "owner": "object-model",
+    "name": "default_end_of_block",
+    "expected": true
+  },
+  {
+    "owner": "navigation",
+    "name": "one",
+    "expected": 1
+  },
+  {
+    "owner": "document-metadata",
+    "name": "one",
+    "expected": 1
+  },
+  {
+    "owner": "document-metadata",
+    "name": "all_permissions",
+    "expected": -1
+  },
+  {
+    "owner": "document-metadata",
+    "name": "yes",
+    "expected": true
+  }
+]

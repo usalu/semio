@@ -1,4 +1,4 @@
-//! 🦀️ DIN 4108 exhaustive mutation case — the Rust SUBJECT half. `s.norm.din4108` is a semio-native artifact with no
+//! 🦀️ DIN 4108 exhaustive mutation case — the Rust SUBJECT half. `s.norm-energy.din4108` is a semio-native artifact with no
 //! third-party reader or writer, so its reference is the independent Python implementation registered as the oracle
 //! `din4108-1-python-independent`; this adapter drives this repository's own production dispatch over the whole
 //! `Din4108Mutation` vocabulary — a thermal-protection building: zones with windows, envelope elements with their layer build-ups, and thermal bridges.
@@ -172,7 +172,7 @@ pub fn adapter() -> Adapter {
     #[cfg(feature = "sut")]
     {
         for kind in semio_s_artifact_norm_din4108_mutations::KINDS {
-            built = built.subject(&format!("mutate-{kind}"), subject::mutate(kind.to_string())).subject(&format!("inverse-{kind}"), subject::inverse(kind).expect("valid retained mutation inverse fixture"));
+            built = built.subject(&format!("mutate-{kind}"), subject::mutate(kind.to_string())).subject(&format!("inverse-{kind}"), subject::inverse(kind));
         }
         for row in subject::rows() {
             built = built.subject(&format!("mutate-{row}"), subject::mutate(row));
