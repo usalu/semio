@@ -2,14 +2,28 @@
   "unit": "kWh/(m²·a)",
   "useful": 100,
   "annual_heating_demand": 11500,
-  "gas": {"final": 140, "primary": 154, "e_E": 1.4, "f_P": 1.1, "class": "E"},
-  "heat_pump": {"final": 31, "primary": 56, "e_E": 0.31, "f_P": 1.8, "class": "A"},
+  "gas": {"final": 125, "primary": 138, "e_E": 1.25, "f_P": 1.1, "class": "D"},
+  "heat_pump": {"final": 31, "primary": 47, "e_E": 0.31, "f_P": 1.5, "class": "A"},
   "classes": [["A+", 30], ["A", 50], ["B", 75], ["C", 100], ["D", 130], ["E", 160], ["F", 200], ["G", 250], ["H", null]],
   "boundaries": {"30": "A+", "31": "A", "50": "A", "51": "B", "160": "E", "161": "F", "250": "G", "251": "H"},
   "forbidden_source": ["\\;[\\mathrm", "\\,[\\mathrm", "Delta Theta", "Delta-Theta", "vartheta", "Q_{Senke}", "Q_{Quelle}"],
   "chapters": ["🏷️certificate", "🧪️practice"],
   "narration_values": {
-    "🏷️certificate": {"gas": ["140\\,\\mathrm{kWh/(m^2\\,a)}", "100\\,\\mathrm{kWh/(m^2\\,a)}", "40\\,\\mathrm{kWh/(m^2\\,a)}"], "wp": ["31\\,\\mathrm{kWh/(m^2\\,a)}"]},
-    "🧪️practice": {"zahlen_zaehler": ["Q_{E}=140\\,\\mathrm{kWh/(m^2\\,a)}"], "zahlen_quelle": ["Q_{P}=154\\,\\mathrm{kWh/(m^2\\,a)}"], "zahlen_wp": ["Q_{E}=31\\,\\mathrm{kWh/(m^2\\,a)}"], "zahlen_wp_quelle": ["Q_{P}=56\\,\\mathrm{kWh/(m^2\\,a)}"]}
+    "🏷️certificate": {"gas": ["125\\,\\mathrm{kWh/(m^2\\,a)}", "$100$", "25\\,\\mathrm{kWh/(m^2\\,a)}"], "wp": ["31\\,\\mathrm{kWh/(m^2\\,a)}"]},
+    "🧪️practice": {"zahlen_zaehler": ["Q_{E}=125\\,\\mathrm{kWh/(m^2\\,a)}"], "zahlen_quelle": ["Q_{P}=138\\,\\mathrm{kWh/(m^2\\,a)}"], "zahlen_wp": ["Q_{E}=31\\,\\mathrm{kWh/(m^2\\,a)}"], "zahlen_wp_quelle": ["Q_{P}=47\\,\\mathrm{kWh/(m^2\\,a)}"]}
+  },
+  "built_house": {
+    "limit": 89,
+    "mandatory_details": {"art_wert": ["$47\\,\\mathrm{kWh/(m^2\\,a)}$"], "traeger": ["electricity for the heat pump", "Strom für die Wärmepumpe"]},
+    "forbidden_in_mandatory_details": ["138", "Erdgas", "natural gas"],
+    "announced": {"🏭️primary-energy": {"gaskessel": ["bauen wir mit Wärmepumpe", "we build with a heat pump"]}, "🏷️certificate": {"gas": ["Zum Vergleich", "For comparison"], "wp": ["Gebaut wird", "will be built"]}, "🧪️practice": {"zahlen_zaehler": ["Zum Vergleich", "For comparison"], "zahlen_wp": ["Unser Haus", "Our house"]}},
+    "advertisement_source": ["tr(\"15 November 2027\", \"15.11.2027\")", "body_text(\"2027\"", "tr(\"Demand-based certificate\", \"Bedarfsausweis\")", "tr(\"Electricity (heat pump)\", \"Strom (Wärmepumpe)\")", "v_prim.animate.set_value(WP_PRIM)", "v_scale.animate.set_value(WP_END)", "_class_badge(wp_letter, wp_color, badge_spot"],
+    "closing_source": ["speech = _class_chip(wp_class, wp_colour", "_scenery.outdoor_unit(", "shared-electricity-meter-run"],
+    "closing_forbidden": ["shared-gas-meter-run", "shared-boiler", "tank = energy_tank("],
+    "closing_scene": {"station = fitted_staffage(\"shared-diesel-generator-rated\"": 1, "_scenery.outdoor_unit(": 2, "tr(\"Gas boiler (comparison)\", \"Gaskessel (Vergleich)\")": 1, "tr(\"Our house\", \"Unser Haus\")": 1, "FadeIn(gas_tags[0])": 1, "FadeIn(gas_tags[1])": 1},
+    "source_glyph_scene": "Beat2_Primaerenergiefaktor",
+    "not_ours": "(?i)\\b(unser(e|en|em|er|es)?|our)\\s+(\\w+\\s+){0,2}(gas\\b|gas-\\w*kessel|gaskessel|\\w*kessel|boiler|gas boiler)",
+    "not_ours_examples": {"Unserem neuen Kessel genügen": true, "für unseren Gas-Brennwertkessel": true, "for our new boiler": true, "our condensing gas boiler": true, "Einem neuen Kessel genügen": false, "Unser Haus bekommt aber die Wärmepumpe": false},
+    "option_clauses": {"latent": ["Einem neuen Kessel genügen", "enough for a new boiler"], "gas": ["für einen Gas-Brennwertkessel", "for a condensing gas boiler"]}
   }
 }

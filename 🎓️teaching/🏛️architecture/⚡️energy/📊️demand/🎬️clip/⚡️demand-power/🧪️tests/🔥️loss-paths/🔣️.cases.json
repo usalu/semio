@@ -1,0 +1,7 @@
+{
+  "house": { "center": [-2.25, 0.5, 0.0], "scale": 1.0 },
+  "paths": 3,
+  "maxLength": 0.6,
+  "maxCurve": 0.000001,
+  "maxTiltDeg": 0.1
+}

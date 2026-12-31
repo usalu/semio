@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "tolerance": 0.004,
+  "markerSize": 0.012,
+  "degree": {
+    "reference": "20 °C",
+    "formulas": ["20\\;^{\\circ}\\mathrm{C}", "5\\;^{\\circ}\\mathrm{C}", "-12\\;^\\circ\\mathrm{C}", "20\\,\\mathrm{°C}", "20\\,°\\mathrm{C}"]
+  },
+  "sign": {
+    "reference": "−12",
+    "tolerance": 0.025,
+    "leading": ["-12", "\\theta = -12", "\\approx -12", "3 \\cdot -12"],
+    "between": ["5 - 12", "x - 12"],
+    "betweenGapPerCap": 0.3
+  },
+  "joint": {
+    "minimumGapPerCap": 0.15,
+    "maximumGapPerCap": 0.3,
+    "captions": ["also $\\dot{Q}_{C}$.", "also $c_{p,a}$.", "also $F_{F}$, dann", "also $\\rho$, dann", "also ($\\rho$)"]
+  }
+}

@@ -20,7 +20,7 @@ SEL = "︎️"
 def parse(subject):
     s = subject.strip()
     stripped = "".join(c for c in s if c not in SEL)
-    m = re.match(r"^(.+🎆\d{2}🌙\d{2}☀\d{2})🚩(\d+)$", stripped)
+    m = re.match(r"^(.+?🎆\d{2}🌙\d{2}☀\d{2})🚩(\d+)(?:\s.*)?$", stripped)
     if not m:
         return None
     return {"nnn": int(m.group(2)), "stripped": m.group(1), "original": s}
@@ -31,8 +31,7 @@ def line1(subject):
     if not p:
         return None
     o = p["original"]
-    cut = o.rfind("🚩")
-    return o[:cut]
+    return o[:o.find("🚩")]
 
 
 def numeric(subject):

@@ -1,0 +1,19 @@
+{
+  "id": "2026/11/26/FIX-DEMAND-RECHEN-GROUND-LINE",
+  "title": "Demand Rechenbeispiel Ground Line",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-26T14:28:53.132401+00:00",
+  "goal": "ANIMATE",
+  "prompt": "Beat3 Gaskessel/Wärmepumpe: red ground line below house, outer floor underside.",
+  "note": "Created manually: repo MCP unavailable in this Cursor session.",
+  "closed": "2026-11-26T14:29:08.420349+00:00",
+  "summary": "Rechenbeispiel: red ground on floor underside for both plant panels (and Beat4).",
+  "files": [
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🏭️primary-energy/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🏭️primary-energy/🧪️tests/🟫rechen-ground/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🏭️primary-energy/🧪️tests/🟫rechen-ground/🔣️.cases.json",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-RECHEN-GROUND-LINE/📓️rechen-ground.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-RECHEN-GROUND-LINE/SUMMARY.md"
+  ]
+}

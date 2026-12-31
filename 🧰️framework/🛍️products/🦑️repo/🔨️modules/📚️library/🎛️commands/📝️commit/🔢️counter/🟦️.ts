@@ -3,7 +3,7 @@ import { normalizeEmojiPresentation } from "../🔣️emoji-presentation/🟦️
 import { git } from "../🌳️git/🟦️.ts";
 import {refuseCommitV1} from "../📖️texts/🟦️.ts";
 
-const COUNTER_RE = /^(.+🎆️[\uFE0E\uFE0F]?\d{2}🌙️[\uFE0E\uFE0F]?\d{2}☀️[\uFE0E\uFE0F]?\d{2})🚩️[\uFE0E\uFE0F]?(\d+)$/u;
+const COUNTER_RE = /^(.+?\u{1F386}[︎️]?\d{2}\u{1F319}[︎️]?\d{2}☀[︎️]?\d{2})\u{1F6A9}[︎️]?(\d+)(?:\s.*)?$/u;
 
 const BUNDLE_TAG_RE = /^(.+🎆️[\uFE0E\uFE0F]?\d{2}🌙️[\uFE0E\uFE0F]?\d{2}☀️[\uFE0E\uFE0F]?\d{2})🚩️[\uFE0E\uFE0F]?$/u;
 

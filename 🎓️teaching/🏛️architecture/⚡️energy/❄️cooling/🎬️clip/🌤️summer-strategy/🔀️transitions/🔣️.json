@@ -3,6 +3,51 @@
   "version": 1,
   "transitions": [
     {
+      "id": "cooling.summer-strategy.shading.rays-to-blinds",
+      "intent": "transformation",
+      "source": {
+        "entity": "cooling.summer-strategy.shading.rays",
+        "revision": 1,
+        "sampling": "snapshot",
+        "view": null,
+        "scale": null,
+        "pose": null,
+        "scenario": null
+      },
+      "target": {
+        "entity": "cooling.summer-strategy.shading.stopped-rays",
+        "revision": 1,
+        "sampling": "snapshot",
+        "view": null,
+        "scale": null,
+        "pose": null,
+        "scenario": null
+      },
+      "relation": "many-to-many",
+      "recipe": "replace",
+      "copy": false,
+      "timing": {
+        "duration": 1.8,
+        "easing": "smooth",
+        "lag": 0.0,
+        "limit": null
+      },
+      "placement": {
+        "space": "scene",
+        "anchor": "center",
+        "fit": "contain",
+        "uniform": true
+      },
+      "final": {
+        "pathArc": 0.0,
+        "dip": 0.0,
+        "ghost": 0.0
+      },
+      "correspondence": {
+        "kind": "order"
+      }
+    },
+    {
       "id": "cooling.summer-strategy.reserve.natural-to-mechanical-chip",
       "intent": "transformation",
       "source": {

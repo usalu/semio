@@ -1536,7 +1536,7 @@
       "id": "ventilation.volume.flow.person-0",
       "intent": "abstraction",
       "source": {
-        "entity": "ventilation.volume.flow.person-0-still",
+        "entity": "ventilation.volume.flow.person-0-frame",
         "revision": 1,
         "sampling": "snapshot",
         "view": null,
@@ -1581,7 +1581,7 @@
       "id": "ventilation.volume.flow.person-1",
       "intent": "abstraction",
       "source": {
-        "entity": "ventilation.volume.flow.person-1-still",
+        "entity": "ventilation.volume.flow.person-1-frame",
         "revision": 1,
         "sampling": "snapshot",
         "view": null,
@@ -1626,7 +1626,7 @@
       "id": "ventilation.volume.flow.person-2",
       "intent": "abstraction",
       "source": {
-        "entity": "ventilation.volume.flow.person-2-still",
+        "entity": "ventilation.volume.flow.person-2-frame",
         "revision": 1,
         "sampling": "snapshot",
         "view": null,
@@ -1671,7 +1671,7 @@
       "id": "ventilation.volume.flow.person-3",
       "intent": "abstraction",
       "source": {
-        "entity": "ventilation.volume.flow.person-3-still",
+        "entity": "ventilation.volume.flow.person-3-frame",
         "revision": 1,
         "sampling": "snapshot",
         "view": null,

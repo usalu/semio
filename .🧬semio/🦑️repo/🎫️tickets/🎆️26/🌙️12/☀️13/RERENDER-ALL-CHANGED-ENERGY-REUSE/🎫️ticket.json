@@ -1,0 +1,22 @@
+{
+  "id": "2026/12/13/RERENDER-ALL-CHANGED-ENERGY-REUSE",
+  "title": "Re-render All Changed Energy Reuse",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-12-13T21:09:28.866580+00:00",
+  "goal": "ANIMATE",
+  "prompt": "render all videos that has changes, reuse the untouched scenes",
+  "note": "Created manually: repo MCP unavailable.",
+  "closed": "2026-12-13T23:27:02.974404+00:00",
+  "summary": "Re-rendered changed energy chapters with segment reuse; republished all five DE speaker masters.",
+  "files": [
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️13/RERENDER-ALL-CHANGED-ENERGY-REUSE/CHANGED.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️13/RERENDER-ALL-CHANGED-ENERGY-REUSE/GOALS.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️13/RERENDER-ALL-CHANGED-ENERGY-REUSE/SUMMARY.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️13/RERENDER-ALL-CHANGED-ENERGY-REUSE/WHERE.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️13/RERENDER-ALL-CHANGED-ENERGY-REUSE/fixup.sh",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️13/RERENDER-ALL-CHANGED-ENERGY-REUSE/plan.json",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️13/RERENDER-ALL-CHANGED-ENERGY-REUSE/render-all.sh",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️13/RERENDER-ALL-CHANGED-ENERGY-REUSE/🎫️ticket.json"
+  ]
+}

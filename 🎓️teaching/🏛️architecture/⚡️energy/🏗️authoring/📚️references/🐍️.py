@@ -2,7 +2,7 @@
 
 The data live in ``🔣️.json`` (schema ``🧬️schema/🔣️.schema.json``); scenes, quizzes and the guard test only ever see the strings built here.
 
-@see https://www.gesetze-im-internet.de/geg/BJNR172810020.html — the law as renamed GModG
+@see https://www.recht.bund.de/bgbl/1/2026/226/VO.html — the GModG in the version of 1 January 2027
 """
 
 from __future__ import annotations

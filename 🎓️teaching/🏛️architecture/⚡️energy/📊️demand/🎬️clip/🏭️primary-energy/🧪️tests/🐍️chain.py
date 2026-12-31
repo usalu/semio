@@ -56,9 +56,15 @@ class Chain(unittest.TestCase):
 
     def test_reference_limit(self):
         limit = VECTORS["limit"]
-        self.assertEqual(PRIMARY.Q_REF, limit["reference"])
-        self.assertAlmostEqual(PRIMARY.REF_SHARE, limit["share"])
-        self.assertEqual(PRIMARY.Q_LIMIT, limit["value"])
+        s = VECTORS["stages"]
+        generated = VECTORS["useful"] * float(np.prod([s["emission"], s["distribution"], s["storage"]]))
+        self.assertEqual(round(generated), limit["generated"])
+        self.assertEqual(round(limit["generated"] * limit["factor"]), limit["value"])
+        self.assertAlmostEqual(PRIMARY.F_P_REF, limit["factor"])
+        self.assertEqual(PRIMARY.Q_REF, limit["value"])
+        self.assertLess(PRIMARY.Q_PRIM_WP, limit["value"])
+        self.assertGreater(PRIMARY.Q_PRIM_GAS, limit["value"])
+        self.assertEqual([list(step) for step in PRIMARY.BIO_STEPS], VECTORS["bioSteps"])
 
     def test_narration_math_is_balanced_and_the_notation_is_clean(self):
         patterns = [re.compile(p) for p in VECTORS["forbiddenPatterns"]]

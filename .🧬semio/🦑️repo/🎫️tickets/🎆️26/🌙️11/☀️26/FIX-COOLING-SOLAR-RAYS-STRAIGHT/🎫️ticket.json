@@ -1,0 +1,17 @@
+{
+  "id": "2026/11/26/FIX-COOLING-SOLAR-RAYS-STRAIGHT",
+  "title": "Straighten Cooling Solar Radiation Rays",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-26T10:49:36.640494+00:00",
+  "goal": "ANIMATE",
+  "prompt": "In Kühlung Direkte Sonnenstrahlung scene one sun radiation is curved — make it straight.",
+  "note": "Created manually: repo MCP unavailable in this Cursor session.",
+  "files": [
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/☀️solar-radiation/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/☀️solar-radiation/🧪️tests/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/☀️solar-radiation/🧪️tests/🔣️.cases.json"
+  ],
+  "closed": "2026-11-26T10:50:19.055565+00:00",
+  "summary": "Removed sine-wave em_wave overlay from Beat1 Direkte Sonnenstrahlung; all sun rays stay straight; EM caption kept."
+}

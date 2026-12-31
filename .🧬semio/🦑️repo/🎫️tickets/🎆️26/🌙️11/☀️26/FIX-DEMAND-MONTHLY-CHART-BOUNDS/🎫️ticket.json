@@ -1,0 +1,19 @@
+{
+  "id": "2026/11/26/FIX-DEMAND-MONTHLY-CHART-BOUNDS",
+  "title": "Demand Monthly Chart Bars Inside Axes",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-26T16:21:31.499653+00:00",
+  "goal": "ANIMATE",
+  "prompt": "Monthly Q chart bars overflow the white x-y axes — contain them fully.",
+  "note": "Created manually: repo MCP unavailable in this Cursor session.",
+  "closed": "2026-11-26T16:21:31.762265+00:00",
+  "summary": "Monatsbilanz chart: inset month centres + 0.90 y-scale keep bars inside axes.",
+  "files": [
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/⚖️regulations/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/⚖️regulations/🧪️tests/📐chart-bounds/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/⚖️regulations/🧪️tests/📐chart-bounds/🔣️.cases.json",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-MONTHLY-CHART-BOUNDS/📓️chart-bounds.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-MONTHLY-CHART-BOUNDS/SUMMARY.md"
+  ]
+}

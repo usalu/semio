@@ -1,0 +1,19 @@
+{
+  "id": "2026/11/26/FIX-DEMAND-RECHEN-FORMULA-KINDS",
+  "title": "Demand Rechenbeispiel Formula Kinds Collision",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-26T19:45:14.246635+00:00",
+  "goal": "ANIMATE",
+  "prompt": "Beat3 Rechenbeispiel: Nutzenergie/Endenergie/Primärenergie labels collide with bottom Q_E·f_P=Q_P formula panel.",
+  "note": "Created manually: repo MCP unavailable in this Cursor session.",
+  "closed": "2026-11-26T19:46:37.378598+00:00",
+  "summary": "Beat3 Rechenbeispiel: kind labels clear of Q_E·f_P=Q_P formula panel.",
+  "files": [
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🏭️primary-energy/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🏭️primary-energy/🧪️tests/🟫rechen-formula-kinds/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🏭️primary-energy/🧪️tests/🟫rechen-formula-kinds/🔣️.cases.json",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-RECHEN-FORMULA-KINDS/📓️rechen-formula-kinds.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-RECHEN-FORMULA-KINDS/SUMMARY.md"
+  ]
+}

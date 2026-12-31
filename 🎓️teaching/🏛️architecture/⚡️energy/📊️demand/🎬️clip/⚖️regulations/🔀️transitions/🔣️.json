@@ -41,7 +41,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -72,7 +73,7 @@
       "recipe": "replace",
       "copy": false,
       "timing": {
-        "duration": 0.8,
+        "duration": 1.4,
         "easing": "smooth",
         "lag": 0.0,
         "limit": null
@@ -86,7 +87,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -117,9 +119,9 @@
       "recipe": "replace",
       "copy": false,
       "timing": {
-        "duration": 0.9473684210526316,
+        "duration": 1.6,
         "easing": "smooth",
-        "lag": 0.09473684210526317,
+        "lag": 0.2,
         "limit": null
       },
       "placement": {
@@ -131,7 +133,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -162,7 +165,7 @@
       "recipe": "replace",
       "copy": false,
       "timing": {
-        "duration": 1.0,
+        "duration": 1.5,
         "easing": "smooth",
         "lag": 0.0,
         "limit": null
@@ -176,7 +179,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -207,7 +211,7 @@
       "recipe": "replace",
       "copy": false,
       "timing": {
-        "duration": 1.0,
+        "duration": 1.5,
         "easing": "smooth",
         "lag": 0.0,
         "limit": null
@@ -221,7 +225,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -252,7 +257,7 @@
       "recipe": "replace",
       "copy": false,
       "timing": {
-        "duration": 1.0,
+        "duration": 1.5,
         "easing": "smooth",
         "lag": 0.0,
         "limit": null
@@ -266,7 +271,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -311,7 +317,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"

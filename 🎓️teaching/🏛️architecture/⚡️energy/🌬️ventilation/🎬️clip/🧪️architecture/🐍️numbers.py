@@ -3,6 +3,7 @@
 import ast
 import importlib
 import json
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -30,6 +31,16 @@ def natural():
 
 class VentilationNumbers(unittest.TestCase):
     """🔢 Tilted window, stack effect and latent hand-over."""
+
+    def test_air_density_belongs_to_a_stated_temperature(self):
+        spec = CASES["airDensity"]
+        for case in spec["cases"]:
+            ideal = spec["pressurePa"] / (spec["gasConstant"] * (273.15 + case["celsius"]))
+            self.assertAlmostEqual(ideal, case["kgM3"], places=3)
+        text = (CHAPTERS / "🌡️heat-flow" / "🐍️.py").read_text(encoding="utf-8")
+        for stated in spec["stated"]:
+            rho, temperature = re.escape(stated["rounded"]).replace(r"\.", "[.,]"), re.escape(f"{stated['celsius']}\\,°\\mathrm{{C}}")
+            self.assertRegex(text, rf"(?s){rho}.{{0,160}}{temperature}|{temperature}.{{0,160}}{rho}")
 
     def test_tilted_window_share_after_five_minutes(self):
         case = CASES["tilt"]
@@ -66,9 +77,14 @@ class VentilationNumbers(unittest.TestCase):
         low, tall, winter = (api["_stack_chain"](2.5, 18.0, 26.0), api["_stack_chain"](4.4, 18.0, 26.0), api["_stack_chain"](4.4, 0.0, 20.0))
         text = narration("🪟️natural", "Beat4_Auftrieb")
         for quoted in (f"{low['rho_e']:.3f}", f"{low['rho_i']:.3f}", f"{low['drho']:.3f}", f"{low['dp']:.1f}", f"{low['v']:.2f}",
-                       f"{low['vdot']:.3f}", f"{round(low['vdot_h'], -1):.0f}", f"{tall['dp']:.1f}", f"{winter['dp']:.1f}",
+                       f"{round(low['vdot_h'], -1):.0f}", f"{tall['dp']:.1f}", f"{winter['dp']:.1f}",
                        f"{winter['dp'] / tall['dp']:.1f}"):
             self.assertIn(quoted, text)
+        # The subtitle rounds the flow to 250 m³/h; the exact step in m³/s stands in the formula panel, set from the same chain.
+        source = (CHAPTERS / "🪟️natural" / "🐍️.py").read_text(encoding="utf-8")
+        panel = source[source.index("def panel_q(s):"):source.index("slab_bottom = ")]
+        self.assertIn(r"{ru(s['vdot'], 3)}\,\mathrm{{m^{{3}}/s}}", panel)
+        self.assertAlmostEqual(low["vdot"], CASES["stack"]["cases"][0]["flowM3S"], places=3)
         self.assertIn(f"{round(RUNNING.Q_LAT_WINTER_W, -1):.0f}", narration("⚙️mechanical", "Beat2_Waermerueckgewinnung"))
 
     def test_latent_load_exists_in_both_seasons(self):

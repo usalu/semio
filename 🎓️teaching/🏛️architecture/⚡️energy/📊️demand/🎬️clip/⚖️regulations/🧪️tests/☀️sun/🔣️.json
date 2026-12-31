@@ -6,16 +6,21 @@
   "cases": [
     {
       "level": 0,
-      "fill_opacity": 0.1
+      "fill_opacity": 0.35
     },
     {
       "level": 0.5,
-      "fill_opacity": 0.25
+      "fill_opacity": 0.675
     },
     {
       "level": 1,
-      "fill_opacity": 0.4
+      "fill_opacity": 1.0
     }
+  ],
+  "year": [
+    {"month": 0.0, "elevation": [20, 24]},
+    {"month": 5.2, "elevation": [54, 60]},
+    {"month": 11.2, "elevation": [19, 21]}
   ],
   "oracle": "Native Manim Cairo silhouette and FadeIn"
 }

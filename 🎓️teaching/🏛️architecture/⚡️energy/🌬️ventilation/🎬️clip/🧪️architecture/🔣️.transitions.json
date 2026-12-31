@@ -18,8 +18,8 @@
     {"id": "ventilation.natural.window-rules.opening-short", "duration": 1.5, "why": "opening chain: 85 % short"},
     {"id": "ventilation.natural.window-rules.outdoor-hot", "duration": 1.6, "why": "outdoor sign flips to hot"},
     {"id": "ventilation.natural.window-rules.outdoor-winter", "duration": 1.5, "why": "outdoor sign flips to winter"},
-    {"id": "ventilation.natural.cross-ventilation.aeff-thin", "duration": 1.3, "why": "A_eff governed by the smallest opening"},
-    {"id": "ventilation.natural.cross-ventilation.aeff-wide-again", "duration": 1.1, "why": "A_eff recovers with the wide opening"},
+    {"id": "ventilation.natural.cross-ventilation.aeff-thin", "duration": 1.5, "why": "A_eff governed by the smallest opening"},
+    {"id": "ventilation.natural.cross-ventilation.aeff-wide-again", "duration": 1.4, "why": "A_eff recovers with the wide opening"},
     {"id": "ventilation.natural.stack-effect.height-token-taller", "duration": 1.6, "why": "stack height 2.5 m to 4.4 m", "frames": {"15": [0, 23], "30": [0, 47]}},
     {"id": "ventilation.mechanical.heat-recovery.winter-bar-share", "duration": 2.0, "why": "WRG share bar 1500 W to 300 W", "frames": {"30": [0, 59], "60": [0, 119]}},
     {"id": "ventilation.mechanical.heat-recovery.winter-value-remaining", "duration": 2.0, "why": "WRG value 1500 W to 300 W", "frames": {"30": [0, 59], "60": [0, 119]}}

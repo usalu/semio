@@ -1,0 +1,17 @@
+{
+  "id": "2026/11/26/FIX-COOLING-THERMAL-MASS-VACUUM-FLASH",
+  "title": "Remove Vacuum Flash From Cooling Thermal Mass",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-26T10:47:43.892252+00:00",
+  "goal": "ANIMATE",
+  "prompt": "In Kühlung thermal-mass scene, unrelated Staubsauger appears for a couple of seconds — remove it.",
+  "note": "Created manually: repo MCP unavailable in this Cursor session.",
+  "files": [
+    "🎓️teaching/🏛️architecture/⚡️energy/🧲️physics/🎬️clip/🧲️fundamentals/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/🧲️physics/🎬️clip/🧲️fundamentals/🧪️tests/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/🧲️physics/🎬️clip/🧲️fundamentals/🧪️tests/🔣️.cases.json"
+  ],
+  "closed": "2026-11-26T10:50:19.055565+00:00",
+  "summary": "Moved Beat6 vacuum teardown before day caption so Kühlung day→lag excerpt no longer flashes the Staubsauger."
+}

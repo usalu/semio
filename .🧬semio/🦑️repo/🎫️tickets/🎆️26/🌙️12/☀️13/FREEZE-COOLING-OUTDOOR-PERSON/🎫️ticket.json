@@ -1,0 +1,21 @@
+{
+  "id": "2026/12/13/FREEZE-COOLING-OUTDOOR-PERSON",
+  "title": "Freeze Cooling Outdoor Person",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-12-13T20:39:43.144800+00:00",
+  "goal": "ANIMATE",
+  "prompt": "in this scene of cooling video dont move the person in outside, he should remain stay",
+  "note": "Created manually: repo MCP unavailable.",
+  "closed": "2026-12-13T20:58:34.804961+00:00",
+  "summary": "Outdoor cooling persons stay still; Cooling_01 and Cooling_02 re-rendered into full master.",
+  "files": [
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️13/FREEZE-COOLING-OUTDOOR-PERSON/CHANGE.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️13/FREEZE-COOLING-OUTDOOR-PERSON/SUMMARY.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️13/FREEZE-COOLING-OUTDOOR-PERSON/WHERE.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️13/FREEZE-COOLING-OUTDOOR-PERSON/render-cooling-02.sh",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️13/FREEZE-COOLING-OUTDOOR-PERSON/render-cooling.sh",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️13/FREEZE-COOLING-OUTDOOR-PERSON/run-tests.sh",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️13/FREEZE-COOLING-OUTDOOR-PERSON/🎫️ticket.json"
+  ]
+}

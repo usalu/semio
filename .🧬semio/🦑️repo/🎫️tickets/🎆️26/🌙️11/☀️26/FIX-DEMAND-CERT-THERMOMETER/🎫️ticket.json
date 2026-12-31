@@ -1,0 +1,20 @@
+{
+  "id": "2026/11/26/FIX-DEMAND-CERT-THERMOMETER",
+  "title": "Demand Certificate Thermometer Scale",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-26T14:30:03.081168+00:00",
+  "goal": "ANIMATE",
+  "prompt": "Norm-Randbedingungen thermometer too big and unnatural shape — scale down and fix proportions.",
+  "note": "Created manually: repo MCP unavailable in this Cursor session.",
+  "closed": "2026-11-26T14:31:06.381032+00:00",
+  "summary": "Certificate norm thermometer smaller; glyph proportions scale with height.",
+  "files": [
+    "🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/🎨️visuals/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🏷️certificate/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🏷️certificate/🧪️tests/🌡️norm-therm/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🏷️certificate/🧪️tests/🌡️norm-therm/🔣️.cases.json",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-CERT-THERMOMETER/📓️norm-therm.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-CERT-THERMOMETER/SUMMARY.md"
+  ]
+}

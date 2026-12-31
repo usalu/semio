@@ -1,0 +1,19 @@
+{
+  "id": "2026/11/26/FIX-DEMAND-VERLUST-THERMO-UP",
+  "title": "Demand Verlustseite Thermometers Higher",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-26T16:18:03.143029+00:00",
+  "goal": "ANIMATE",
+  "prompt": "Move innen/außen thermometers a little higher in Verlustseite beat.",
+  "note": "Created manually: repo MCP unavailable in this Cursor session.",
+  "closed": "2026-11-26T16:18:03.307037+00:00",
+  "summary": "Beat2_Verlustseite thermo pair bottom -1.15 → -0.85.",
+  "files": [
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🔁️recap/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🔁️recap/🧪️tests/🌡️thermo-higher/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🔁️recap/🧪️tests/🌡️thermo-higher/🔣️.cases.json",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-VERLUST-THERMO-UP/📓️thermo-higher.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-VERLUST-THERMO-UP/SUMMARY.md"
+  ]
+}

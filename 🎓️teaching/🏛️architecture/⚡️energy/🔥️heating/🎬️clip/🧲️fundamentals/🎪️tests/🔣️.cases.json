@@ -1,0 +1,202 @@
+{
+  "beat3LoopGuide": {
+    "description": "Beat3_Konvektion air-loop stroke is hidden; circulating particles remain.",
+    "requiredStroke": "opacity=0.0",
+    "forbiddenStroke": "opacity=0.35",
+    "sceneClass": "Beat3_Konvektion",
+    "keepsLoopFlow": "_stream(loop"
+  },
+  "beat5LoopGuide": {
+    "description": "Beat5_Zusammenfassung indoor air-loop stroke is hidden.",
+    "requiredStroke": "opacity=0.0",
+    "forbiddenStroke": "opacity=0.35",
+    "sceneClass": "Beat5_Zusammenfassung"
+  },
+  "stageConstructionDetail": {
+    "description": "Fundamentals shared stage draws floor/roof/wall construction layers, not bare section fill.",
+    "required": [
+      "construction_layers(box(floor), FLOOR_LAYERS, \"top\")",
+      "construction_layers(box(ceiling), ROOF_LAYERS, \"bottom\")",
+      "construction_layers(box(side), PARTITION_LAYERS, \"right\")",
+      "construction_layers(box(wall[\"core\"]), STAGE_WALL_LAYERS, \"left\")",
+      "detail, wall[\"tint\"]"
+    ]
+  },
+  "facadeWindow": {
+    "facadeLeft": -5.75,
+    "facadeCenterY": 1.45,
+    "unitPerMetre": 0.27,
+    "facadeWidthMetres": [
+      13.0,
+      26.0
+    ],
+    "facadeHeightMetres": 6.0,
+    "windowCenter": [
+      -4.4,
+      1.855
+    ],
+    "windowWidthMetres": 2.0,
+    "windowHeightMetres": 1.5,
+    "minWallMargin": 0.15,
+    "tolerance": 1e-09
+  },
+  "stageWall": {
+    "description": "The exterior wall of the shared stage is the 1960 solid wall of Beats 5 and 8: 40 cm at the room metre, layer shares plaster 1.5 / brick 36.5 / render 2 cm.",
+    "thicknessMetres": 0.4,
+    "thicknessTolerance": 0.02,
+    "layerMetres": [
+      0.015,
+      0.365,
+      0.02
+    ],
+    "shareTolerance": 1e-09
+  },
+  "wallProfile": {
+    "description": "Surface temperatures of the 1960 wall and of the renovated wall from the series-resistor network of DIN EN ISO 6946; the numbers are the ones the narration speaks.",
+    "rsi": 0.13,
+    "rse": 0.04,
+    "thetaInside": 20.0,
+    "thetaOutside": 0.0,
+    "old": [
+      {
+        "d": 0.015,
+        "lambda": 0.7
+      },
+      {
+        "d": 0.365,
+        "lambda": 0.75
+      },
+      {
+        "d": 0.02,
+        "lambda": 0.87
+      }
+    ],
+    "insulation": {
+      "d": 0.2,
+      "lambda": 0.035
+    },
+    "expectedOld": {
+      "u": 1.43,
+      "thetaSurfaceInside": 16.3,
+      "thetaSurfaceOutside": 1.1
+    },
+    "expectedNew": {
+      "u": 0.16,
+      "resistance": 6.41,
+      "thetaSurfaceOutside": 0.1
+    },
+    "tolerance": 0.1
+  },
+  "airLoop": {
+    "description": "The air parcel of the convection loop: 31 °C leaving the radiator, 24 °C under the ceiling, 17 °C at the foot of the cold wall; density from the ideal-gas law, 1.225 kg/m³ at 15 °C and 1013.25 hPa (ISA).",
+    "thetaKnots": [
+      31.0,
+      24.0,
+      17.0,
+      17.0,
+      31.0
+    ],
+    "isaTheta": 15.0,
+    "isaDensity": 1.225,
+    "densityTolerance": 0.002,
+    "molarMassAir": 0.0289647
+  },
+  "planck": {
+    "description": "Black-body curves of the radiation beat peak where Wien's displacement law puts them: 0.50 µm for the sun at 5800 K and 9.9 µm for room surfaces at 20 °C.",
+    "sunK": 5800.0,
+    "roomK": 293.15,
+    "peakTolerance": 0.02,
+    "secondRadiationConstantTolerance": 1e-06
+  },
+  "profileCard": {
+    "description": "The profile sheet of Beat 5 takes the whole free band, keeps clear of the formula band and shows every number the narration speaks.",
+    "box": [
+      -6.3,
+      6.3,
+      -1.3,
+      2.5
+    ],
+    "formulaBandTop": -1.55,
+    "narrated": [
+      "20",
+      "16,3",
+      "1,1",
+      "0"
+    ]
+  },
+  "facadeCells": {
+    "description": "The facade of Beat 9 is a grid of 1 m² cells (26 m × 6 m at the widest), the window cells left out.",
+    "columns": 26,
+    "rows": 6,
+    "unitPerMetre": 0.27,
+    "minGlyphGap": 0.03
+  },
+  "beat9WallOverlay": {
+    "description": "Beat 9 wall labels sit on the facade with no red heat-flow texture and no dark plate.",
+    "forbidden": [
+      "_flow_glyph",
+      "pulse_glyphs",
+      "glyphs",
+      "legend",
+      "plate"
+    ],
+    "required": [
+      "a_live",
+      "u_live",
+      "facade"
+    ],
+    "plateOpacity": 0.9,
+    "maxAllowedPlateOpacity": 0.2
+  },
+  "materialColours": {
+    "description": "Insulation keeps the project colour of the conduction clip in the R and U beats.",
+    "conductionNeedle": "INSULATION = PASTEL_YELLOW",
+    "fundamentalsNeedle": "INSULATION = PASTEL_YELLOW"
+  },
+  "beat1Haze": {
+    "description": "Beat 1 starts without a temperature field and lets it grow with the driving difference.",
+    "needles": [
+      "stage[\"haze\"].set_opacity(0.0)",
+      "dt.get_value() / (THETA_I - THETA_E)"
+    ]
+  },
+  "noTexture": {
+    "description": "Standing correction 1 of the author: no hatching, courses or wool fibre in any wall section.",
+    "forbidden": [
+      "layer_texture",
+      "LAYER_TEXTURE",
+      "\"zigzag\""
+    ]
+  },
+  "radiator": {
+    "description": "Standing correction 8: in a section the radiator is the side view at a wall, here the partition opposite the exterior wall.",
+    "cast": "shared-radiator-winter",
+    "forbiddenCast": "shared-radiator-front",
+    "maxWidthToHeight": 0.3,
+    "wallTolerance": 0.02,
+    "frameHalfWidth": 7.11
+  },
+  "dimensionChain": {
+    "description": "The dimension chain under the renovated wall of Beat 6.",
+    "perMetre": 7.0,
+    "height": 2.6,
+    "minGap": 0.1
+  },
+  "facadeArea": {
+    "description": "Net wall area of the Beat 9 facade and the heat flows spoken in the narration.",
+    "wallAreaM2": 72.0,
+    "windows": 2,
+    "deltaTheta": 20.0,
+    "wattsOld": 2060.0,
+    "wattsNew": 230.0,
+    "toleranceW": 2.0
+  },
+  "morphLeftovers": {
+    "description": "Words that morph (20 to 19 degrees, room air to no air, energy arrow to symbol) may not leave their old glyphs behind.",
+    "readouts": [
+      { "text": "innen 20 °C", "digits": 2, "wordGlyphs": 7 },
+      { "text": "außen 0 °C", "digits": 1, "wordGlyphs": 7 }
+    ],
+    "scenes": ["Beat1_DreiWegeDerWaerme", "Beat2_Waermeleitung", "Beat4_Strahlung"]
+  }
+}

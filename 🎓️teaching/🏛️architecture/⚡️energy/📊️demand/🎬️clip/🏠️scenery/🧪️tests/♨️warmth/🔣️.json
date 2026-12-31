@@ -1,0 +1,6 @@
+{
+  "scales": [0.42, 0.8, 1.05, 1.12],
+  "center": [0.0, 0.0, 0.0],
+  "samples": [0.1, 0.4, 0.75, 0.99],
+  "people": ["shared-person-winter", "ventilation-need-reader-upright"]
+}

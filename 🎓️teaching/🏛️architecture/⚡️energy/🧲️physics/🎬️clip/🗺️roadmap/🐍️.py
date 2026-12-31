@@ -29,28 +29,32 @@ class Beat1_Fahrplan(RoadmapScene):
 
     NARRATION = [
         ("intro",
-         "This video follows six steps.",
-         "Dieses Video folgt sechs Schritten."),
+         "In this video we clarify six physical fundamentals, one after the other.",
+         "In diesem Video klären wir sechs physikalische Grundlagen, eine nach der anderen."),
         ("leistung",
-         "First, power and energy: how fast energy flows, and what the kilowatt-hour counts.",
-         "Zuerst Leistung und Energie: wie schnell Energie fließt und was die Kilowattstunde zählt."),
+         "We start with power and energy: how fast does energy flow, and what does a kilowatt-hour count?",
+         "Am Anfang stehen Leistung und Energie: Wie schnell fließt Energie, und was zählt eine Kilowattstunde?"),
         ("erhaltung",
-         "Then energy conservation: nothing is lost, energy only changes its form.",
-         "Dann die Energieerhaltung: Nichts geht verloren, Energie wechselt nur die Form."),
+         "After that we see that no energy is lost. It only changes its form.",
+         "Danach sehen wir, dass keine Energie verloren geht. Sie wechselt nur ihre Form."),
         ("waermepumpe",
-         "Next, the heat pump, which lifts energy to a higher temperature level.",
-         "Danach die Wärmepumpe, die Energie auf ein höheres Temperaturniveau hebt."),
+         "A heat pump can also lift energy to a higher temperature level.",
+         "Eine Wärmepumpe kann Energie außerdem auf ein höheres Temperaturniveau heben."),
         ("strahlung",
-         "Then radiation: short-wave in, long-wave trapped.",
-         "Es folgt die Strahlung: kurzwellig hinein, langwellig gefangen."),
+         "From the sun, energy arrives as radiation: short-wave it gets in, long-wave it stays trapped.",
+         "Von der Sonne kommt Energie als Strahlung: Kurzwellig gelangt sie herein, langwellig bleibt sie gefangen."),
         ("masse",
-         "Then thermal mass, which stores heat and releases it later.",
-         "Dann die thermische Masse, die Wärme speichert und zeitversetzt abgibt."),
+         "Indoors, thermal mass stores this heat and releases it again later.",
+         "Drinnen speichert die thermische Masse diese Wärme und gibt sie zeitversetzt wieder ab."),
         ("latent",
-         "Last, sensible and latent heat.",
-         "Zuletzt sensible und latente Wärme."),
+         "Finally we distinguish between sensible and latent heat.",
+         "Am Ende unterscheiden wir noch zwischen sensibler und latenter Wärme."),
     ]
+    TOPIC_ENDS = ("latent",)
 
+    CARD_HEIGHT = 3.9
+    ROW_Y = 0.35
+    PICTOGRAM_HEIGHT = 1.9
     HEADING = ("The roadmap of this video", "Der Fahrplan des Videos")
     STEPS = [
         {"key": "leistung", "name": ("Power, energy", "Leistung, Energie"), "symbols": r"P,\;E", "pictogram": "bars"},

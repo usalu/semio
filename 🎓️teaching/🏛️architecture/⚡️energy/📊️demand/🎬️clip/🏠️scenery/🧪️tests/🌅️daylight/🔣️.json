@@ -1,0 +1,8 @@
+{
+  "scales": [0.42, 0.62, 0.95, 1.05, 1.12],
+  "center": [-1.0, 0.2, 0.0],
+  "seasons": ["january", "spring", "july"],
+  "tolerance": 1e-6,
+  "samples": 400,
+  "furniture": {"x": [0.2, 0.6], "height": 0.45}
+}

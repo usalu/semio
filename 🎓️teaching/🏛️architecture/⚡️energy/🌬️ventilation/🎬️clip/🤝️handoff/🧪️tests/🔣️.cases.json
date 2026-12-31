@@ -1,0 +1,11 @@
+{
+  "readingsInTheHouse": {
+    "scene": "Beat1_Zusammenfassung",
+    "until": "dt",
+    "framesPerSecond": 10,
+    "clearance": 0.1,
+    "airRadius": 0.05,
+    "shown": ["440\\,\\mathrm{m^{3}}", "0{,}5\\,\\mathrm{h^{-1}}", "220\\,\\frac{\\mathrm{m^{3}}}{\\mathrm{h}}", "20\\,°\\mathrm{C}", "26\\,°\\mathrm{C}"],
+    "flights": 3
+  }
+}

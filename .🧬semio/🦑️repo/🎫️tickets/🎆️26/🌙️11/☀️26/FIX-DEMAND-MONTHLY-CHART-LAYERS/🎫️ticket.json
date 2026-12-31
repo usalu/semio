@@ -1,0 +1,19 @@
+{
+  "id": "2026/11/26/FIX-DEMAND-MONTHLY-CHART-LAYERS",
+  "title": "Demand Monthly Chart Layer Overlaps",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-26T16:23:05.510708+00:00",
+  "goal": "ANIMATE",
+  "prompt": "Chart elements overlap — revise stacking and verify.",
+  "note": "Created manually: repo MCP unavailable in this Cursor session.",
+  "closed": "2026-11-26T16:23:05.709567+00:00",
+  "summary": "Monatsbilanz: untangled Qg/ηQg/unused/rest overlaps; summer zone inset.",
+  "files": [
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/⚖️regulations/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/⚖️regulations/🧪️tests/📊chart-layers/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/⚖️regulations/🧪️tests/📊chart-layers/🔣️.cases.json",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-MONTHLY-CHART-LAYERS/📓️chart-layers.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-MONTHLY-CHART-LAYERS/SUMMARY.md"
+  ]
+}

@@ -164,7 +164,7 @@ class SceneScaleTest(unittest.TestCase):
         module = importlib.import_module(BASE + "🔥️heating.🎬️clip.🧲️fundamentals.🐍️")
         shared = importlib.import_module(BASE + "🏗️authoring.🎨️visuals.🐍️")
         metre =(module.CEIL_Y - module.FLOOR_Y) / CASES["house"]["storey_m"]
-        self.assertAlmostEqual(module.WALL_X1 - module.WALL_X0, 0.35 * metre, places=6)
+        self.assertAlmostEqual(module.WALL_X1 - module.WALL_X0, 0.40 * metre, places=6)
         stage = module._stage()
         self.assertAlmostEqual(stage["occupant"].height, shared.staffage_height("shared-person-winter") * metre, delta=0.06 * metre)
         self.assertAlmostEqual(shared.staffage_height("shared-person-winter"), CASES["house"]["person_m"], delta=0.1 * CASES["house"]["person_m"])
@@ -200,21 +200,24 @@ class SceneScaleTest(unittest.TestCase):
         module = importlib.import_module(BASE + "🌬️ventilation.🎬️clip.❓️need.🐍️")
         shared = importlib.import_module(BASE + "🏗️authoring.🎨️visuals.🐍️")
         case = CASES["occupancy"]
+        metre, (clear_w, clear_h) = module.NEED_METRE, (module.CLEAR_M[0] * module.NEED_METRE, module.CLEAR_M[1] * module.NEED_METRE)
+        wall = module.WALL_M * metre
         center = np.array(case["center"], dtype=float)
-        y = center[1] + 0.3
-        left = module._window([center[0] - case["width"] / 2, y, 0])
-        right = module._window([center[0] + case["width"] / 2, y, 0], inward=-1)
-        people = module._room_occupants(center, case["height"], left, right, count=case["count"])
+        floor_top = center[1] - clear_h / 2
+        y = floor_top + (module.WINDOW_SILL_M + module.WINDOW_HEIGHT_M / 2) * metre
+        left = module._window(np.array([center[0] - clear_w / 2 - wall / 2, y, 0.0]), height=module.WINDOW_HEIGHT_M * metre, width=wall)
+        right = module._window(np.array([center[0] + clear_w / 2 + wall / 2, y, 0.0]), height=module.WINDOW_HEIGHT_M * metre, width=wall, inward=-1)
+        occupants = module._occupants(floor_top, center[0] - clear_w / 2, metre)
+        people = occupants["group"]
         self.assertEqual(len(people), case["count"])
         left_edge = shared.window_opening(left.window).get_right()[0]
         right_edge = shared.window_opening(right.window).get_left()[0]
         self.assertGreaterEqual(people.get_left()[0] - left_edge, case["minimum_drawing_clearance"])
         self.assertGreaterEqual(right_edge - people.get_right()[0], case["minimum_drawing_clearance"])
-        shift = [module._stand(center, case["height"], 0.0, mirror=mirror).get_x() for mirror in (False, True)]
-        feet = [person.get_x() - shift[index % 2] for index, person in enumerate(people)]
-        body = 0.2 * 0.7 * (case["height"] - 0.16)
-        for first, second in zip(feet, feet[1:]):
-            self.assertGreater(second - first, body)
+        for person in people:
+            self.assertAlmostEqual(person.get_bottom()[1], floor_top, delta=0.03)
+        for first, second in zip(occupants["xs"], occupants["xs"][1:]):
+            self.assertGreater(second - first, case["minimum_spacing_m"] * metre)
 
 
     def test_ventilation_moisture_tracks_placed_occupants(self):
@@ -222,39 +225,31 @@ class SceneScaleTest(unittest.TestCase):
         tree = ast.parse(Path(module.__file__).read_text(encoding="utf-8"))
         scene = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "Beat1_Lueftungsbedarf")
         construct = next(node for node in scene.body if isinstance(node, ast.FunctionDef) and node.name == "construct")
-        wanted = {"room_c", "room_w", "room_h", "win_y", "left_win", "right_win", "people", "xs", "floor_top", "drops"}
+        wanted = {"metre", "wall_t", "floor_t", "ceil_t", "clear_w", "clear_h", "room_c", "floor_top", "win_y", "left_win", "right_win", "occupants",
+                  "people", "xs", "air_l", "air_r", "air_f", "air_c", "pad", "in_x", "in_y", "drop_spread", "drops"}
         setup = [node for node in construct.body if isinstance(node, ast.Assign)
                  and any(isinstance(target, ast.Name) and target.id in wanted
                          for root in node.targets for target in ast.walk(root))]
         scope = vars(module).copy()
         exec(compile(ast.Module(body=setup, type_ignores=[]), module.__file__, "exec"), scope)
-        people, drops = scope["people"], scope["drops"]
+        xs, drops = scope["xs"], scope["drops"]
         self.assertEqual(len(drops), CASES["occupancy"]["count"])
-        for person, cluster in zip(people, drops):
-            self.assertLessEqual(abs(cluster.get_x() - person.get_x() - CASES["occupancy"]["moisture_offset_x"]),
+        for x, cluster in zip(xs, drops):
+            self.assertLessEqual(abs(cluster.get_x() - x - CASES["occupancy"]["moisture_offset_x"]),
                                  CASES["occupancy"]["moisture_spread_x"])
 
 
     def test_solar_readouts_clear_room_material(self):
         module = importlib.import_module(BASE + "❄️cooling.🎬️clip.☀️solar-radiation.🐍️")
-        tree = ast.parse(Path(module.__file__).read_text(encoding="utf-8"))
-        scene = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "Beat5_SolarCoolingLoad")
-        construct = next(node for node in scene.body if isinstance(node, ast.FunctionDef) and node.name == "construct")
-        wanted = {"example", "room", "read_at", "area", "result"}
-        setup = [node for node in construct.body if
-                 (isinstance(node, ast.Assign) and any(isinstance(target, ast.Name) and target.id in wanted
-                  for root in node.targets for target in ast.walk(root)))
-                 or (isinstance(node, ast.FunctionDef) and node.name == "_factor_read")]
-        scope = vars(module).copy()
-        exec(compile(ast.Module(body=setup, type_ignores=[]), module.__file__, "exec"), scope)
-        factor = scope["_factor_read"](lambda: CASES["solar_layout"]["factor"], module.P_YELLOW)
-        room, gap = scope["room"], CASES["solar_layout"]["clearance"]
-        for label in (scope["area"], scope["result"], factor):
-            with self.subTest(label=label):
-                self.assertLessEqual(label.get_right()[0], room["x_r"] - gap)
-                self.assertLessEqual(label.get_top()[1], room["y_c"] - gap)
-                self.assertGreaterEqual(label.get_bottom()[1], room["y_f"] + gap)
-
+        room = module.summer_room()["room"]
+        gap = CASES["solar_layout"]["clearance"]
+        wall_right = room["x_r"] + room["wall"]
+        card_left = module.SLOT_C[0] - module._heating_solar.WIN_W * module.ROOM_METRE / 2 - 0.75
+        card_right = module.SLOT_C[0] + module._heating_solar.WIN_W * module.ROOM_METRE / 2
+        self.assertGreaterEqual(card_left, wall_right + gap)
+        self.assertGreaterEqual(module.CASCADE_X0 - module.CASCADE_W / 2, card_right + gap)
+        self.assertLessEqual(module.CASCADE_X0 + 3 * module.CASCADE_DX + module.CASCADE_W / 2, module.SAFE_RIGHT)
+        self.assertGreaterEqual(module.RESULT_AT[0] - 6.0, wall_right + gap)
 
     def test_flow_casts_are_sized_and_floored_by_their_figure(self):
         shared = importlib.import_module(BASE + "🏗️authoring.🎨️visuals.🐍️")

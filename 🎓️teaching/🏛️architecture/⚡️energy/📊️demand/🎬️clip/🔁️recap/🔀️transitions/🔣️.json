@@ -41,7 +41,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -86,7 +87,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -131,7 +133,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -176,7 +179,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -221,7 +225,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -266,7 +271,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -311,7 +317,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -356,7 +363,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -401,7 +409,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -446,7 +455,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -491,7 +501,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -536,7 +547,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -581,7 +593,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -626,7 +639,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -671,7 +685,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -716,7 +731,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -761,7 +777,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -806,7 +823,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -851,7 +869,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -896,7 +915,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -941,7 +961,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -986,7 +1007,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -1031,7 +1053,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -1076,7 +1099,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -1121,7 +1145,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -1166,7 +1191,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -1211,7 +1237,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -1256,7 +1283,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -1301,7 +1329,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -1346,7 +1375,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -1391,7 +1421,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -1436,7 +1467,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -1481,7 +1513,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -1526,7 +1559,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -1571,7 +1605,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -1616,7 +1651,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -1647,7 +1683,7 @@
       "recipe": "replace",
       "copy": false,
       "timing": {
-        "duration": 2.0,
+        "duration": 2.8,
         "easing": "smooth",
         "lag": 0.0,
         "limit": null
@@ -1661,7 +1697,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -1692,7 +1729,7 @@
       "recipe": "replace",
       "copy": false,
       "timing": {
-        "duration": 2.6,
+        "duration": 4.2,
         "easing": "smooth",
         "lag": 0.0,
         "limit": null
@@ -1706,7 +1743,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"
@@ -1737,7 +1775,7 @@
       "recipe": "replace",
       "copy": false,
       "timing": {
-        "duration": 2.6,
+        "duration": 2.8,
         "easing": "smooth",
         "lag": 0.0,
         "limit": null
@@ -1751,7 +1789,8 @@
       "final": {
         "pathArc": 0.0,
         "dip": 0.0,
-        "ghost": 0.0
+        "ghost": 0.0,
+        "partMode": "parts"
       },
       "correspondence": {
         "kind": "order"

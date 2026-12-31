@@ -173,6 +173,7 @@ class PreviewSwap(_engine.Animation):
             scene.mobjects.remove(self.stage)
         mobjects = scene.mobjects
         members = {id(m) for m in (self.root, *self.root.submobjects)}
+        self.keep = self.keep and any(id(m) in members for top in mobjects for m in top.get_family())
         index = next((i for i, top in enumerate(mobjects) if any(id(m) in members for m in top.get_family())), len(mobjects))
         scene.remove(self.root, *self.root.submobjects)
         scene.mobjects.insert(min(index, len(scene.mobjects)), self.stage)
@@ -281,7 +282,7 @@ class PreviewSwap(_engine.Animation):
         return window if k == 1.0 else _timeline.Window(window.start * k, window.duration * k)
 
     def _final(self):
-        """🎯 What the scene holds after the terminal sample: the exact target, plus the source for a copy."""
+        """🎯 What the scene holds after the terminal sample: the exact target, plus the source for a copy that was already on screen; a snapshot made only to be copied never stays."""
         return ([self.root] if self.keep and self.source is not None else []) + ([] if self.target is None else [self.target.mobject])
 
     def clean_up_from_scene(self, scene):

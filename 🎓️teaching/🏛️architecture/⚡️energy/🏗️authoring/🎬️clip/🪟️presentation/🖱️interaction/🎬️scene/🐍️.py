@@ -49,6 +49,16 @@ def _draw_control(mob, role: str, *, hovered: bool, pressed: bool, selected: boo
             member.set_stroke(opacity=stroke * style["opacity"], family=False)
 
 
+def _resting_point(target):
+    """🎯 Place the hotspot at the lower right of a labelled control, where the pointer hides none of its words; a bare control keeps its centre."""
+    point = target.get_center().copy()
+    if len(target.submobjects) >= 2:
+        frame, label = target[0], target[1]
+        point[0] = min(float(label.get_right()[0]), float(frame.get_right()[0]))
+        point[1] = (float(label.get_bottom()[1]) + float(frame.get_bottom()[1])) / 2
+    return point
+
+
 def _record(scene, events: list[dict], interval: dict) -> None:
     """🧾 Retain activity for the source render's enclosing virtual-window hover projection."""
     source = getattr(sys.modules.get(scene.__class__.__module__), "__file__", None)
@@ -103,7 +113,7 @@ def cursor_click(scene, target, on_activate, *, parents=(), enabled: bool = True
     nodes.append({"id": identity, "parent": parent_id, "role": role, "rect": _rect(target), "enabled": enabled})
     states = getattr(scene, "_cursor_projections", {})
     state = states.get(identity, _core.initial_state())
-    point = target.get_center().copy()
+    point = _resting_point(target)
     outside = np.array([center[0] + width / 2 + 0.6, point[1], 0.0])
     if abs(point[0] - center[0]) >= width / 2 or abs(point[1] - center[1]) >= height / 2:
         raise ValueError("An authored cursor target must be inside its source viewport")

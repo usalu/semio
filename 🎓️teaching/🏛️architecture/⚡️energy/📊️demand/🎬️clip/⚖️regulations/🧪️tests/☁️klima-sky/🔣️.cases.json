@@ -1,0 +1,13 @@
+{
+  "required": [
+    "weather_cloud = _manim_module.weather_cloud",
+    "sky = weather_cloud(sky_c, width=0.95, color=P_WHITE)",
+    "glass_n = st[\"glass_n\"]",
+    "sun_rays(sky_c, float(glass_n[\"outer\"])"
+  ],
+  "forbid": [
+    "cloud_glyph(marker",
+    "marker = Rectangle(width=0.62, height=0.10",
+    "sun_rays(sky_c, float(up[\"outer\"])"
+  ]
+}

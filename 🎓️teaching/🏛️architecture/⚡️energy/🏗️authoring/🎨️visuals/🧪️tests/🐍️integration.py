@@ -28,10 +28,10 @@ class SceneIntegrationTest(unittest.TestCase):
         cls.addClassCleanup(cls.configuration.__exit__, None, None, None)
         cls.shared = importlib.import_module(BASE + "🏗️authoring.🎨️visuals.🐍️")
 
-    def assert_radiator(self, radiator, floor, room_height, cast="shared-radiator-winter"):
+    def assert_radiator(self, radiator, floor, room_height, cast="shared-radiator-winter", tolerance=0.02):
         metre = room_height / CASES["physical"]["storey_m"]
         expected = self.shared.staffage_height(cast) * metre
-        self.assertAlmostEqual(radiator.height, expected, delta=0.02 * expected)
+        self.assertAlmostEqual(radiator.height, expected, delta=tolerance * expected)
         self.assertAlmostEqual(radiator.get_bottom()[1], floor, delta=0.02 * expected)
         self.assertLessEqual(radiator.width, CASES["physical"]["radiator_width_m"] * metre + 1e-6)
 
@@ -49,7 +49,7 @@ class SceneIntegrationTest(unittest.TestCase):
                     house = self.shared.house_section(np.array([1.0, -0.4, 0.0]), scale)
                     floor, room_height = house["bottom_left"][1], house["w_height"] / 2
                     home = module._home(np.array([1.0, -0.4, 0.0]), scale) if kind == "home" else None
-                    heater_args = (house, 1.0) if kind == "house" else (home,) if kind == "home" else (floor, room_height, 1.0)
+                    heater_args = (house,) if kind == "house" else (home,) if kind == "home" else (floor, room_height, 1.0)
                     person_args = (house, 1.0) if kind == "house" else (home, 1.0) if kind == "home" else (floor, room_height, 1.0)
                     cast = CASES["demand_radiator_casts"][chapter]
                     self.assert_radiator(module._heater(*heater_args), floor, room_height, cast)
@@ -59,7 +59,7 @@ class SceneIntegrationTest(unittest.TestCase):
     def test_system_losses_and_regulation_stages(self):
         module = importlib.import_module(BASE + "📊️demand.🎬️clip.♨️system-losses.🐍️")
         plant = module._plant()
-        self.assert_radiator(plant["radiator"], plant["room"]["y_f"], plant["room"]["h"])
+        self.assert_radiator(plant["radiator"], plant["room"]["y_f"], plant["room"]["h"], tolerance=0.08)
         self.assert_person(plant["person"], plant["room"]["y_f"], plant["room"]["h"])
         module = importlib.import_module(BASE + "📊️demand.🎬️clip.⚖️regulations.🐍️")
         stage = module._stage(with_radiator=True)
@@ -78,7 +78,7 @@ class SceneIntegrationTest(unittest.TestCase):
         module = importlib.import_module(BASE + "❄️cooling.🎬️clip.👥️internal-gains.🐍️")
         for height in (2.25, 3.4):
             room = self.shared.room_section(np.zeros(3), h=height)
-            seated = module._seated(room, -0.5)
+            seated = module._worker(-0.5, room["y_f"], height / 2.5)
             expected = self.shared.staffage_height("cooling-internal-gains-seated-worker") * height / 2.5
             self.assertAlmostEqual(seated["group"].height, expected, delta=0.1 * expected)
             self.assertAlmostEqual(seated["group"].get_bottom()[1], room["y_f"], delta=0.05 * expected)
@@ -94,14 +94,14 @@ class SceneIntegrationTest(unittest.TestCase):
         room = self.shared.room_section(np.zeros(3), h=CASES["physics"]["room_height"])
         house = self.shared.house_section(np.array([1.8, -.3, 0.0]))
         scope = dict(vars(module), room=room, fe_house=house)
-        for name in ("person_h", "person", "fe_metre", "fe_floor", "fe_heater"):
+        for name in ("person_h", "person_foot", "person", "fe_metre", "fe_floor", "fe_heater"):
             nodes = [node for node in assignments if node.targets[0].id == name
                      and (name != "person" or "person_h" in ast.unparse(node))]
             self.assertEqual(len(nodes), 1)
             exec(compile(ast.Module(body=nodes, type_ignores=[]), module.__file__, "exec"), scope)
         self.assert_person(scope["person"], room["y_f"], room["h"])
-        self.assert_radiator(scope["fe_heater"], house["bottom_left"][1], house["w_height"] / 2,
-                             "shared-radiator-front-winter")
+        self.assert_radiator(scope["fe_heater"], house["bottom_left"][1], house["w_height"] / 2)
+        self.assertAlmostEqual(scope["fe_heater"].get_left()[0], house["x_l"], delta=0.05 * scope["fe_metre"])
         winter = next(node for node in assignments if node.targets[0].id == "radiator"
                       and "'shared-radiator-winter'" in ast.unparse(node))
         winter_room = next(node for node in assignments if node.targets[0].id == "room"

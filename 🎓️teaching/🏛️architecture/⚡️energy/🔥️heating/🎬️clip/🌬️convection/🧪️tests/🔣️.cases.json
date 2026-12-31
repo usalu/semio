@@ -1,0 +1,45 @@
+{
+  "unitAirGap": 0.15,
+  "house": {
+    "description": "The winter house is drawn large and furnished; every breeze loop enters through the left wall, stays left of the furniture and leaves through the same window.",
+    "center": [-3.9, 0.23, 0.0],
+    "scale": 1.02,
+    "samples": 200,
+    "furnitureClearance": 0.05,
+    "bandTop": 2.58,
+    "bandBottom": -1.66
+  },
+  "window": {
+    "description": "Opening a window swings the sash into the room: its far edge ends further into the room than the closed sash by at least this many wall thicknesses.",
+    "minimumSwingOverWall": 1.0
+  },
+  "layout": {
+    "description": "The ground of the house ends above the formula panel and the panel ends above a two-line caption; the three factor cards share size and pitch, stay right of the house and inside the frame.",
+    "captionTop": -2.56,
+    "minGap": 0.2,
+    "soilDepth": 0.2,
+    "frameRight": 6.9
+  },
+  "recovery": {
+    "description": "Supply air behind the exchanger is outdoor air plus the recovered share of the temperature difference.",
+    "eta": [0.0, 0.4, 0.8],
+    "outdoorC": 0.0,
+    "indoorC": 20.0
+  },
+  "envelope": {
+    "description": "Every heat-loss lane starts in the warm room air and ends outside the building.",
+    "lanes": 4
+  },
+  "loop": {
+    "description": "Cold air sinks to the floor, warms and leaves high: the lowest point of a loop is near the floor and its last point is above its first.",
+    "floorClearance": 0.3
+  },
+  "stack": {
+    "description": "Ventilation load of the running example from V, n, c and the temperature difference.",
+    "vDotM3h": 220.0,
+    "cWhM3K": 0.34,
+    "dTheta": 20.0,
+    "loadW": 1496.0,
+    "toleranceW": 1.0
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "language": "de",
+  "layout": {
+    "originLine": "CHART_ORIGIN = (-1.70, -0.95, 0.0)",
+    "heightLine": "CHART_W, CHART_H = 7.00, 3.05",
+    "legendLine": "LEGEND_Y = 2.34",
+    "offsetLine": "y_offset=-0.28",
+    "originY": -0.95,
+    "monthOffset": -0.28,
+    "chartH": 3.05,
+    "legendY": 2.34,
+    "formulaClearanceMin": 0.2,
+    "safeBottomFormula": -1.66
+  },
+  "pacing": {
+    "introCreate": "run_time=1.8, rate_func=smooth",
+    "chunkFlight": "lag_ratio=0.12), run_time=3.4",
+    "formelCreate": "run_time=1.8, rate_func=smooth",
+    "forbidFastRestore": "run_time=0.8)\n        self.play(stage.transition(\"demand.regulations.balance.months-into-annual-bar\""
+  }
+}

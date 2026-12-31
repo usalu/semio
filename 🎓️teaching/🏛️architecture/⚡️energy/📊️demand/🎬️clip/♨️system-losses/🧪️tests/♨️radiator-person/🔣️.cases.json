@@ -1,0 +1,22 @@
+{
+  "plant": {
+    "cast": "cast = \"shared-radiator-thermostat\"\n",
+    "underWindow": "anchor=np.array([float(room[\"x_l\"]) + 0.02, room[\"y_f\"], 0.0])",
+    "sillFit": "float(room[\"win_lo\"]) - float(room[\"y_f\"])",
+    "personMirror": "_stand(room, PERSON_X, mirror=True)",
+    "motion": "staffage_motion(cast, unit=unit",
+    "forbidFrontViews": [
+      "shared-radiator-thermostat-front",
+      "shared-radiator-front-winter"
+    ],
+    "forbidStaticStaffage": "rad = staffage(cast, unit=unit",
+    "forbidWallStrip": "radiator_wall",
+    "soil": "ground = _soil(",
+    "forbidTicks": "hatches"
+  },
+  "geometry": {
+    "wallGapU": 0.02,
+    "maxDepthM": 0.45,
+    "tolerance": 0.01
+  }
+}

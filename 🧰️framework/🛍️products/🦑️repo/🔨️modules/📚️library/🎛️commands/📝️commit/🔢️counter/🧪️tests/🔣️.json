@@ -51,6 +51,24 @@
     "nnn": 0,
     "line1Base": "🐙️ueli🎆️26🌙️06☀️04"
    }
+  },
+  {
+   "subject": "🦢niloufar🎆26🌙12☀️06🚩002",
+   "expected": {
+    "nnn": 2,
+    "line1Base": "🦢niloufar🎆26🌙12☀️06"
+   }
+  },
+  {
+   "subject": "🦢niloufar🎆26🌙12☀️06🚩002 🎆26🌙12☀️06⏰20⌚47⏱️00 🧱Add shared layer_texture materials",
+   "expected": {
+    "nnn": 2,
+    "line1Base": "🦢niloufar🎆26🌙12☀️06"
+   }
+  },
+  {
+   "subject": "🐙️ueli🎆️26🌙️06☀️04🚩️7x",
+   "expected": null
   }
  ],
  "numeric": [
@@ -307,24 +325,7 @@
     "line1Base": "🐙️ueli🎆️26🌙️06☀️04",
     "nnn": "1000"
    }
-  }
- ],
- "bumpErrors": [
-  {
-   "name": "a prior subject that looks like a counter but does not parse refuses to reset to 001",
-   "subjects": [
-    "🐙️ueli🎆️26🌙️06☀️4🚩️7"
-   ],
-   "contributor": {
-    "alias": "ueli",
-    "emoji": "🐙️",
-    "name": "Ueli",
-    "email": "u@example.com"
-   },
-   "message": "commit.counter.refusing-to-reset-to-because"
-  }
- ],
- "bumpDefects": [
+  },
   {
    "name": "subjects without emoji presentation selectors continue the counter",
    "subjects": [
@@ -345,8 +346,46 @@
    "expected": {
     "line1Base": "🐙ueli🎆26🌙06☀04",
     "nnn": "701"
+   }
+  },
+  {
+   "name": "flattened subjects with trailing text continue the newest epoch",
+   "subjects": [
+    "🦢niloufar🎆26🌙12☀️06🚩002 🎆26🌙12☀️06⏰20⌚47⏱️00 🧱Add shared layer_texture materials",
+    "🦢niloufar🎆26🌙12☀️06🚩001 🎆26🌙12☀️06⏰17⌚47⏱️00 🪟Make windows",
+    "🦢niloufar🎆26🌙11☀️19🚩001"
+   ],
+   "wip": null,
+   "contributor": {
+    "alias": "niloufar",
+    "emoji": "🦢️",
+    "name": "Niloufar",
+    "email": "n@example.com"
    },
-   "defect": "🔢️counter/🟦️.ts:5 COUNTER_RE spells each emoji with its selector and then an optional selector, so a subject without selectors never parses and bumpCounterFromHistory throws instead of continuing"
+   "now": [
+    2026,
+    12,
+    14
+   ],
+   "expected": {
+    "line1Base": "🦢niloufar🎆26🌙12☀️06",
+    "nnn": "003"
+   }
+  }
+ ],
+ "bumpErrors": [
+  {
+   "name": "a prior subject that looks like a counter but does not parse refuses to reset to 001",
+   "subjects": [
+    "🐙️ueli🎆️26🌙️06☀️4🚩️7"
+   ],
+   "contributor": {
+    "alias": "ueli",
+    "emoji": "🐙️",
+    "name": "Ueli",
+    "email": "u@example.com"
+   },
+   "message": "commit.counter.refusing-to-reset-to-because"
   }
  ],
  "canonical": [

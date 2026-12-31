@@ -1,0 +1,18 @@
+{
+  "id": "2026/11/27/RENDER-ANLAGEN-VERLUSTE-FINAL",
+  "title": "Render Anlagenverluste Final Quality",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-27T11:08:12.132+00:00",
+  "goal": "ANIMATE",
+  "prompt": "Render AnlagenVerluste (s/67) fully at highest quality (final 1080p30).",
+  "note": "Created manually: repo MCP unavailable in this Cursor session.",
+  "closed": "2026-11-27T11:15:51.535+00:00",
+  "summary": "AnlagenVerluste final 1080p30 render complete at videos/final/de/speaker/s/67/v/AnlagenVerluste.mp4.",
+  "files": [
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️27/RENDER-ANLAGEN-VERLUSTE-FINAL/render_anlagen_final.py",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️27/RENDER-ANLAGEN-VERLUSTE-FINAL/📓️render.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️27/RENDER-ANLAGEN-VERLUSTE-FINAL/SUMMARY.md",
+    "videos/final/de/speaker/s/67/v/AnlagenVerluste.mp4"
+  ]
+}

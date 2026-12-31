@@ -1,0 +1,19 @@
+{
+  "id": "2026/11/26/FIX-HEATING-ANLAGEN-FORMULA-COLLISION",
+  "title": "Heating Anlagenverluste Formula Collision",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-26T14:22:29.169462+00:00",
+  "goal": "ANIMATE",
+  "prompt": "AnlagenVerluste: formula box collides with house cellar and stacked bar — fix layout.",
+  "note": "Created manually: repo MCP unavailable in this Cursor session.",
+  "closed": "2026-11-26T14:23:56.625350+00:00",
+  "summary": "AnlagenVerluste: sum formula fitted into free band under cellar/bar, above caption.",
+  "files": [
+    "🎓️teaching/🏛️architecture/⚡️energy/🔥️heating/🎬️clip/🧮️calculation/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/🔥️heating/🎬️clip/🧮️calculation/🧪️tests/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/🔥️heating/🎬️clip/🧮️calculation/🧪️tests/🔣️.cases.json",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-HEATING-ANLAGEN-FORMULA-COLLISION/📓️anlagen-formula.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-HEATING-ANLAGEN-FORMULA-COLLISION/SUMMARY.md"
+  ]
+}

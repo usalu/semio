@@ -40,5 +40,264 @@
     "pressure_pa": 101325.0,
     "zero_c": 0.01,
     "boil_c": 100.0
-  }
+  },
+  "thermalMassWindow": {
+    "reuse": "night_window = _emphasize(big[\"windows\"][0]",
+    "forbid": [
+      "big[\"glass\"].set_opacity(0)",
+      "night_window = _window("
+    ],
+    "wall": "wall=0.28"
+  },
+  "coolingDayExcerpt": {
+    "roomHold": "hold_for(self, N, \"room\")",
+    "vacuumTeardown": "FadeOut(VGroup(tiles, vac,",
+    "dayCaption": "subtitle_text(N, \"day\")",
+    "coolingFirst": "day",
+    "coolingLast": "lag"
+  },
+  "kilowattHourScene": {
+    "scene": "class Beat2_EnergieImAlltag",
+    "next": "class Beat3_Energieerhaltung",
+    "personAtHouseScale": "metre * _staffage_height(\"physics-fundamentals-clerk\")",
+    "metreFromHouse": "room_metre(house[\"storey_height\"])",
+    "bubbleFont": "font_size=FORMULA_FONT_SIZE",
+    "hFont": "size=FORMULA_FONT_SIZE",
+    "forbid": [
+      "np.array([4.35, -5.55, 0.0]), 7.0",
+      "font_size=BODY_FONT_SIZE, buff=0.14"
+    ],
+    "minBubbleFontToBody": 1.4,
+    "noDetailCallout": [
+      "_window_callout",
+      "Detail A"
+    ]
+  },
+  "summer_starts_clean": {
+    "fade_tags_before_summer": true,
+    "forbid_after_summer_caption": [
+      "FadeOut(VGroup(tags, tag_leaders, exchange))"
+    ]
+  },
+  "coolingSummerExcerpt": {
+    "viewHold": "hold_for(self, N, \"view\"",
+    "viewFadeOut": "FadeOut(VGroup(tags, tag_leaders, exchange))",
+    "summerCaption": "subtitle_text(N, \"summer\")",
+    "coolingFirst": "summer",
+    "coolingLast": "summer"
+  },
+  "rayCases": [
+    {
+      "name": "floor",
+      "start": [
+        0,
+        2
+      ],
+      "direction": [
+        1,
+        -0.5
+      ],
+      "floorY": 0,
+      "wallX": 10,
+      "boxes": [],
+      "expected": [
+        4,
+        0
+      ]
+    },
+    {
+      "name": "wall",
+      "start": [
+        0,
+        5
+      ],
+      "direction": [
+        1,
+        -0.1
+      ],
+      "floorY": 0,
+      "wallX": 3,
+      "boxes": [],
+      "expected": [
+        3,
+        4.7
+      ]
+    },
+    {
+      "name": "leftFace",
+      "start": [
+        0,
+        2.5
+      ],
+      "direction": [
+        1,
+        -0.5
+      ],
+      "floorY": 0,
+      "wallX": 10,
+      "boxes": [
+        [
+          4,
+          5,
+          1.5
+        ]
+      ],
+      "expected": [
+        4,
+        0.5
+      ]
+    },
+    {
+      "name": "topFace",
+      "start": [
+        0,
+        4
+      ],
+      "direction": [
+        1,
+        -0.5
+      ],
+      "floorY": 0,
+      "wallX": 10,
+      "boxes": [
+        [
+          4,
+          6,
+          1.5
+        ]
+      ],
+      "expected": [
+        5,
+        1.5
+      ]
+    },
+    {
+      "name": "over",
+      "start": [
+        0,
+        6
+      ],
+      "direction": [
+        1,
+        -0.5
+      ],
+      "floorY": 0,
+      "wallX": 10,
+      "boxes": [
+        [
+          4,
+          5,
+          1.5
+        ]
+      ],
+      "expected": [
+        10,
+        1
+      ]
+    }
+  ],
+  "seatedStaffage": {
+    "cases": [
+      {
+        "floorY": -1.0,
+        "edgeX": 3.0,
+        "metre": 1.0,
+        "side": 1
+      },
+      {
+        "floorY": 0.4,
+        "edgeX": -2.0,
+        "metre": 0.5,
+        "side": -1
+      },
+      {
+        "floorY": -0.65,
+        "edgeX": 3.2,
+        "metre": 0.96,
+        "side": 1
+      }
+    ],
+    "workstationWidthM": 1.292,
+    "workstationTopM": 1.41,
+    "seatedHeightM": [
+      1.2,
+      1.6
+    ],
+    "standingHeightM": [
+      1.5,
+      1.9
+    ],
+    "tolerance": 0.06
+  },
+  "lifeLikeBeats": {
+    "Beat2_EnergieImAlltag": [
+      "_furnish_house(house, span=78)"
+    ],
+    "Beat3_Energieerhaltung": [
+      "_workstation("
+    ],
+    "Beat5_Strahlung": [
+      "_workstation(",
+      "_beam_hit("
+    ],
+    "Beat6_ThermischeMasse": [
+      "_workstation("
+    ],
+    "Beat7_SensibelLatent": [
+      "ROOM_CLEAR_H_M",
+      "shared-radiator-winter",
+      "STANDING_PERSON_M"
+    ]
+  },
+  "detailZoom": {
+    "maxSectionMetre": 1.2,
+    "minSillM": 0.8,
+    "maxSillM": 1.1
+  },
+  "carnotCop": {
+    "points": [
+      [
+        10,
+        4.0
+      ],
+      [
+        2,
+        3.03
+      ],
+      [
+        -10,
+        2.22
+      ]
+    ],
+    "tolerance": 0.01
+  },
+  "coldGlass": {
+    "uValue": 5.8,
+    "insideC": 20,
+    "outsideC": -5,
+    "surfaceC": 1.15,
+    "scaleC": [
+      -10,
+      30
+    ]
+  },
+  "boilOff": {
+    "boilKj": 419,
+    "evaporateKj": 2257
+  },
+  "glassRays": {
+    "sun": [
+      -6.0,
+      2.6
+    ],
+    "opening": [
+      -3.2,
+      -2.8,
+      -0.4,
+      1.2
+    ],
+    "count": 5
+  },
+  "radiationRoom": {"center": [1.0, 0.55], "w": 4.6, "h": 2.4, "window": [0.34, 0.92], "direction": [1.0, -0.5], "count": 8},
+  "winterSun": {"degrees": 20.0, "center": [-1.3, 0.05], "w": 5.6, "h": 2.4, "slab": 0.34, "wall": 0.28, "window": [0.3, 0.85], "deskX": 0.17}
 }

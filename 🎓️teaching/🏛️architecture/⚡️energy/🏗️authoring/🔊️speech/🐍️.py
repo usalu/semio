@@ -23,17 +23,20 @@ _WORKSPACE_ROOT = next(p for p in Path(__file__).resolve().parents if (p / "🧰
 if str(_WORKSPACE_ROOT) not in sys.path:
     sys.path.insert(0, str(_WORKSPACE_ROOT))
 
+import atexit
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
 import wave
 from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Optional
 
@@ -46,6 +49,7 @@ _output = importlib.import_module("🎓️teaching.🏛️architecture.⚡️ene
 _lexicon = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.🔊️speech.🗣️lexicon.🐍️")
 _system = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.🔊️speech.🖥️system.🐍️")
 SpeechError = _lexicon.SpeechError
+_prose = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.🔊️speech.💬️prose.🐍️")
 
 
 class SpeechUnavailable(SpeechError):
@@ -289,8 +293,75 @@ class _SpeechBackend:
         return str(output_path), False
 
 
+class _LocalVoice:
+    """🎙️ Offline German voice in the tool cache; one process keeps the model loaded and no text leaves the computer.
+
+    https://github.com/OHF-Voice/piper1-gpl
+    """
+
+    SETTINGS = {"length_scale": 1.06, "sentence_silence": 0.3}
+    GAIN = "volume=-1.5dB"
+
+    def __init__(self, root: Path) -> None:
+        self.model_file = next(iter(sorted((root / "model").glob("*.onnx"))), None)
+        self.interpreter = next((path for path in (root / "env/bin/python", root / "env/Scripts/python.exe") if path.is_file()), None)
+        self.api_key = "local" if self.model_file and self.interpreter else ""
+        self.voice = self.model_file.stem if self.model_file else ""
+        self.model = json.dumps([self.voice, self.SETTINGS, self.GAIN, _prose.fingerprint()], sort_keys=True)
+        self._process: subprocess.Popen | None = None
+        self._turn = threading.Lock()
+
+    @property
+    def available(self) -> bool:
+        return bool(self.api_key)
+
+    def _speak(self, text: str, path: Path) -> None:
+        with self._turn:
+            if self._process is None or self._process.poll() is not None:
+                worker = Path(__file__).parent / "🎙️local" / "🐍️.py"
+                self._process = subprocess.Popen([str(self.interpreter), str(worker), str(self.model_file), json.dumps(self.SETTINGS)],
+                                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8")
+            self._process.stdin.write(json.dumps({"text": text, "path": str(path)}) + "\n")
+            self._process.stdin.flush()
+            answer = json.loads(self._process.stdout.readline() or '{"error": "the voice process ended"}')
+        if "error" in answer:
+            raise RuntimeError(f"Local voice: {answer['error']}")
+
+    def close(self) -> None:
+        """🔇 End the speaking process and free its memory; the next clause starts it again."""
+        with self._turn:
+            if self._process is not None:
+                self._process.stdin.close()
+                self._process.wait(timeout=30)
+                self._process = None
+
+    def synthesize(self, text: str, output_path: Path, *, voice: str | None = None) -> tuple[Optional[str], bool]:
+        if not self.api_key or not text.strip():
+            return None, True
+        output_path = Path(output_path).with_suffix(".flac")
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        raw = output_path.with_name(f"{output_path.stem}.raw.wav")
+        try:
+            self._speak(_prose.pronounce(text), raw)
+            subprocess.run([*ffmpeg_command(), "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-i", str(raw), "-af", self.GAIN, str(output_path)], check=True)
+        finally:
+            raw.unlink(missing_ok=True)
+        return str(output_path), False
+
+
+_LOCAL_VOICE_ROOT = _WORKSPACE_ROOT / ".🧬semio" / "🎓️teaching" / "⚡️cache" / "voice"
+
+
+@lru_cache(maxsize=1)
+def _local_voice(root: Path) -> _LocalVoice:
+    """🎙️ One speaking process for the whole program."""
+    local = _LocalVoice(root)
+    atexit.register(local.close)
+    return local
+
+
 def resolve_backends(language: str | None = None) -> list:
-    """🔌 Resolve the backend named by ``TTS_BACKEND`` (``cloud`` by default, ``system`` for the offline voice of this computer)."""
+    """🔌 Resolve the backend named by ``TTS_BACKEND`` (``cloud`` by default, ``system`` for the offline voice of this computer, ``local`` for the provisioned German voice)."""
     configure_tutorial_tts()
     choice = (os.getenv(_system.BACKEND_VARIABLE) or "cloud").strip().lower()
     if choice == "cloud":
@@ -299,7 +370,11 @@ def resolve_backends(language: str | None = None) -> list:
         if language is None:
             raise ValueError("The system voice needs an explicit language")
         return [_system.SystemBackend(language)]
-    raise SpeechError(f"{_system.BACKEND_VARIABLE} must be cloud or system, not {choice!r}")
+    if choice == "local":
+        if language not in (None, "de"):
+            raise ValueError("The local voice speaks German only")
+        return [_local_voice(Path(os.getenv("TTS_LOCAL_VOICE") or _LOCAL_VOICE_ROOT))]
+    raise SpeechError(f"{_system.BACKEND_VARIABLE} must be cloud, system or local, not {choice!r}")
 
 
 def require_backend(language: str):

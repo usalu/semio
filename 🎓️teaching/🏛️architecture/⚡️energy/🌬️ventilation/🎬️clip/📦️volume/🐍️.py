@@ -58,11 +58,19 @@ math_readout = _manim_module.math_readout
 math_panel = _manim_module.math_panel
 label_number = _manim_module.label_number
 smooth_path = _manim_module.smooth_path
-flow_guides = _manim_module.flow_guides
+WALL_LAYERS, ROOF_LAYERS, FLOOR_LAYERS = _manim_module.WALL_LAYERS, _manim_module.ROOF_LAYERS, _manim_module.FLOOR_LAYERS
+MIN_LAYER_LINE, layer_line = _manim_module.MIN_LAYER_LINE, _manim_module.layer_line
+roof_layers, construction_layers = _manim_module.roof_layers, _manim_module.construction_layers
+def flow_guides(*args, visible: bool = False, **kwargs):
+    """🧭 Particle-path guides — kept, temporarily hidden; particles stay visible."""
+    return _manim_module.flow_guides(*args, visible=visible, **kwargs)
 flow_animation = _manim_module.flow_animation
 dim_arrow = _manim_module.dim_arrow
 caption_bar = _manim_module.caption_bar
 swap_caption = _manim_module.swap_caption
+carry_caption = _manim_module.carry_caption
+fade_through = _manim_module.fade_through
+window_opening = _manim_module.window_opening
 hold_for = _manim_module.hold_for
 subtitle_text = _manim_module.subtitle_text
 tr = _manim_module.tr
@@ -71,9 +79,10 @@ load_vo_timing = _manim_module.load_vo_timing
 house_section = _manim_module.house_section
 room_section = _manim_module.room_section
 window_glyph = _manim_module.window_glyph
-open_window = _manim_module.open_window
-window_opening = _manim_module.window_opening
 staffage = _manim_module.staffage
+furnish = _manim_module.furnish
+footprint = _manim_module.footprint
+PASTEL_GREY = _manim_module.PASTEL_GREY
 _morph = importlib.import_module("🎓️teaching.🏛️architecture.🔀️morph.🐍️")
 TRANSITIONS = _Path(__file__).resolve().parent / "🔀️transitions" / "🔣️.json"
 room_metre = _manim_module.room_metre
@@ -100,12 +109,6 @@ TITLE_DE = "Wie viel Luft?"
 def _streams(streams, rt: float, *, speed: float = 0.8, waves: int = 3):
     """💨 Continuous particle streams for ``rt`` seconds at a steady ``speed`` in passes per second."""
     return flow_animation([(list(p), *c) for p, *c in streams], waves=waves, cycles=speed * rt)
-
-
-def _fade_flow(flow):
-    """🌫️ Thin a running particle stream out to nothing over its run time — play it after ``flow``."""
-    return UpdateFromAlphaFunc(flow.mobject, lambda m, a: [d.set_fill(opacity=d.get_fill_opacity() * (1.0 - a)) for d in m],
-                               rate_func=linear)
 #endregion
 
 
@@ -209,14 +212,26 @@ def _house_section(wall: float = 0.35, slab: float = 0.30, decke: float = 0.22, 
     }
 
 
+def _y_range(points, x):
+    """📏 Lowest and highest y of the convex polygon ``points`` along the vertical line at ``x``."""
+    ys = []
+    for (x0, y0), (x1, y1) in zip(points, points[1:] + points[:1]):
+        if x0 == x1:
+            ys += [y0, y1] if abs(x0 - x) < 1e-9 else []
+        elif min(x0, x1) - 1e-9 <= x <= max(x0, x1) + 1e-9:
+            ys.append(y0 + (y1 - y0) * (x - x0) / (x1 - x0))
+    return (min(ys), max(ys)) if ys else None
+
+
 def _pf_house(house, origin, scale: float, *, eave_m: float = 0.5):
     """🏡 Closed construction from the physical house model, cut around recessed glazing."""
     o, s, w = np.array(origin, dtype=float), scale, house["w"]
     slope = (house["ridge"] - house["eave"]) / (w / 2)
     outline = Polygon(*_to_scene(house["outer"], o, s), color=P_WHITE, stroke_width=1.8)
     inner = VGroup(*[Polygon(*_to_scene(r, o, s), color=P_WHITE, stroke_width=1.2) for r in house["rooms"]])
-    material, eaves = VGroup(), VGroup()
+    material, eaves, construction = VGroup(), VGroup(), VGroup()
     openings = ((1.2, 2.5), (4.1, 5.3))
+    layers = WALL_LAYERS
     for name, points in house["pieces"].items():
         if name.startswith("wall_"):
             intervals = ((house["slab"], openings[0][0]), (openings[0][1], openings[1][0]),
@@ -225,65 +240,73 @@ def _pf_house(house, origin, scale: float, *, eave_m: float = 0.5):
                 cut = _clip_below(_clip_above(points, lo), hi)
                 if len(cut) >= 3:
                     material.add(section_material(_poly(cut, o, s)))
+                    inner_x, outer_x = (house["wall"], 0.0) if name == "wall_l" else (w - house["wall"], w)
+                    share = 0.0
+                    for _, part in layers[:-1]:
+                        share += part
+                        x = inner_x + (outer_x - inner_x) * share
+                        span = _y_range(cut, x)
+                        if span and min(share, 1 - share) * house["wall"] * s >= MIN_LAYER_LINE:
+                            construction.add(layer_line(*_to_scene([(x, span[0]), (x, span[1])], o, s)))
         elif name.startswith("roof_"):
             points = [(x - eave_m if x == 0 else x + eave_m if x == w else x,
                        y - slope * eave_m if x in (0, w) else y) for x, y in points]
             piece = section_material(_poly(points, o, s))
             material.add(piece)
             eaves.add(piece)
+            top = _to_scene(points[:2], o, s)
+            under = _to_scene(points[3:1:-1], o, s)
+            construction.add(roof_layers(top, under[0] - top[0] if len(under) else [0, 0, 0], ROOF_LAYERS))
         else:
             material.add(section_material(_poly(points, o, s)))
+            xs, ys = [p[0] for p in points], [p[1] for p in points]
+            left, bottom = _to_scene([(min(xs), min(ys))], o, s)[0][:2]
+            right, top_y = _to_scene([(max(xs), max(ys))], o, s)[0][:2]
+            construction.add(construction_layers((left, right, bottom, top_y), FLOOR_LAYERS, "top"))
     ground = Line(o + LEFT * 0.4, o + RIGHT * (w * s + 0.2), color=P_PRIMARY, stroke_width=2.2)
-    hatch = VGroup(*[Line(p, p + (DOWN * 0.27 + LEFT * 0.19) * s, color=P_PRIMARY, stroke_width=1.1)
-                     for p in [ground.point_from_proportion(u) for u in np.linspace(0.06, 0.94, 11)]])
+    soil = Rectangle(width=ground.get_length(), height=0.5 * s, stroke_width=0, fill_color=PASTEL_GREY, fill_opacity=0.12)
+    soil.move_to(ground.get_center() + DOWN * 0.25 * s)
+    soil_layers = VGroup(*[Line(ground.get_start() + DOWN * d * s, ground.get_end() + DOWN * d * s, color=PASTEL_GREY, stroke_width=1.1, stroke_opacity=0.4)
+                           for d in (0.16, 0.3)])
+    hatch = VGroup(soil, soil_layers)
     windows = []
     for inward, x_m in ((1, house["wall"] / 2), (-1, w - house["wall"] / 2)):
         for sill_m, lintel_m in openings:
             x, sill, lintel = o[0] + x_m * s, o[1] + sill_m * s, o[1] + lintel_m * s
-            windows.append(window_glyph(x, sill, lintel, depth=0.8 * (lintel - sill),
+            windows.append(window_glyph(x, sill, lintel, depth=0.65 * (lintel - sill),
                                         wall=house["wall"] * s, inward=inward, color=P_CYAN))
     material = section_assembly(*material)
-    group = VGroup(ground, hatch, material, *[win["group"] for win in windows])
+    group = VGroup(ground, hatch, material, construction, *[win["group"] for win in windows])
     return {"outline": outline, "inner": inner, "eaves": eaves, "material": material,
-            "ground": VGroup(ground, hatch), "windows": windows, "group": group,
+            "ground": VGroup(ground, hatch), "windows": windows, "construction": construction, "group": group,
             "x_l": o[0], "x_r": o[0] + w * s}
 
 
-def _open_sash(window, *, run_time: float = 0.9, close: bool = False):
-    """🚪 Project the shared sash open or closed around its recessed hinge."""
-    return open_window(window, run_time=run_time, close=close)
+def _furnish_pf_house(house, origin, scale: float, *, inset_m: float = 0.1):
+    """🛋️ Furnishing of the ``_pf_house`` section at its own metre: a sofa and a worker at the desk on the ground floor, a bookshelf and a reader on a chair upstairs, each flush to a wall or inset from it; returns the pieces and their keep-out boxes.
+
+    @see ../../../../🏗️authoring/🎨️visuals/🐍️.py — ``furnish`` and ``footprint``
+    """
+    o, w, wall = np.array(origin, dtype=float), house["w"], house["wall"]
+    left, right = o[0] + (wall + inset_m) * scale, o[0] + (w - wall - inset_m) * scale
+    eg, og = o[1] + house["slab"] * scale, o[1] + house["pieces"]["decke"][2][1] * scale
+    pieces = [furnish("ventilation-furnishing-sofa", scale, eg, left=left),
+              furnish("heating-internal-gains-office-worker", scale, eg, right=right),
+              furnish("ventilation-furnishing-bookshelf", scale, og, left=left),
+              furnish("ventilation-need-reader-upright", scale, og, left=o[0] + 3.3 * scale, mirror=True)]
+    return {"group": VGroup(*pieces), "pieces": pieces, "boxes": [footprint(piece) for piece in pieces]}
+
+
+def _opened(window, *, fraction: float = 1.0):
+    """🚪 The opened pose of a house window, exchanged for its closed sash by a cross-fade as in cooling 💧️transmission-humidity.
+
+    @see ../../../❄️cooling/🎬️clip/💧️transmission-humidity/🐍️.py
+    """
+    return window_opening(window, fraction=fraction).set_z_index(window["group"].z_index)
 #endregion
 
 
 #region People, rooms and hand-over chips
-def _room(center, width, height, color=P_WHITE, t: float = 0.16, *,
-          window_side="none", window_y=None, window_h=1.15):
-    """🧱 Closed room material around declared openings, with slabs centred on the outline."""
-    inner_h = height - t
-    floor_y = float(center[1]) - inner_h / 2
-    mid = float(center[1]) if window_y is None else window_y
-    opening = (0.30, 0.88) if window_side == "none" else ((mid - window_h / 2 - floor_y) / inner_h, (mid + window_h / 2 - floor_y) / inner_h)
-    section = room_section(center, w=width - t, h=inner_h, wall=t, slab=t,
-                           window=opening, window_side=window_side)
-    body = VGroup(section["ceiling"], *[m for m in section["shell"] if m is not section["floor"] and m is not section["ceiling"]])
-    return section_material(VGroup(body, section["floor"]))
-
-
-def _stand(room_c, room_h, x, cast: str = "shared-person-pathlines", rate: float = 1.0, t: float = 0.16):
-    """🧍 A 1.75 m breathing occupant (thermal staffage clip) in a 2.5 m clear room, anchored to the slab top."""
-    unit = room_metre(room_h - t)
-    floor_y = float(room_c[1]) - room_h / 2 + t / 2
-    return staffage_motion(cast, unit=unit, anchor=np.array([x, floor_y, 0.0]), rate=rate)
-
-
-def _dim(mob, factor: float, **kwargs):
-    """🌘 Animation that fades everything in ``mob`` to ``factor`` of its current opacity — context stays, focus moves on."""
-    parts = [(m, m.get_fill_opacity(), m.get_stroke_opacity()) for m in mob.get_family() if not m.submobjects]
-    scale = lambda a: 1.0 - a * (1.0 - factor)
-    return UpdateFromAlphaFunc(mob, lambda _, a: [(m.set_fill(opacity=fo * scale(a)), m.set_stroke(opacity=so * scale(a)))
-                                                 for m, fo, so in parts], **kwargs)
-
-
 def _handover_chip(src: str, color, size: float = BODY_FONT_SIZE):
     """🔖 Hand-over chip with a typeset quantity — names what the next video takes from this chapter."""
     label = math_label(src, size=size, color=color)
@@ -366,15 +389,9 @@ def _mini_room(color, w: float = 1.6, h: float = 1.1, t: float = 0.1):
                   *[Rectangle(width=t, height=h, **style).move_to([sx * (w + t) / 2, 0, 0]) for sx in (-1, 1)])
 
 
-def _still(mob):
-    """🧊 Frame-frozen copy of an animated staffage figure — safe as the source of a morph."""
-    frozen = mob.copy()
-    for part in frozen.get_family():
-        part.clear_updaters()
-    return frozen
-
-
 _USE_UNIT = 0.44
+USE_ZOOM = 1.9
+
 
 
 def _use_cast(cast: str, x: float, floor_y: float, rate: float = 1.0, mirror: bool = False):
@@ -400,23 +417,24 @@ def _use_glyph(kind: str, color):
         unit = staffage("shared-mvhr-normal", unit=_USE_UNIT).move_to([-0.2, 0.36, 0])
         parts.add(Line(unit.get_left(), [-0.8, 0.36, 0], color=P_BLUE, stroke_width=2.4),
                   Line(unit.get_right(), [0.8, 0.36, 0], color=P_ORANGE, stroke_width=2.4),
-                  unit, _use_cast("shared-person-pathlines", 0.35, fy))
+                  unit, _use_cast("shared-person-neutral", 0.35, fy))
         air = [path((-0.3, 0.22), (-0.55, -0.05), (-0.35, -0.4)), path((0.65, -0.4), (0.62, 0.02), (0.1, 0.22))]
     elif kind == "buero":
-        parts.add(_use_cast("shared-office-worker-pathlines", -0.1, fy))
+        parts.add(_use_cast("heating-internal-gains-office-worker", -0.1, fy))
         air = [path((-0.72, y), (0.0, y - 0.04), (0.72, y)) for y in (0.36, 0.46)]
     elif kind == "klasse":
-        parts.add(staffage("ventilation-volume-blackboard", unit=_USE_UNIT, anchor=np.array([0.0, 0.17, 0.0])),
-                  *[_use_cast("shared-office-worker-pathlines", cx, fy, 0.9 + 0.08 * i, mirror=True) for i, cx in enumerate((-0.35, 0.05, 0.45))])
-        air = [path((-0.72, y), (0.0, y + 0.03), (0.72, y)) for y in (0.0, 0.08)]
+        board = Rectangle(width=2.4 * _USE_UNIT, height=0.9 * _USE_UNIT, color=P_WHITE, stroke_width=2.0, fill_color=P_GREEN, fill_opacity=0.35).move_to([0.0, 0.29, 0.0])
+        parts.add(board, Line(board.get_corner(DL) + LEFT * 0.03, board.get_corner(DR) + RIGHT * 0.03, color=P_WHITE, stroke_width=3.4),
+                  *[_use_cast("heating-internal-gains-office-worker", cx, fy, 0.9 + 0.08 * i, mirror=True) for i, cx in enumerate((-0.24, 0.46))])
+        air = [path((-0.72, y), (0.0, y + 0.03), (0.72, y)) for y in (0.14, 0.22)]
     elif kind == "kueche":
         parts.add(_use_cast("ventilation-volume-cook", 0.3, fy),
                   staffage("ventilation-volume-hood-mirrored", unit=_USE_UNIT, anchor=np.array([0.58, 0.26, 0.0])))
-        air = [path((x, -0.0), (x + 0.06, 0.14), (0.5, 0.26)) for x in (0.24, 0.34)]
+        air = [path((x, -0.08), (x, 0.1), (0.58, 0.26)) for x in (0.54, 0.63)]
     elif kind == "op":
-        parts.add(staffage("ventilation-volume-operating-table", unit=_USE_UNIT, anchor=np.array([-0.12, fy, 0.0])),
-                  _use_cast("shared-person-pathlines", 0.42, fy))
-        air = [path((x, 0.5), (x, -0.12)) for x in (-0.66, -0.42, 0.34)]
+        parts.add(staffage("ventilation-volume-operating-table", unit=_USE_UNIT, anchor=np.array([0.12, fy, 0.0])),
+                  _use_cast("shared-person-neutral", -0.47, fy))
+        air = [path((x, 0.5), (x, -0.12)) for x in (-0.66, -0.24, 0.04)]
     parts.air = air
     return parts
 #endregion
@@ -431,6 +449,7 @@ N_RATE = 0.5
 V_DOT = V_NET * N_RATE
 V_DOT_S = V_DOT / 3600.0
 PERSONS, PER_PERSON = 4, 30.0
+ROOM_METRE = 0.8
 #endregion
 
 
@@ -440,27 +459,28 @@ class Beat1_Innenvolumen(Scene):
 
     NARRATION = [
         ("intro",
-         "We draw the house in section: ten metres wide, six metres to the eaves, eight and a half to the ridge.",
-         "Wir zeichnen das Haus im Schnitt: 10 m breit, 6 m bis zur Traufe, 8,5 m bis zum First."),
+         "So how much air is there in a house? We draw it in section: ten metres wide, six metres to the eaves and eight and a half to the ridge.",
+         "Wie viel Luft steckt nun in einem Haus? Wir zeichnen es im Schnitt: 10 m breit, 6 m bis zur Traufe und 8,5 m bis zum First."),
         ("gross",
-         r"With outer dimensions the section is $72.5\,\mathrm{m^2}$; times $8\,\mathrm{m}$ depth gives the gross volume $V_{\mathrm{e}}$ of $580\,\mathrm{m^3}$.",
-         r"Mit Außenmaßen hat der Schnitt $72{,}5\,\mathrm{m^2}$, mal $8\,\mathrm{m}$ Tiefe: das Bruttovolumen $V_{\mathrm{e}}$ mit $580\,\mathrm{m^3}$."),
+         r"With outer dimensions this section has $72.5\,\mathrm{m^2}$. Drawn out to a depth of $8\,\mathrm{m}$, it becomes the gross volume $V_{\mathrm{e}}$ of $580\,\mathrm{m^3}$.",
+         r"Mit Außenmaßen hat dieser Schnitt $72{,}5\,\mathrm{m^2}$. Ziehen wir ihn $8\,\mathrm{m}$ in die Tiefe, entsteht das Bruttovolumen $V_{\mathrm{e}}$, das sind $580\,\mathrm{m^3}$."),
         ("focus",
-         "Only the air inside the house is exchanged. Walls, slabs and roof are not air, so they are marked and taken out.",
-         "Getauscht wird nur die Luft innen im Haus. Wände, Decken und Dach sind keine Luft, darum werden sie markiert und herausgenommen."),
+         "Ventilation, however, only exchanges the air inside the house. Walls, slabs and roof are not air, so we mark them yellow.",
+         "Beim Lüften tauschen wir aber nur die Luft innen im Haus. Wände, Decken und Dach sind keine Luft, darum markieren wir sie gelb."),
         ("subtract",
-         r"Subtracting the construction leaves about $60\,\mathrm{m^2}$ of section and $7.3\,\mathrm{m}$ inner depth.",
-         r"Ohne die Konstruktion bleiben rund $60\,\mathrm{m^2}$ Schnittfläche und $7{,}3\,\mathrm{m}$ Innentiefe."),
+         r"First we take the walls out, then the slabs and finally the roof. What remains is about $60\,\mathrm{m^2}$ of section and $7.3\,\mathrm{m}$ of inner depth.",
+         r"Zuerst nehmen wir die Wände heraus, dann die Decken und zuletzt das Dach. Übrig bleiben rund $60\,\mathrm{m^2}$ Schnittfläche und $7{,}3\,\mathrm{m}$ Innentiefe."),
         ("fill",
-         r"The two air spaces filled up are the net volume $V$ — about $440\,\mathrm{m^3}$.",
-         r"Die beiden Lufträume ergeben das Nettovolumen $V$ — rund $440\,\mathrm{m^3}$."),
+         r"We fill these two spaces with air. Together they give the net volume $V$ of about $440\,\mathrm{m^3}$.",
+         r"In diese beiden Räume füllen wir die Luft ein. Zusammen ergeben sie das Nettovolumen $V$, rund $440\,\mathrm{m^3}$."),
         ("ratio",
-         r"So $V$ is about $0.76$ times $V_{\mathrm{e}}$ — the flat rate of DIN/TS 18599-1 and the GModG.",
-         r"$V$ ist also rund $0{,}76$ mal $V_{\mathrm{e}}$ — so setzen es DIN/TS 18599-1 und GModG pauschal an."),
+         r"Comparing the two bars, $V$ is about $0.76$ times $V_{\mathrm{e}}$. This is the flat rate of DIN TS 18599 part 1, the standard the GModG refers to.",
+         r"Vergleichen wir die beiden Balken, dann ist $V$ rund $0{,}76$ mal $V_{\mathrm{e}}$. So setzt es DIN TS 18599 Teil 1 pauschal an, auf die das GModG verweist."),
         ("label",
-         r"$V$ is the net volume — the starting point of every ventilation heat flow, in winter and in summer.",
-         r"$V$ ist das Nettovolumen — Ausgangspunkt jedes Lüftungswärmestroms, im Winter wie im Sommer."),
+         "Every calculation of a ventilation heat flow starts with this net volume $V$, in winter and in summer.",
+         "Mit diesem Nettovolumen $V$ beginnt jede Rechnung zum Lüftungswärmestrom, im Winter wie im Sommer."),
     ]
+    TOPIC_ENDS = ("gross", "fill")
 
     def construct(self):
         apply_scene_style(self)
@@ -474,10 +494,11 @@ class Beat1_Innenvolumen(Scene):
         caption = caption_bar(subtitle_text(N, "intro"))
         self.play(FadeIn(caption), run_time=0.3)
 
-        S, O = 0.37, np.array([-5.75, -0.7, 0.0])
-        depth_vec = np.array([0.44, 0.32, 0.0])
+        S, O = 0.43, np.array([-5.70, -1.15, 0.0])
+        depth_vec = np.array([0.51, 0.37, 0.0])
         outer_pts = _to_scene(H["outer"], O, S)
         pf = _pf_house(H, O, S)
+        furniture = _furnish_pf_house(H, O, S)["group"]
         outline = pf["outline"]
         x_l, x_r = outer_pts[0][0], outer_pts[1][0]
         w_dim = dim_arrow([x_l, O[1] - 0.24, 0], [x_r, O[1] - 0.24, 0], color=P_YELLOW)
@@ -486,26 +507,20 @@ class Beat1_Innenvolumen(Scene):
         e_dim = dim_arrow([x_l - 0.3, O[1], 0], [x_l - 0.3, outer_pts[4][1], 0], color=P_YELLOW)
         e_lbl = math_label(rf"{label_number(H['eave'])}\,\mathrm{{m}}", size=LABEL_FONT_SIZE, color=P_YELLOW)
         e_lbl.next_to(e_dim, LEFT, buff=0.1)
-        r_x = x_r + depth_vec[0] + 0.3
+        r_x = x_r + depth_vec[0] + 0.45
         r_dim = dim_arrow([r_x, O[1], 0], [r_x, outer_pts[3][1], 0], color=P_YELLOW)
         r_lbl = math_label(rf"{label_number(H['ridge'], 1)}\,\mathrm{{m}}", size=LABEL_FONT_SIZE, color=P_YELLOW)
         r_lbl.next_to(r_dim, RIGHT, buff=0.1)
-        out_paths = [smooth_path([np.array(p) + d for d in ([-0.16, -0.03, 0], [0.06, 0.03, 0], [0.28, -0.01, 0])])
-                     for p in ([-6.6, 1.75, 0], [-5.2, 2.2, 0], [-6.75, 0.2, 0], [-2.35, 2.25, 0], [-1.05, 1.95, 0],
-                               [-0.75, -0.35, 0], [-1.15, -0.95, 0], [-6.75, -0.75, 0])]
-
-        def outdoor(rt):
-            return [_streams([(out_paths, P_BLUE)], rt, speed=0.55, waves=2)]
-
-        self.play(Create(pf["group"]), *outdoor(1.4), run_time=1.4)
+        self.play(Create(pf["group"]), FadeIn(furniture), run_time=2.0)
+        self.wait(1.4)
         self.play(GrowFromCenter(w_dim), FadeIn(w_lbl), GrowFromCenter(e_dim), FadeIn(e_lbl),
-                  GrowFromCenter(r_dim), FadeIn(r_lbl), *outdoor(1.2), run_time=1.2)
-        hold_for(self, N, "intro", used=2.6, during=outdoor)
+                  GrowFromCenter(r_dim), FadeIn(r_lbl), run_time=1.2)
+        hold_for(self, N, "intro", used=4.6)
 
         caption = swap_caption(self, caption, subtitle_text(N, "gross"))
         level = ValueTracker(0.001)
         depth = ValueTracker(0.0)
-        x0 = 0.25
+        x0 = 0.62
 
         def area_e():
             return _shoelace(_clip_below(H["outer"], level.get_value()))
@@ -513,9 +528,10 @@ class Beat1_Innenvolumen(Scene):
         gross_fill = always_redraw(lambda: _poly(_clip_below(H["outer"], level.get_value()), O, S, stroke_width=0,
                                                  fill_color=P_TEAL, fill_opacity=0.28))
         a_read = math_readout(lambda: rf"A_{{\mathrm{{e}}}} = {label_number(area_e(), 1)}\,\mathrm{{m^{{2}}}}",
-                              np.array([x0, 1.85, 0]), size=BODY_FONT_SIZE, color=P_TEAL)
+                              np.array([x0, 2.22, 0]), size=BODY_FONT_SIZE, color=P_TEAL)
         self.add(gross_fill, a_read)
-        self.play(level.animate.set_value(H["ridge"]), *outdoor(2.0), run_time=2.0, rate_func=linear)
+        self.play(level.animate.set_value(H["ridge"]), run_time=3.4, rate_func=linear)
+        self.wait(0.9)
 
         def back():
             off = depth_vec * depth.get_value() / H["depth"]
@@ -527,24 +543,24 @@ class Beat1_Innenvolumen(Scene):
         ve_read = math_readout(
             lambda: rf"V_{{\mathrm{{e}}}} = {label_number(H['A_e'], 1)}\,\mathrm{{m^{{2}}}} \cdot {label_number(depth.get_value(), 1)}\,\mathrm{{m}} = "
                     rf"{label_number(H['A_e'] * depth.get_value())}\,\mathrm{{m^{{3}}}}",
-            np.array([x0, 1.28, 0]), size=BODY_FONT_SIZE, color=P_WHITE)
+            np.array([x0, 1.65, 0]), size=BODY_FONT_SIZE, color=P_WHITE)
         self.add(back_mob, ve_read)
-        self.play(depth.animate.set_value(H["depth"]), *outdoor(1.8), run_time=1.8, rate_func=linear)
+        self.play(depth.animate.set_value(H["depth"]), run_time=1.8, rate_func=linear)
         ve_read.clear_updaters()
         d_start = outer_pts[1] + RIGHT * 0.12 + DOWN * 0.1
         d_dim = dim_arrow(d_start, d_start + depth_vec, color=P_YELLOW)
         d_lbl = math_label(rf"{label_number(H['depth'])}\,\mathrm{{m}}", size=LABEL_FONT_SIZE, color=P_YELLOW)
-        d_lbl.next_to(d_dim.get_center(), DR, buff=0.04)
-        self.play(GrowFromCenter(d_dim), FadeIn(d_lbl), *outdoor(0.6), run_time=0.6)
-        hold_for(self, N, "gross", during=outdoor)
+        d_lbl.move_to(d_dim.get_center() + np.array([0.26, -0.26, 0.0]))
+        self.play(GrowFromCenter(d_dim), FadeIn(d_lbl), run_time=0.6)
+        hold_for(self, N, "gross")
 
         caption = swap_caption(self, caption, subtitle_text(N, "focus"))
         pieces = {name: _poly(pts, O, S, stroke_width=1, color=P_YELLOW, fill_color=P_YELLOW, fill_opacity=0.0)
                   for name, pts in H["pieces"].items()}
         self.add(*pieces.values())
-        last = outdoor(1.2)[0]
-        self.play(last, _fade_flow(last), gross_fill.animate.set_opacity(0.0), run_time=1.2)
+        self.play(gross_fill.animate.set_opacity(0.0), run_time=1.2)
         self.remove(gross_fill)
+        self.wait(1.6)
         self.play(*[p.animate.set_fill(P_YELLOW, opacity=0.75) for p in pieces.values()], run_time=1.0)
         hold_for(self, N, "focus")
 
@@ -553,18 +569,23 @@ class Beat1_Innenvolumen(Scene):
         a_net_read = math_readout(
             lambda: rf"A = {label_number(H['A_e'], 1)}\,\mathrm{{m^{{2}}}} - {label_number(removed.get_value(), 1)}\,\mathrm{{m^{{2}}}} = "
                     rf"{label_number(H['A_e'] - removed.get_value(), 1)}\,\mathrm{{m^{{2}}}}",
-            np.array([x0, 0.62, 0]), size=BODY_FONT_SIZE, color=P_ORANGE)
+            np.array([x0, 1.00, 0]), size=BODY_FONT_SIZE, color=P_ORANGE)
         self.add(a_net_read)
+        lap, pitch, thick = 0.5, (H["ridge"] - H["eave"]) / (H["w"] / 2), H["ridge"] - H["top_in"]
+        eave_tips = VGroup(*[_poly([(x, H["eave"]), (x + side * lap, H["eave"] - pitch * lap), (x + side * lap, H["eave"] - pitch * lap - thick), (x, H["eave"] - thick)], O, S, stroke_width=0, fill_color=P_DEEP_DARK, fill_opacity=0.65)
+                             for x, side in ((0.0, -1), (H["w"], 1))])
+        self.wait(0.5)
         for group in (("wall_l", "wall_r"), ("slab", "decke"), ("roof_l", "roof_r")):
             share = sum(_shoelace(H["pieces"][g]) for g in group)
-            self.play(*[Indicate(pieces[g], color=P_WHITE, scale_factor=1.0) for g in group], run_time=0.5)
-            self.play(*[FadeOut(pieces[g], scale=0.8) for g in group],
-                      removed.animate.increment_value(share), run_time=0.9)
+            self.play(*[Indicate(pieces[g], color=P_ORANGE, scale_factor=1.0) for g in group], run_time=0.5)
+            self.play(*[pieces[g].animate.set_fill(P_DEEP_DARK, opacity=0.65).set_stroke(opacity=0.0) for g in group],
+                      removed.animate.increment_value(share), *([FadeIn(eave_tips)] if "roof_l" in group else []), run_time=0.9)
+        self.wait(0.8)
         inner_d = ValueTracker(H["depth"])
         di_read = math_readout(
             lambda: rf"d_{{\mathrm{{i}}}} = {label_number(H['depth'])}\,\mathrm{{m}} - 2 \cdot {label_number(H['wall'], 2)}\,\mathrm{{m}} = "
                     rf"{label_number(inner_d.get_value(), 2)}\,\mathrm{{m}}",
-            np.array([x0, 0.05, 0]), size=BODY_FONT_SIZE, color=P_WHITE)
+            np.array([x0, 0.43, 0]), size=BODY_FONT_SIZE, color=P_WHITE)
         self.add(di_read)
         self.play(inner_d.animate.set_value(H["d_i"]), run_time=1.0)
         hold_for(self, N, "subtract")
@@ -599,58 +620,50 @@ class Beat1_Innenvolumen(Scene):
         room_edges = VGroup(*[prism(r, fill=0.0, stroke=1.6) for r in rooms])
         v_read = math_readout(
             lambda: rf"V = {label_number(net_area(), 1)}\,\mathrm{{m^{{2}}}} \cdot {label_number(H['d_i'], 2)}\,\mathrm{{m}} = {label_number(net_area() * H['d_i'])}\,\mathrm{{m^{{3}}}}",
-            np.array([x0, -0.52, 0]), size=BODY_FONT_SIZE, color=P_ORANGE)
+            np.array([x0, -0.14, 0]), size=BODY_FONT_SIZE, color=P_ORANGE)
         self.add(room_fill, v_read)
-        self.play(Create(room_edges), pf["group"].animate.set_stroke(opacity=0.5), run_time=0.6)
+        self.play(Create(room_edges), run_time=0.6)
         self.play(lvl.animate.set_value(H["top_in"]), run_time=2.4, rate_func=linear)
         og_c = np.mean(_to_scene(rooms[1], O, S), axis=0)
         v_sym = math_label("V", np.array([og_c[0], og_c[1] - 0.12, 0]) + off_front, size=FORMULA_FONT_SIZE, color=P_WHITE)
-        loops = []
-        for r in rooms:
-            pts = [p + off_front for p in _to_scene(r, O, S)]
-            mid = np.mean(pts, axis=0)
-            ring = [mid + 0.72 * (p - mid) for p in pts]
-            loops.append(smooth_path(ring + ring[:1]))
-
-        def warm_air(rt):
-            return [_streams([(loops, P_ORANGE)], rt, speed=0.22, waves=5)]
-
-        self.play(FadeIn(v_sym, scale=1.3), *warm_air(0.5), run_time=0.5)
-        hold_for(self, N, "fill", during=warm_air)
+        self.play(FadeIn(v_sym), run_time=0.5)
+        hold_for(self, N, "fill")
 
         caption = swap_caption(self, caption, subtitle_text(N, "ratio"))
         ratio = H["V"] / H["V_e"]
         bx, blen = 1.05, 3.9
+        dims = VGroup(w_dim, w_lbl, e_dim, e_lbl, r_dim, r_lbl, d_dim, d_lbl)
+        self.play(FadeOut(dims), run_time=0.5)
         bar_e = Rectangle(width=blen, height=0.22, color=semio_color("light-5-9"), stroke_width=1.6).set_fill(semio_color("light-5-9"), 0.25)
-        bar_e.move_to([bx + blen / 2, -1.0, 0])
+        bar_e.move_to([bx + blen / 2, -0.66, 0])
         bar_v = Rectangle(width=blen * ratio, height=0.22, color=P_ORANGE, stroke_width=1.6).set_fill(P_ORANGE, 0.6)
-        bar_v.move_to([bx + blen * ratio / 2, -1.36, 0])
-        lbl_e = math_label(r"V_{\mathrm{e}}", np.array([bx - 0.12, -1.07, 0]), size=LABEL_FONT_SIZE, edge="right")
-        lbl_v = math_label("V", np.array([bx - 0.12, -1.43, 0]), size=LABEL_FONT_SIZE, color=P_ORANGE, edge="right")
-        val_e = math_label(rf"{label_number(H['V_e'])}\,\mathrm{{m^{{3}}}}", np.array([bx + blen + 0.14, -1.07, 0]),
+        bar_v.move_to([bx + blen * ratio / 2, -1.04, 0])
+        lbl_e = math_label(r"V_{\mathrm{e}}", np.array([bx - 0.12, -0.73, 0]), size=LABEL_FONT_SIZE, edge="right")
+        lbl_v = math_label("V", np.array([bx - 0.12, -1.11, 0]), size=LABEL_FONT_SIZE, color=P_ORANGE, edge="right")
+        val_e = math_label(rf"{label_number(H['V_e'])}\,\mathrm{{m^{{3}}}}", np.array([bx + blen + 0.14, -0.73, 0]),
                            size=LABEL_FONT_SIZE, edge="left")
-        val_v = math_label(rf"{label_number(H['V'])}\,\mathrm{{m^{{3}}}}", np.array([bx + blen * ratio + 0.14, -1.43, 0]),
+        val_v = math_label(rf"{label_number(H['V'])}\,\mathrm{{m^{{3}}}}", np.array([bx + blen * ratio + 0.14, -1.11, 0]),
                            size=LABEL_FONT_SIZE, color=P_ORANGE, edge="left")
-        self.play(stage.transition("ventilation.volume.gross-net.bar-gross", source=outline, target=bar_e), FadeIn(lbl_e), FadeIn(val_e), *warm_air(1.0), run_time=1.0)
-        self.play(stage.transition("ventilation.volume.gross-net.bar-net", source=room_edges, target=bar_v), FadeIn(lbl_v), FadeIn(val_v), *warm_air(1.0), run_time=1.0)
+        self.play(fade_through(stage.transition("ventilation.volume.gross-net.bar-gross", source=outline, target=bar_e), near=0.1), FadeIn(lbl_e), FadeIn(val_e), run_time=1.0)
+        self.play(fade_through(stage.transition("ventilation.volume.gross-net.bar-net", source=room_edges, target=bar_v), near=0.1), FadeIn(lbl_v), FadeIn(val_v), run_time=1.0)
         row, box, items = math_panel([
             ("v", "V", P_ORANGE), (None, r"\approx", None),
             ("f", label_number(ratio, 2), P_YELLOW), (None, r"\cdot", None),
             ("ve", r"V_{\mathrm{e}}", P_WHITE), (None, r"=", None),
             ("num", rf"{label_number(ratio, 2)} \cdot {label_number(H['V_e'])}\,\mathrm{{m^{{3}}}} \approx {label_number(V_NET)}\,\mathrm{{m^{{3}}}}", P_WHITE),
-        ])
-        self.play(stage.transition("ventilation.volume.gross-net.formula-v", source=v_sym, target=items["v"]), stage.transition("ventilation.volume.gross-net.formula-ve", source=lbl_e, target=items["ve"]), *warm_air(0.8), run_time=0.8)
+        ], edge_buff=1.76)
+        self.play(fade_through(stage.transition("ventilation.volume.gross-net.formula-v", source=v_sym, target=items["v"])), fade_through(stage.transition("ventilation.volume.gross-net.formula-ve", source=lbl_e, target=items["ve"])), run_time=0.8)
         self.play(FadeIn(VGroup(*[m for m in row if m is not items["v"] and m is not items["ve"]])),
-                  Create(box), *warm_air(0.7), run_time=0.7)
+                  Create(box), run_time=0.7)
         ring = highlight_param(items, "f", color=P_YELLOW)
-        self.play(Create(ring), *warm_air(0.4), run_time=0.4)
-        hold_for(self, N, "ratio", during=warm_air)
-        self.play(FadeOut(ring), *warm_air(0.2), run_time=0.2)
+        self.play(Create(ring), run_time=0.4)
+        hold_for(self, N, "ratio")
+        self.play(FadeOut(ring), run_time=0.2)
 
         caption = swap_caption(self, caption, subtitle_text(N, "label"))
         ring = highlight_param(items, "v", color=P_ORANGE)
-        self.play(Create(ring), Indicate(v_sym, color=P_ORANGE), *warm_air(0.6), run_time=0.6)
-        hold_for(self, N, "label", during=warm_air)
+        self.play(Create(ring), Indicate(v_sym, color=P_ORANGE), run_time=0.6)
+        hold_for(self, N, "label")
         self.play(FadeOut(ring), FadeOut(caption), run_time=0.3)
         self.wait(0.5)
 #endregion
@@ -680,33 +693,34 @@ class Beat2_Luftwechselrate(Scene):
 
     NARRATION = [
         ("volume",
-         r"Start again from the air volume $V$ inside the house: $440\,\mathrm{m^3}$.",
-         r"Wieder vom Luftvolumen $V$ im Haus ausgehen: $440\,\mathrm{m^3}$."),
+         r"Let us stay with this air volume $V$ of $440\,\mathrm{m^3}$. How often do we have to exchange it for fresh air?",
+         r"Bleiben wir bei diesem Luftvolumen $V$, es sind $440\,\mathrm{m^3}$. Wie oft müssen wir es gegen frische Luft austauschen?"),
         ("rate",
-         r"The air change rate $n$ tells how often that volume is exchanged per hour.",
-         r"Die Luftwechselrate $n$ sagt, wie oft dieses Volumen pro Stunde ausgetauscht wird."),
+         "The air change rate $n$ answers that. It tells us how often the whole volume is exchanged in one hour.",
+         "Darauf antwortet die Luftwechselrate $n$. Sie sagt uns, wie oft das ganze Volumen in einer Stunde ausgetauscht wird."),
         ("hour",
-         r"At $n = 0.5\,\mathrm{h^{-1}}$, $220\,\mathrm{m^3}$ of fresh air flow in during one hour.",
-         r"Bei $n = 0{,}5\,\mathrm{h^{-1}}$ strömen in einer Stunde $220\,\mathrm{m^3}$ frische Luft herein."),
+         r"Let us run the clock for one hour: at $n = 0.5\,\mathrm{h^{-1}}$, $220\,\mathrm{m^3}$ of fresh air flow in during that time.",
+         r"Lassen wir die Uhr eine Stunde laufen: Bei $n = 0{,}5\,\mathrm{h^{-1}}$ strömen in dieser Zeit $220\,\mathrm{m^3}$ frische Luft herein."),
         ("one_change",
-         "One air change means the entire volume is replaced — here after two hours.",
-         "Ein Luftwechsel heißt: das ganze Volumen ist ersetzt — hier nach zwei Stunden."),
+         "Only after two hours has the whole volume been replaced. That is exactly what we call one air change.",
+         "Erst nach zwei Stunden ist das ganze Volumen ersetzt. Genau das nennen wir einen Luftwechsel."),
         ("product",
-         r"Volume times air change rate — $V \cdot n$ — sets the ventilation airflow $\dot{V}$, in both seasons.",
-         r"Volumen mal Luftwechselrate — $V \cdot n$ — bestimmt den Lüftungsvolumenstrom $\dot{V}$, in beiden Jahreszeiten."),
+         r"Volume times air change rate, $V \cdot n$, gives the ventilation airflow $\dot{V}$. This holds in both seasons.",
+         r"Volumen mal Luftwechselrate, also $V \cdot n$, ergibt den Lüftungsvolumenstrom $\dot{V}$. Das gilt in beiden Jahreszeiten."),
         ("home",
-         r"Our $0.5\,\mathrm{h^{-1}}$ is the minimum air change for dwellings in DIN EN 12831-1.",
-         r"Unsere $0{,}5\,\mathrm{h^{-1}}$ sind der Mindestluftwechsel für Wohnungen nach DIN EN 12831-1."),
+         r"Our $0.5\,\mathrm{h^{-1}}$ is the minimum air change for dwellings in DIN EN 12831 part 1. Let us enter it on this scale.",
+         r"Unsere $0{,}5\,\mathrm{h^{-1}}$ sind nach DIN EN 12831 Teil 1 der Mindestluftwechsel für Wohnungen. Tragen wir ihn auf dieser Skala ein."),
         ("low",
-         r"An unheated storeroom without use needs almost no air change; a passive house with ventilation unit about $0.3\,\mathrm{h^{-1}}$.",
-         r"Ein unbeheizter Lagerraum ohne Nutzung braucht kaum Luftwechsel, ein Passivhaus mit Lüftungsanlage etwa $0{,}3\,\mathrm{h^{-1}}$."),
+         r"Some rooms need less: an unheated storeroom without use hardly any, a passive house with a ventilation unit about $0.3\,\mathrm{h^{-1}}$.",
+         r"Manche Räume brauchen weniger: ein unbeheizter Lagerraum ohne Nutzung kaum etwas, ein Passivhaus mit Lüftungsanlage etwa $0{,}3\,\mathrm{h^{-1}}$."),
         ("mid",
-         r"An office needs about $2\,\mathrm{h^{-1}}$, a classroom about $4\,\mathrm{h^{-1}}$.",
-         r"Ein Büro braucht etwa $2\,\mathrm{h^{-1}}$, ein Klassenzimmer etwa $4\,\mathrm{h^{-1}}$."),
+         r"Others need much more: for an office we calculate with about $2\,\mathrm{h^{-1}}$, for a classroom with about $4\,\mathrm{h^{-1}}$.",
+         r"Andere brauchen deutlich mehr: Für ein Büro rechnen wir mit etwa $2\,\mathrm{h^{-1}}$, für ein Klassenzimmer mit etwa $4\,\mathrm{h^{-1}}$."),
         ("high",
-         r"A commercial kitchen about $15\,\mathrm{h^{-1}}$, an operating room about $20\,\mathrm{h^{-1}}$ per DIN 1946-4 — its air is renewed every $3\,\mathrm{min}$.",
-         r"Eine Gewerbeküche etwa $15\,\mathrm{h^{-1}}$, ein Operationssaal nach DIN 1946-4 etwa $20\,\mathrm{h^{-1}}$ — dort ist die Luft alle $3\,\mathrm{min}$ neu."),
+         r"A commercial kitchen needs about $15\,\mathrm{h^{-1}}$, an operating room to DIN 1946 part 4 even about $20\,\mathrm{h^{-1}}$. Its air is new every $3\,\mathrm{min}$.",
+         r"Eine Gewerbeküche braucht etwa $15\,\mathrm{h^{-1}}$, ein Operationssaal nach DIN 1946 Teil 4 sogar etwa $20\,\mathrm{h^{-1}}$. Dort ist die Luft alle $3\,\mathrm{min}$ neu."),
     ]
+    TOPIC_ENDS = ("one_change", "product")
 
 
     def construct(self):
@@ -720,9 +734,10 @@ class Beat2_Luftwechselrate(Scene):
         caption = caption_bar(subtitle_text(N, "volume"))
         self.play(FadeIn(caption), run_time=0.3)
 
-        S, O = 0.36, np.array([-6.3, -1.3, 0.0])
+        S, O = 0.43, np.array([-5.75, -0.85, 0.0])
         outer = HOUSE["outer"]
         pf = _pf_house(HOUSE, O, S)
+        furniture = _furnish_pf_house(HOUSE, O, S)["group"]
         win_in, win_out = pf["windows"][0], pf["windows"][3]
         frac = ValueTracker(0.0)
 
@@ -736,35 +751,33 @@ class Beat2_Luftwechselrate(Scene):
         v_lbl = math_label(rf"V = {label_number(V_NET)}\,\mathrm{{m^{{3}}}}", np.array([O[0] + 5 * S, O[1] + 6.1 * S, 0]),
                            size=BODY_FONT_SIZE, color=P_WHITE)
         self.add(fresh)
-        self.play(Create(pf["group"]), FadeIn(warm), FadeIn(v_lbl), run_time=1.6)
+        self.play(Create(pf["group"]), FadeIn(furniture), FadeIn(warm), FadeIn(v_lbl), run_time=1.6)
         hold_for(self, N, "volume", used=1.6)
 
         caption = swap_caption(self, caption, subtitle_text(N, "rate"))
         hours = ValueTracker(0.0)
         minutes = ValueTracker(0.0)
-        clock = tracked_clock([-1.0, 0.95, 0], 0.62, minutes)
-        t_read = math_readout(lambda: rf"t = {label_number(hours.get_value(), 1)}\,\mathrm{{h}}", np.array([-1.0, 0.0, 0]),
+        clock_x = 0.45
+        clock = tracked_clock([clock_x, 0.95, 0], 0.66, minutes)
+        t_read = math_readout(lambda: rf"t = {label_number(hours.get_value(), 1)}\,\mathrm{{h}}", np.array([clock_x, -0.05, 0]),
                               size=BODY_FONT_SIZE, color=P_CYAN, edge="center")
-        x0 = 0.55
+        x0 = 2.05
         n_lbl = math_label(rf"n = {label_number(N_RATE, 1)}\,\mathrm{{h^{{-1}}}}", np.array([x0, 1.75, 0]),
                            size=BODY_FONT_SIZE, color=P_CYAN, edge="left")
-        x_i, y_i = win_in["x"], win_in["center"][1]
-        x_o, y_o = win_out["x"], win_out["center"][1]
-        in_paths = [smooth_path([np.array([x_i + dx, y_i + dy, 0]) for dx, dy in ((-0.8, -0.08), (0.0, -0.04), (0.9, -0.28))]
-                                + [np.array([x_i + 2.2, O[1] + 0.25, 0])])]
-        out_paths = [smooth_path([np.array([x_o + dx, y_o + dy, 0]) for dx, dy in ((-1.4, -0.22), (0.0, 0.02), (0.8, 0.37))])]
+        in_paths = [smooth_path(_to_scene([(x_m, y_m + dy) for x_m, y_m in ((-2.2, 1.9), (0.2, 1.85), (1.6, 1.7), (3.2, 1.05), (4.8, 0.8), (6.6, 0.95))], O, S)) for dy in (0.0, 0.3)]
+        out_paths = [smooth_path(_to_scene([(x_m, y_m + dy) for x_m, y_m in ((5.4, 4.6), (7.4, 4.75), (9.8, 4.7), (11.9, 4.95))], O, S)) for dy in (0.0, 0.3)]
         streams = [(in_paths, P_BLUE), (out_paths, P_ORANGE)]
         guides = VGroup(flow_guides(in_paths, P_BLUE, opacity=0.22), flow_guides(out_paths, P_ORANGE, opacity=0.22))
 
         def exchange(rt):
             return [_streams(streams, rt, speed=0.6, waves=4)]
 
-        self.play(FadeIn(clock["group"]), FadeIn(t_read), FadeIn(n_lbl), _open_sash(win_in, run_time=1.0),
-                  _open_sash(win_out, run_time=1.0), run_time=1.0)
-        self.play(FadeIn(guides), *exchange(0.8), run_time=0.8)
+        open_sashes = [_opened(win) for win in (win_in, win_out)]
+        self.play(*[FadeOut(win["sash"]) for win in (win_in, win_out)], *[FadeIn(sash) for sash in open_sashes], run_time=0.8)
+        self.play(FadeIn(guides), FadeIn(clock["group"]), FadeIn(t_read), FadeIn(n_lbl), *exchange(1.0), run_time=1.0)
         hold_for(self, N, "rate", during=exchange)
 
-        caption = swap_caption(self, caption, subtitle_text(N, "hour"))
+        caption = carry_caption(self, caption, subtitle_text(N, "hour"), exchange)
         fresh_read = math_readout(
             lambda: rf"V_{{\mathrm{{frisch}}}} = V \cdot n \cdot t = {label_number(V_NET * N_RATE * hours.get_value())}\,\mathrm{{m^{{3}}}}",
             np.array([x0, 1.05, 0]), size=BODY_FONT_SIZE, color=P_BLUE)
@@ -784,54 +797,53 @@ class Beat2_Luftwechselrate(Scene):
                                size=BODY_FONT_SIZE, color=P_TEAL, edge="left")
         snap = math_label(rf"V_{{\mathrm{{frisch}}}} = V \cdot n \cdot t = {label_number(V_NET * N_RATE)}\,\mathrm{{m^{{3}}}}",
                           np.array([x0, 1.05, 0]), size=BODY_FONT_SIZE, color=P_BLUE, edge="left")
-        self.play(morphs.transition("ventilation.volume.air-change.flow-reading", source=snap, target=flow_read), *exchange(0.9), run_time=0.9)
+        self.play(fade_through(morphs.transition("ventilation.volume.air-change.flow-reading", source=snap, target=flow_read), near=0.12), *exchange(0.9), run_time=0.9)
         self.remove(snap)
         hold_for(self, N, "hour", during=exchange)
 
-        caption = swap_caption(self, caption, subtitle_text(N, "one_change"))
+        caption = carry_caption(self, caption, subtitle_text(N, "one_change"), exchange)
         run_hour(2.0)
-        full = math_label(rf"t = \frac{{1}}{{n}} = \frac{{1}}{{{label_number(N_RATE, 1)}\,\mathrm{{h^{{-1}}}}}} = {label_number(1 / N_RATE)}\,\mathrm{{h}}", np.array([-1.0, -0.65, 0]),
+        full = math_label(rf"t = \frac{{1}}{{n}} = \frac{{1}}{{{label_number(N_RATE, 1)}\,\mathrm{{h^{{-1}}}}}} = {label_number(1 / N_RATE)}\,\mathrm{{h}}", np.array([clock_x, -0.72, 0]),
                           size=BODY_FONT_SIZE, color=P_CYAN)
-        self.play(FadeIn(full, shift=UP * 0.1), Indicate(fresh, color=P_CYAN, scale_factor=1.0), *exchange(0.8),
-                  run_time=0.8)
+        self.play(FadeIn(full, shift=UP * 0.1), *exchange(0.8), run_time=0.8)
         hold_for(self, N, "one_change", during=exchange)
 
-        caption = swap_caption(self, caption, subtitle_text(N, "product"))
+        caption = carry_caption(self, caption, subtitle_text(N, "product"), exchange)
         row, box, items = math_panel([
             ("v", "V", P_ORANGE), (None, r"\cdot", None), ("n", "n", P_CYAN), (None, "=", None),
             ("vd", r"\dot{V}", P_TEAL), (None, r"\;\text{in}\;\frac{\mathrm{m^{3}}}{\mathrm{h}}", None),
-        ])
-        self.play(morphs.transition("ventilation.volume.air-change.formula-v", source=v_lbl, target=items["v"]), morphs.transition("ventilation.volume.air-change.formula-n", source=n_lbl, target=items["n"]),
-                  morphs.transition("ventilation.volume.air-change.formula-flow", source=flow_read, target=items["vd"]), *exchange(1.0), run_time=1.0)
+        ], edge_buff=1.76)
+        self.play(fade_through(morphs.transition("ventilation.volume.air-change.formula-v", source=v_lbl, target=items["v"]), near=0.12), fade_through(morphs.transition("ventilation.volume.air-change.formula-n", source=n_lbl, target=items["n"]), near=0.12),
+                  fade_through(morphs.transition("ventilation.volume.air-change.formula-flow", source=flow_read, target=items["vd"]), near=0.12), *exchange(1.0), run_time=1.0)
         self.play(FadeIn(row), Create(box), *exchange(0.5), run_time=0.5)
         hold_for(self, N, "product", during=exchange)
 
-        caption = swap_caption(self, caption, subtitle_text(N, "home"))
+        caption = carry_caption(self, caption, subtitle_text(N, "home"), exchange)
         self.remove(fresh)
-        fresh_static = _poly(outer, O, S, stroke_width=0, fill_color=P_BLUE, fill_opacity=0.45)
+        fresh_static = _poly(outer, O, S, stroke_width=0, fill_color=P_BLUE, fill_opacity=0.45).set_z_index(-1)
         self.add(fresh_static)
-        self.play(*[FadeOut(m) for m in (fresh_read, pct_read, flow_read, full, t_read, n_lbl, guides, warm, clock["group"])],
-                  run_time=0.6)
-        scale = _n_scale(0.6, -0.62, 2.0, zero_drop=0.4)
-        stage = np.array([-3.0, 0.4, 0.0])
-        clock_pos = np.array([-5.6, 0.4, 0.0])
+        self.play(*[FadeOut(m) for m in (fresh_read, pct_read, flow_read, full, t_read, n_lbl, guides, warm, clock["group"], furniture, *open_sashes)],
+                  *[FadeIn(win["sash"]) for win in (win_in, win_out)], run_time=0.6)
+        scale = _n_scale(0.6, -0.42, 2.0, zero_drop=0.4)
+        stage = np.array([-3.35, 0.55, 0.0])
+        clock_pos = np.array([-6.2, 0.55, 0.0])
         house = VGroup(pf["group"], fresh_static, v_lbl)
         hours.set_value(0.0)
         minutes.set_value(0.0)
         clock["group"].scale(0.62).move_to(clock_pos)
-        self.play(FadeIn(scale["group"]), house.animate.scale_to_fit_height(1.35).move_to(stage), run_time=1.2)
+        self.play(FadeIn(scale["group"]), house.animate.scale_to_fit_height(2.3).move_to(stage), run_time=1.2)
         self.play(FadeIn(clock["group"]), run_time=0.4)
 
         entries = [(N_RATE, tr(r"\text{Dwelling} \approx 0.5", r"\text{Wohnung} \approx 0{,}5"), P_ORANGE)] + [
             (n, rf"{tr(_USE_EN[name], name)} \approx {label_number(n, 1) if 0 < n < 1 else label_number(n)}", c) for _k, n, name, c in AIR_CHANGE_USES
         ]
-        dots, labels, leaders = _scale_marks(scale, entries, x_text=1.2, bottom=-1.15)
+        dots, labels, leaders = _scale_marks(scale, entries, x_text=1.2, bottom=-0.95)
         count = ValueTracker(0.0)
 
         def stage_label(name, color):
-            top = math_label(name, size=BODY_FONT_SIZE, color=color).move_to(stage + UP * 0.95)
+            top = math_label(name, size=BODY_FONT_SIZE, color=color).move_to(stage + UP * 1.56)
             val = math_readout(lambda: rf"n = {label_number(count.get_value(), 1)}\,\mathrm{{h^{{-1}}}}",
-                               stage + DOWN * 1.05, size=BODY_FONT_SIZE, color=color, edge="center")
+                               stage + DOWN * 1.62, size=BODY_FONT_SIZE, color=color, edge="center")
             return top, val
 
         def show_use(glyph, name, value, color, idx):
@@ -840,15 +852,19 @@ class Beat2_Luftwechselrate(Scene):
             top, val = stage_label(name, color)
             paths = []
             if glyph is not house:
-                d = stage - glyph.get_center()
-                glyph.shift(d)
-                paths = [p.copy().shift(d) for p in glyph.air]
+                pivot = glyph[0].get_center()
+                d = stage - pivot
+                glyph.scale(USE_ZOOM, about_point=pivot).shift(d)
+                paths = [p.copy().scale(USE_ZOOM, about_point=pivot).shift(d) for p in glyph.air]
 
             def room_air(rt):
                 return [_streams([(paths, color)], rt, speed=0.3 + 0.25 * np.sqrt(value), waves=3)] if paths else []
 
+            previous = getattr(self, "use_on_stage", None)
+            if previous is not None:
+                self.play(FadeOut(previous), run_time=0.4)
             if glyph is not house:
-                self.play(FadeIn(glyph, scale=0.8), FadeIn(top), *room_air(0.6), run_time=0.6)
+                self.play(FadeIn(glyph), FadeIn(top), *room_air(0.6), run_time=0.6)
             else:
                 self.play(FadeIn(top), run_time=0.4)
             self.add(val)
@@ -859,7 +875,14 @@ class Beat2_Luftwechselrate(Scene):
             name_val = VGroup(top, val)
             self.remove(top, val)
             self.add(name_val)
-            self.play(morphs.transition(f"ventilation.volume.air-change.use-{idx}-dot", source=glyph, target=dots[idx]), morphs.transition(f"ventilation.volume.air-change.use-{idx}-label", source=name_val, target=labels[idx]),
+            # The room's value leaves the room as a mark at its own height on the scale, so nothing written is crossed; the room stays in view until the next use takes the stage.
+            self.use_on_stage = VGroup(glyph, name_val)
+            seed, words = dots[idx].copy(), labels[idx].copy().set_opacity(0.0)
+            if value > 0.0:
+                seed.scale(2.0).set_x(glyph.get_right()[0] + 0.2)
+            else:
+                seed.scale(0.05)
+            self.play(morphs.transition(f"ventilation.volume.air-change.use-{idx}-dot", source=seed, target=dots[idx]), fade_through(morphs.transition(f"ventilation.volume.air-change.use-{idx}-label", source=words, target=labels[idx])),
                       Create(leaders[idx]), run_time=1.0)
 
         show_use(house, tr(r"\text{Dwelling}", r"\text{Wohnung}"), N_RATE, P_ORANGE, 0)
@@ -871,10 +894,11 @@ class Beat2_Luftwechselrate(Scene):
                 show_use(_use_glyph(kind, color), tr(_USE_EN[name], name), value, color, i + 1)
             if key == "high":
                 renew = math_label(rf"\frac{{60\,\frac{{\mathrm{{min}}}}{{\mathrm{{h}}}}}}{{{label_number(20.0)}\,\mathrm{{h^{{-1}}}}}} = {label_number(60 / 20.0)}\,\mathrm{{min}}",
-                                   stage + DOWN * 0.1, size=BODY_FONT_SIZE, color=P_RED)
+                                   stage + DOWN * 0.1, size=FORMULA_FONT_SIZE, color=P_RED)
                 self.wait(1.0)
-                self.play(morphs.transition("ventilation.volume.air-change.renew-minutes", source=labels[6], target=renew), run_time=1.5)
-                self.play(Indicate(renew, color=P_RED, scale_factor=1.12), run_time=0.8)
+                self.play(FadeOut(self.use_on_stage), run_time=0.5)
+                self.play(fade_through(morphs.transition("ventilation.volume.air-change.renew-minutes", source=labels[6], target=renew), near=0.12), run_time=1.5)
+
             hold_for(self, N, key)
 
         self.play(FadeOut(caption), run_time=0.3)
@@ -888,24 +912,25 @@ class Beat3_Volumenstrom(Scene):
 
     NARRATION = [
         ("area",
-         r"Volume times air change rate: $440\,\mathrm{m^3}$ high, $0.5\,\mathrm{h^{-1}}$ wide — the area is the volume flow $\dot{V}$, $220\,\mathrm{m^3/h}$.",
-         r"Volumen mal Luftwechselrate: $440\,\mathrm{m^3}$ hoch, $0{,}5\,\mathrm{h^{-1}}$ breit — die Fläche ist der Volumenstrom $\dot{V}$, $220\,\mathrm{m^3/h}$."),
+         r"Let us draw our product as an area: $440\,\mathrm{m^3}$ upwards, $0.5\,\mathrm{h^{-1}}$ to the right. The area is the volume flow $\dot{V}$, so $220\,\mathrm{m^3/h}$.",
+         r"Zeichnen wir unser Produkt einmal als Fläche: $440\,\mathrm{m^3}$ nach oben, $0{,}5\,\mathrm{h^{-1}}$ nach rechts. Die Fläche ist der Volumenstrom $\dot{V}$, also $220\,\mathrm{m^3/h}$."),
         ("hour",
-         r"Those $220\,\mathrm{m^3}$ flow through the house within one hour — $3600\,\mathrm{s}$.",
-         r"Diese $220\,\mathrm{m^3}$ strömen in einer Stunde durch das Haus — das sind $3600\,\mathrm{s}$."),
+         r"These $220\,\mathrm{m^3}$ do not flow through the house all at once but over a whole hour, that is over $3600\,\mathrm{s}$.",
+         r"Diese $220\,\mathrm{m^3}$ strömen nicht auf einmal durch das Haus, sondern über eine ganze Stunde, also über $3600\,\mathrm{s}$."),
         ("second",
-         r"Divided by $3600\,\mathrm{s/h}$, $0.061\,\mathrm{m^3/s}$ remain — about $61\,\mathrm{l/s}$.",
-         r"Geteilt durch $3600\,\mathrm{s/h}$ bleiben $0{,}061\,\mathrm{m^3/s}$ — rund $61\,\mathrm{l/s}$."),
+         r"If we go back from the hour to a single second, $0.061\,\mathrm{m^3/s}$ remain, which is about $61\,\mathrm{l/s}$.",
+         r"Gehen wir von der Stunde zurück auf eine einzige Sekunde, dann bleiben $0{,}061\,\mathrm{m^3/s}$, das sind rund $61\,\mathrm{l/s}$."),
         ("spell",
-         r"One airflow, two spellings: Heating writes $V \cdot n$ in $\mathrm{m^3/h}$, Cooling writes $q_{v,\mathrm{R}}$ in $\mathrm{m^3/s}$.",
-         r"Ein Luftstrom, zwei Schreibweisen: Die Heizung schreibt $V \cdot n$ in $\mathrm{m^3/h}$, die Kühltechnik $q_{v,\mathrm{R}}$ in $\mathrm{m^3/s}$."),
+         r"It is the same airflow, only written differently: heating calls it $V \cdot n$ in $\mathrm{m^3/h}$, cooling $q_{v,\mathrm{R}}$ in $\mathrm{m^3/s}$.",
+         r"Es ist derselbe Luftstrom, nur anders geschrieben: Die Heizung nennt ihn $V \cdot n$ in $\mathrm{m^3/h}$, die Kühltechnik $q_{v,\mathrm{R}}$ in $\mathrm{m^3/s}$."),
         ("people",
-         r"Cross-check by hygiene: four people need about $30\,\mathrm{m^3/h}$ each — $120\,\mathrm{m^3/h}$ in total.",
-         r"Gegenprobe Hygiene: Vier Personen brauchen je etwa $30\,\mathrm{m^3/h}$, zusammen $120\,\mathrm{m^3/h}$."),
+         r"Is this air enough for hygiene as well? Four people need about $30\,\mathrm{m^3/h}$ each, so $120\,\mathrm{m^3/h}$ together.",
+         r"Reicht diese Luft auch für die Hygiene? Vier Personen brauchen je etwa $30\,\mathrm{m^3/h}$, zusammen also $120\,\mathrm{m^3/h}$."),
         ("cover",
-         r"That is below $220\,\mathrm{m^3/h}$ — the minimum air change $n = 0.5\,\mathrm{h^{-1}}$ covers the hygiene demand, in winter and in summer.",
-         r"Das liegt unter $220\,\mathrm{m^3/h}$ — der Mindestluftwechsel $n = 0{,}5\,\mathrm{h^{-1}}$ deckt den Hygienebedarf ab, im Winter wie im Sommer."),
+         r"That is below our $220\,\mathrm{m^3/h}$. So the minimum air change of $0.5\,\mathrm{h^{-1}}$ covers the hygiene demand, in winter and in summer.",
+         r"Das ist weniger als unsere $220\,\mathrm{m^3/h}$. Der Mindestluftwechsel von $0{,}5\,\mathrm{h^{-1}}$ deckt den Hygienebedarf also ab, im Winter wie im Sommer."),
     ]
+    TOPIC_ENDS = ("second", "spell")
 
     def construct(self):
         apply_scene_style(self)
@@ -918,9 +943,9 @@ class Beat3_Volumenstrom(Scene):
         caption = caption_bar(subtitle_text(N, "area"))
         self.play(FadeIn(caption), run_time=0.3)
 
-        ox, oy, ux, uy = -5.0, -0.6, 3.4, 0.0040
+        ox, oy, ux, uy = -4.7, -0.1, 3.4, 0.0040
         v_tr, n_tr = ValueTracker(0.0), ValueTracker(0.0)
-        x_end, y_end = ox + 1.08 * ux, oy + 640 * uy
+        x_end, y_end = ox + 1.08 * ux, oy + 585 * uy
         axes = VGroup(
             Arrow([ox, oy, 0], [x_end, oy, 0], buff=0, color=P_WHITE, stroke_width=2.4, tip_length=0.16),
             Arrow([ox, oy, 0], [ox, y_end, 0], buff=0, color=P_WHITE, stroke_width=2.4, tip_length=0.16),
@@ -949,6 +974,7 @@ class Beat3_Volumenstrom(Scene):
         a_read = math_readout(lambda: rf"\dot{{V}} = {label_number(v_tr.get_value() * n_tr.get_value())}\,\frac{{\mathrm{{m^{{3}}}}}}{{\mathrm{{h}}}}",
                               [ox + 0.5 * ux + 0.4, oy + 440 * uy / 2, 0], size=BODY_FONT_SIZE, color=P_TEAL)
         self.play(FadeIn(axes), run_time=0.8)
+        self.wait(1.6)
         self.add(area, v_slide, n_slide, v_read, n_read, a_read)
         self.play(v_tr.animate.set_value(V_NET), run_time=1.8, rate_func=linear)
         self.play(n_tr.animate.set_value(N_RATE), run_time=1.8, rate_func=linear)
@@ -956,15 +982,15 @@ class Beat3_Volumenstrom(Scene):
             ("v", "V", P_ORANGE), (None, r"\cdot", None), ("n", "n", P_CYAN), (None, "=", None),
             ("vd", r"\dot{V}", P_TEAL), (None, "=", None),
             ("num", rf"{label_number(V_NET)}\,\mathrm{{m^{{3}}}} \cdot {label_number(N_RATE, 1)}\,\mathrm{{h^{{-1}}}} = {label_number(V_DOT)}\,\frac{{\mathrm{{m^{{3}}}}}}{{\mathrm{{h}}}}", P_WHITE),
-        ])
-        self.play(stage.transition("ventilation.volume.flow.formula-v", source=v_read, target=items["v"]), stage.transition("ventilation.volume.flow.formula-n", source=n_read, target=items["n"]),
-                  stage.transition("ventilation.volume.flow.formula-flow", source=a_read, target=items["vd"]), run_time=1.0)
+        ], edge_buff=1.86)
+        self.play(fade_through(stage.transition("ventilation.volume.flow.formula-v", source=v_read, target=items["v"]), near=0.12), fade_through(stage.transition("ventilation.volume.flow.formula-n", source=n_read, target=items["n"]), near=0.12),
+                  fade_through(stage.transition("ventilation.volume.flow.formula-flow", source=a_read, target=items["vd"]), near=0.12), run_time=1.0)
         self.play(FadeIn(VGroup(*[m for m in row if m not in (items["v"], items["n"], items["vd"])])), Create(box),
                   run_time=0.6)
-        hold_for(self, N, "area")
+        hold_for(self, N, "area", used=0.3 + 0.8 + 1.6 + 1.8 + 1.8 + 1.0 + 0.6)
 
         caption = swap_caption(self, caption, subtitle_text(N, "hour"))
-        x0, width, sy = 1.3, 5.0, 0.95
+        x0, width, sy = 1.3, 5.0, 1.38
         t_tr = ValueTracker(0.0)
         track = Rectangle(width=width, height=0.5, color=P_WHITE, stroke_width=2).set_fill(P_DEEP_DARK, 1.0)
         track.move_to([x0 + width / 2, sy, 0])
@@ -979,11 +1005,12 @@ class Beat3_Volumenstrom(Scene):
         t_read = math_readout(lambda: rf"t = {label_number(t_tr.get_value())}\,\mathrm{{s}}", [x0, sy - 0.65, 0],
                               size=BODY_FONT_SIZE, color=P_YELLOW)
         dv_read = math_readout(
-            lambda: rf"\Delta V = \dot{{V}} \cdot t = {_amount(V_DOT_S * t_tr.get_value())}\,\mathrm{{m^{{3}}}}",
+            lambda: rf"V_{{\mathrm{{frisch}}}} = \dot{{V}} \cdot t = {_amount(V_DOT_S * t_tr.get_value())}\,\mathrm{{m^{{3}}}}",
             [x0, sy - 1.15, 0], size=BODY_FONT_SIZE, color=P_BLUE)
         self.play(FadeIn(track), FadeIn(minute_ticks), GrowFromCenter(hour_dim), FadeIn(hour_lbl), run_time=0.8)
         self.add(flow_fill, t_read, dv_read)
-        self.play(t_tr.animate.set_value(3600.0), run_time=2.4, rate_func=linear)
+        self.wait(1.4)
+        self.play(t_tr.animate.set_value(3600.0), run_time=3.2, rate_func=linear)
         hold_for(self, N, "hour")
 
         caption = swap_caption(self, caption, subtitle_text(N, "second"))
@@ -991,8 +1018,8 @@ class Beat3_Volumenstrom(Scene):
         per_s = math_label(
             rf"\frac{{{label_number(V_DOT)}\,\frac{{\mathrm{{m^{{3}}}}}}{{\mathrm{{h}}}}}}{{3600\,\frac{{\mathrm{{s}}}}{{\mathrm{{h}}}}}} = {label_number(V_DOT_S, 3)}\,\frac{{\mathrm{{m^{{3}}}}}}{{\mathrm{{s}}}}"
             rf" \approx {label_number(V_DOT_S * 1000)}\,\frac{{\mathrm{{l}}}}{{\mathrm{{s}}}}",
-            np.array([x0 + width / 2, -1.0, 0]), size=BODY_FONT_SIZE, color=P_TEAL)
-        self.play(stage.transition("ventilation.volume.flow.per-second", source=a_read, target=per_s), run_time=1.0)
+            np.array([x0, -0.5, 0]), size=BODY_FONT_SIZE, color=P_TEAL, edge="left")
+        self.play(fade_through(stage.transition("ventilation.volume.flow.per-second", source=a_read, target=per_s), near=0.12), run_time=1.0)
         hold_for(self, N, "second")
 
         caption = swap_caption(self, caption, subtitle_text(N, "spell"))
@@ -1016,29 +1043,40 @@ class Beat3_Volumenstrom(Scene):
         to_h = Arrow([1.05, 0.0, 0], [-1.05, 0.0, 0], buff=0, color=P_WHITE, stroke_width=2.4, tip_length=0.16)
         to_s_lbl = math_label(r"÷\,3600", np.array([0, 1.0, 0]), size=BODY_FONT_SIZE)
         to_h_lbl = math_label(r"\cdot\,3600", np.array([0, -0.35, 0]), size=BODY_FONT_SIZE)
-        self.play(FadeIn(card_h[0]), FadeIn(card_h[1][0]), FadeIn(card_h[1][1]), stage.transition("ventilation.volume.flow.card-heating", source=a_read, target=card_h[1][2]),
+        self.play(FadeIn(card_h[0]), FadeIn(card_h[1][0]), FadeIn(card_h[1][1]), fade_through(stage.transition("ventilation.volume.flow.card-heating", source=a_read, target=card_h[1][2]), near=0.12),
                   run_time=0.9)
-        self.play(FadeIn(card_k[0]), FadeIn(card_k[1][0]), FadeIn(card_k[1][1]), stage.transition("ventilation.volume.flow.card-cooling", source=per_s, target=card_k[1][2]),
+        self.play(FadeIn(card_k[0]), FadeIn(card_k[1][0]), FadeIn(card_k[1][1]), fade_through(stage.transition("ventilation.volume.flow.card-cooling", source=per_s, target=card_k[1][2]), near=0.12),
                   GrowArrow(to_s), FadeIn(to_s_lbl), GrowArrow(to_h), FadeIn(to_h_lbl), run_time=1.2)
         row2, box2, items2 = math_panel([
             ("vd", r"\dot{V}", P_TEAL), (None, "=", None), ("vn", r"V \cdot n", P_ORANGE), (None, "=", None),
             ("h", rf"{label_number(V_DOT)}\,\frac{{\mathrm{{m^{{3}}}}}}{{\mathrm{{h}}}}", P_ORANGE), (None, "=", None),
             ("s", rf"{label_number(V_DOT_S, 3)}\,\frac{{\mathrm{{m^{{3}}}}}}{{\mathrm{{s}}}}", P_CYAN), (None, "=", None),
             ("q", r"q_{v,\mathrm{R}}", P_CYAN),
-        ])
-        self.play(stage.transition("ventilation.volume.flow.spell-vn", source=card_h[1][1], target=items2["vn"]), stage.transition("ventilation.volume.flow.spell-h", source=card_h[1][2], target=items2["h"]),
-                  stage.transition("ventilation.volume.flow.spell-q", source=card_k[1][1], target=items2["q"]), stage.transition("ventilation.volume.flow.spell-s", source=card_k[1][2], target=items2["s"]),
+        ], edge_buff=1.86)
+        self.play(fade_through(stage.transition("ventilation.volume.flow.spell-vn", source=card_h[1][1], target=items2["vn"]), near=0.12), fade_through(stage.transition("ventilation.volume.flow.spell-h", source=card_h[1][2], target=items2["h"]), near=0.12),
+                  fade_through(stage.transition("ventilation.volume.flow.spell-q", source=card_k[1][1], target=items2["q"]), near=0.12), fade_through(stage.transition("ventilation.volume.flow.spell-s", source=card_k[1][2], target=items2["s"]), near=0.12),
                   FadeIn(items2["vd"]), Create(box2), FadeIn(VGroup(*[m for m in row2 if m not in items2.values()])),
                   run_time=1.2)
         hold_for(self, N, "spell")
 
         caption = swap_caption(self, caption, subtitle_text(N, "people"))
-        room_c, room_w, room_h = np.array([-4.1, 0.58, 0.0]), 4.0, 2.4
-        room = _room(room_c, room_w, room_h)
-        persons = [_stand(room_c, room_h, room_c[0] + dx) for dx in (-1.35, -0.45, 0.45, 1.35)]
-        room_lbl = math_label(tr(rf"{PERSONS}\;\text{{people}}", rf"{PERSONS}\;\text{{Personen}}"), np.array([room_c[0], room_c[1] + room_h / 2 + 0.38, 0]),
+        metre = ROOM_METRE
+        wall_t, floor_t, ceil_t = _manim_module.ROOM_WALL_M * metre, _manim_module.ROOM_FLOOR_M * metre, _manim_module.ROOM_CEILING_M * metre
+        clear_w, clear_h = _manim_module.ROOM_CLEAR_M[0] * metre, _manim_module.ROOM_CLEAR_M[1] * metre
+        room_c = np.array([-3.95, 0.74, 0.0])
+        floor_top = float(room_c[1] - clear_h / 2)
+        room = _manim_module.room_shell(room_c, clear_w, clear_h, wall=wall_t, slab=floor_t, ceiling=ceil_t)
+        occupants = _manim_module.room_occupants(floor_top, room_c[0] - clear_w / 2, metre, rate=0.0)
+        persons = list(occupants["group"])
+        assert len(persons) == PERSONS
+        breaths = _manim_module.breath_paths(occupants["mouths"], metre)
+
+        def breath(rt):
+            return [flow_animation([(breaths, P_WHITE)], waves=3, radius=0.035, cycles=0.45 * rt)]
+
+        room_lbl = math_label(tr(rf"{PERSONS}\;\text{{people}}", rf"{PERSONS}\;\text{{Personen}}"), np.array([room_c[0], room_c[1] + clear_h / 2 + ceil_t + 0.38, 0]),
                               size=BODY_FONT_SIZE, color=P_ORANGE)
-        bx, unit, row_h = -0.4, 5.6 / V_DOT, 0.45
+        bx, unit, row_h = -0.15, 5.4 / V_DOT, 0.45
         bar_n = Rectangle(width=V_DOT * unit, height=row_h, color=P_TEAL, stroke_width=1.6, fill_color=P_TEAL,
                           fill_opacity=0.5).move_to([bx + V_DOT * unit / 2, 1.2, 0])
         lbl_n = math_label(rf"V \cdot n = {label_number(V_DOT)}\,\frac{{\mathrm{{m^{{3}}}}}}{{\mathrm{{h}}}}", np.array([bx, 1.75, 0]),
@@ -1046,42 +1084,41 @@ class Beat3_Volumenstrom(Scene):
         count = ValueTracker(0.0)
         lbl_p = math_readout(lambda: rf"{PERSONS} \cdot {label_number(PER_PERSON)}\,\frac{{\mathrm{{m^{{3}}}}}}{{\mathrm{{h}}}} = {label_number(count.get_value())}\,\frac{{\mathrm{{m^{{3}}}}}}{{\mathrm{{h}}}}",
                              [bx, 0.55, 0], size=BODY_FONT_SIZE, color=P_BLUE)
-        value_h, value_k = card_h[1][2], card_k[1][2]
-        card_h[1].remove(value_h)
-        card_k[1].remove(value_k)
-        self.play(FadeOut(VGroup(card_h, card_k, to_s, to_h, to_s_lbl, to_h_lbl, value_k, VGroup(row2, box2))),
-                  stage.transition("ventilation.volume.flow.bar-people-total", source=value_h, target=bar_n), run_time=0.9)
-        self.play(Create(room), FadeIn(room_lbl), FadeIn(lbl_n), *[FadeIn(p) for p in persons], run_time=1.0)
+        frame = lambda mob, color: SurroundingRectangle(mob, color=color, buff=0.06, stroke_width=1.6, corner_radius=0).set_fill(color, 0.25)
+        self.play(FadeOut(VGroup(card_h, card_k, to_s, to_h, to_s_lbl, to_h_lbl, VGroup(row2, box2))),
+                  fade_through(stage.transition("ventilation.volume.flow.bar-people-total", source=frame(card_h[1][2], P_TEAL), target=bar_n), near=0.1), run_time=0.9)
+        self.play(Create(room), FadeIn(room_lbl), FadeIn(lbl_n), *[FadeIn(p) for p in persons], *breath(1.0), run_time=1.0)
         self.add(lbl_p)
         for i, person in enumerate(persons):
             seg = Rectangle(width=PER_PERSON * unit, height=row_h, color=P_BLUE, stroke_width=1.6,
                             fill_color=P_BLUE, fill_opacity=0.6)
             seg.move_to([bx + (i + 0.5) * PER_PERSON * unit, 0.1, 0])
             seg_lbl = math_label(label_number(PER_PERSON), seg.get_center() + DOWN * 0.07, size=LABEL_FONT_SIZE, color=P_WHITE)
-            self.play(stage.transition(f"ventilation.volume.flow.person-{i}", source=_still(person), target=seg), FadeIn(seg_lbl, scale=0.8, rate_func=rush_from),
+            self.play(fade_through(stage.transition(f"ventilation.volume.flow.person-{i}", source=frame(person, P_BLUE), target=seg), near=0.3), FadeIn(seg_lbl, rate_func=squish_rate_func(smooth, 0.7, 1.0)),
                       count.animate.set_value(PER_PERSON * (i + 1)), run_time=0.8)
         count.set_value(PER_PERSON * PERSONS)
         lbl_p.clear_updaters()
-        hold_for(self, N, "people")
+        hold_for(self, N, "people", during=breath)
 
         caption = swap_caption(self, caption, subtitle_text(N, "cover"))
         x_a, x_b = bx + PERSONS * PER_PERSON * unit, bx + V_DOT * unit
-        reserve = dim_arrow([x_a, -0.35, 0], [x_b, -0.35, 0], color=P_YELLOW)
+        reserve = dim_arrow([x_a, -0.2, 0], [x_b, -0.2, 0], color=P_YELLOW)
         reserve_lbl = math_label(tr(rf"\mathrm{{reserve}}\;{label_number(V_DOT - PERSONS * PER_PERSON)}\,\frac{{\mathrm{{m^{{3}}}}}}{{\mathrm{{h}}}}", rf"\mathrm{{Reserve}}\;{label_number(V_DOT - PERSONS * PER_PERSON)}\,\frac{{\mathrm{{m^{{3}}}}}}{{\mathrm{{h}}}}"),
-                                 np.array([(x_a + x_b) / 2, -0.72, 0]), size=LABEL_FONT_SIZE, color=P_YELLOW)
+                                 np.array([(x_a + x_b) / 2, -0.62, 0]), size=LABEL_FONT_SIZE, color=P_YELLOW)
         row3, box3, items3 = math_panel([
             ("p", rf"{PERSONS} \cdot {label_number(PER_PERSON)}\,\frac{{\mathrm{{m^{{3}}}}}}{{\mathrm{{h}}}} = {label_number(PERSONS * PER_PERSON)}\,\frac{{\mathrm{{m^{{3}}}}}}{{\mathrm{{h}}}}", P_BLUE),
             (None, "<", None),
             ("n", rf"V \cdot n = {label_number(V_DOT)}\,\frac{{\mathrm{{m^{{3}}}}}}{{\mathrm{{h}}}}", P_TEAL),
-        ])
-        self.play(stage.transition("ventilation.volume.flow.cover-people", source=lbl_p, target=items3["p"]), stage.transition("ventilation.volume.flow.cover-total", source=lbl_n, target=items3["n"]),
+        ], edge_buff=1.86)
+        self.play(fade_through(stage.transition("ventilation.volume.flow.cover-people", source=lbl_p, target=items3["p"]), near=0.12), fade_through(stage.transition("ventilation.volume.flow.cover-total", source=lbl_n, target=items3["n"]), near=0.12),
                   FadeIn(VGroup(*[m for m in row3 if m not in items3.values()])), Create(box3), run_time=1.0)
-        self.play(GrowFromCenter(reserve), FadeIn(reserve_lbl), FadeOut(lbl_n), FadeOut(lbl_p),
-                  _dim(VGroup(room_lbl, *persons), 0.25), run_time=0.8)
-        chips = VGroup(_handover_chip(tr(r"\to\;\text{Heating:}\;V \cdot n", r"\to\;\text{Heizung:}\;V \cdot n"), P_ORANGE, LABEL_FONT_SIZE),
-                       _handover_chip(tr(r"\to\;\text{Cooling:}\;q_{v,\mathrm{R}}", r"\to\;\text{Kühltechnik:}\;q_{v,\mathrm{R}}"), P_CYAN, LABEL_FONT_SIZE)).arrange(RIGHT, buff=0.5)
-        chips.move_to([0.0, -1.25, 0])
-        self.play(FadeIn(chips, shift=UP * 0.1), run_time=0.6)
+        self.play(GrowFromCenter(reserve), FadeIn(reserve_lbl), run_time=0.8)
+        chip_h = _handover_chip(tr(r"\to\;\text{Heating:}\;V \cdot n", r"\to\;\text{Heizung:}\;V \cdot n"), P_ORANGE, LABEL_FONT_SIZE)
+        chip_k = _handover_chip(tr(r"\to\;\text{Cooling:}\;q_{v,\mathrm{R}}", r"\to\;\text{Kühltechnik:}\;q_{v,\mathrm{R}}"), P_CYAN, LABEL_FONT_SIZE)
+        # Both bars keep their labels, so the hand-over goes under the room, left of the formula panel.
+        chips = VGroup(chip_h, chip_k).arrange(DOWN, buff=0.16, aligned_edge=LEFT)
+        chips.move_to(np.array([room_c[0] - clear_w / 2 - wall_t + chips.width / 2, -1.62, 0.0]))
+        self.play(FadeIn(chips, shift=UP * 0.08), run_time=0.6)
         hold_for(self, N, "cover")
         self.play(FadeOut(caption), run_time=0.3)
         self.wait(0.5)

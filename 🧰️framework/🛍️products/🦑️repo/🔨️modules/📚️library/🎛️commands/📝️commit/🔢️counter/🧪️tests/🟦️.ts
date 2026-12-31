@@ -20,7 +20,6 @@ for(const row of corpus.numeric)test("numeric counter of "+JSON.stringify(row.su
 for(const row of corpus.tag)test("bundle tag epoch of "+JSON.stringify(row.tag),()=>{expect(line1BaseFromBundleTag(row.tag)).toBe(row.expected);});
 for(const row of corpus.bump)test("bump: "+row.name,()=>{expect(bumpCounterFromHistory(row.subjects,row.contributor,when(row.now),row.wip)).toEqual(row.expected);});
 for(const row of corpus.bumpErrors)test("bump fails: "+row.name,()=>{expect(()=>bumpCounterFromHistory(row.subjects,row.contributor,when([2026,10,21]))).toThrow(row.message);});
-for(const row of corpus.bumpDefects)test.failing("bump defect: "+row.name,()=>{expect(bumpCounterFromHistory(row.subjects,row.contributor,when(row.now),row.wip)).toEqual(row.expected);});
 for(const row of corpus.canonical)test("canonical epoch of "+JSON.stringify(row.base),()=>{expect(canonicalWipLine1Base(row.base,row.contributor)).toBe(row.expected);});
 for(const row of corpus.canonicalDefects)test.failing("canonical epoch defect "+JSON.stringify(row.base),()=>{expect(canonicalWipLine1Base(row.base,row.contributor)).toBe(row.expected);});
 for(const row of corpus.second)test("second stamp "+row.expected,()=>{expect(formatSecond(when(row.now))).toBe(row.expected);});

@@ -1,0 +1,19 @@
+{
+  "id": "2026/11/26/FIX-DEMAND-PRACTICE-SCATTER-BARS",
+  "title": "Demand Practice Scatter Clears Bar Segments",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-26T14:37:03.217604+00:00",
+  "goal": "ANIMATE",
+  "prompt": "Scatter plot still shows red/cyan/orange/yellow bar segments from previous beat — remove them.",
+  "note": "Created manually: repo MCP unavailable in this Cursor session.",
+  "closed": "2026-11-26T14:37:38.865234+00:00",
+  "summary": "Practice Beat1 scatter: remove calc/meas bar segments after axis morph.",
+  "files": [
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🧪️practice/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🧪️practice/🧪️tests/📉scatter-clear-bars/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🧪️practice/🧪️tests/📉scatter-clear-bars/🔣️.cases.json",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-PRACTICE-SCATTER-BARS/📓️scatter-clear-bars.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-PRACTICE-SCATTER-BARS/SUMMARY.md"
+  ]
+}

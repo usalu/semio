@@ -1,0 +1,8 @@
+{
+  "scales": [0.9, 1.0],
+  "lift": 0.05,
+  "lamps": 2,
+  "rings": 3,
+  "primaryScale": 0.8,
+  "primarySources": 3
+}

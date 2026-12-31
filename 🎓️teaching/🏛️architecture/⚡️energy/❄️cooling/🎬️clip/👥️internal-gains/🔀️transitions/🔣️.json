@@ -93,7 +93,7 @@
       }
     },
     {
-      "id": "cooling.internal-gains.hall.single-to-first-icon",
+      "id": "cooling.internal-gains.hall.single-to-lecturer",
       "intent": "continuation",
       "source": {
         "entity": "cooling.internal-gains.hall.single-person",
@@ -105,7 +105,7 @@
         "scenario": null
       },
       "target": {
-        "entity": "cooling.internal-gains.hall.first-icon",
+        "entity": "cooling.internal-gains.hall.lecturer",
         "revision": 1,
         "sampling": "snapshot",
         "view": null,
@@ -135,57 +135,6 @@
       },
       "correspondence": {
         "kind": "order"
-      }
-    },
-    {
-      "id": "cooling.internal-gains.hall.first-icon-to-grid",
-      "intent": "concretization",
-      "source": {
-        "entity": "cooling.internal-gains.hall.first-icon-seed",
-        "revision": 1,
-        "sampling": "snapshot",
-        "view": null,
-        "scale": null,
-        "pose": null,
-        "scenario": null
-      },
-      "target": {
-        "entity": "cooling.internal-gains.hall.grid-icons",
-        "revision": 1,
-        "sampling": "snapshot",
-        "view": null,
-        "scale": null,
-        "pose": null,
-        "scenario": null
-      },
-      "relation": "one-to-many",
-      "recipe": "split",
-      "copy": true,
-      "timing": {
-        "duration": 2.0,
-        "easing": "smooth",
-        "lag": 0.06,
-        "limit": null
-      },
-      "placement": {
-        "space": "scene",
-        "anchor": "center",
-        "fit": "contain",
-        "uniform": true
-      },
-      "final": {
-        "pathArc": 0.0,
-        "dip": 0.0,
-        "ghost": 0.0
-      },
-      "correspondence": {
-        "kind": "pairs",
-        "pairs": [
-          [
-            "0",
-            "0"
-          ]
-        ]
       }
     }
   ]

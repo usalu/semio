@@ -1,0 +1,26 @@
+{
+  "clips": [
+    "⚖️regulations",
+    "⚡️demand-power",
+    "🏭️primary-energy",
+    "🏷️certificate",
+    "🔁️recap",
+    "🧪️practice"
+  ],
+  "required": [
+    "detail_house_windows = _manim_module.detail_house_windows",
+    "detail_house_windows(house_section"
+  ],
+  "forbidBareRays": "sun_rays(SUN_C, w[\"x\"]",
+  "north": {
+    "emphasize": "emphasize_casement(window_glyph(float(br[0] - t / 2)",
+    "append": "hs[\"windows\"].append(glass)"
+  },
+  "geometry": {
+    "scale": 0.8,
+    "outerTolerance": 1e-09,
+    "minJoinery": 4,
+    "minMuntins": 2,
+    "minSashStroke": 3.4
+  }
+}

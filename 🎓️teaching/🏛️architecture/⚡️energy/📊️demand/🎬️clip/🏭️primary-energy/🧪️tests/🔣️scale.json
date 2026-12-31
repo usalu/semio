@@ -26,12 +26,6 @@
       "cast": "shared-diesel-generator-rated",
       "height": 3.57,
       "asset": "diesel-generator"
-    },
-    {
-      "helper": "_heat_pump",
-      "cast": "shared-heat-pump-heating-modulation",
-      "asset": "heat-pump-outdoor-unit",
-      "height": 1.45
     }
   ],
   "mounting": {

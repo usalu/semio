@@ -118,6 +118,24 @@ class RoadmapDeclarationContract(unittest.TestCase):
                     for chip, partner in zip(received[key], partners):
                         self.assertIn(partner, chip)
 
+    def test_every_pictogram_fits_between_the_name_and_the_symbols(self):
+        """📏 The declared card size leaves the pictogram clear of the name above, the symbols below and the caption bar."""
+        limits = CASES["card"]
+        for case in CASES["videos"]:
+            with self.subTest(video=case["id"]):
+                _, script = video(case)
+                height, row, pictogram = (declared(script, name, limits[name]) for name in ("CARD_HEIGHT", "ROW_Y", "PICTOGRAM_HEIGHT"))
+                centre = row - 0.12
+                self.assertLessEqual(centre + pictogram / 2, row + height / 2 - 0.88 - limits["name_half_height"])
+                self.assertGreaterEqual(centre - pictogram / 2, row - height / 2 + 0.3 + limits["symbols_rise"])
+                self.assertLessEqual(row + height / 2, limits["top"])
+                self.assertGreaterEqual(row - height / 2, limits["bottom"])
+
+    def test_the_bracket_is_drawn_while_its_clause_is_spoken(self):
+        """🗣️ Drawing it after the wait would leave a silent gap before the next clause."""
+        source = (ENERGY / "🏗️authoring/🗺️roadmap/🐍️.py").read_text(encoding="utf-8")
+        self.assertLess(source.index("Create(bracket_group[0])"), source.index("hold_for(scene, N, key"))
+
     def test_bracket_spans_the_steps_that_hold_in_every_season(self):
         """🌗 Only ventilation brackets cards, from the first up to the one before the hand-over."""
         for case in CASES["videos"]:
@@ -160,8 +178,9 @@ class RoadmapGeometryContract(unittest.TestCase):
                 steps = [{"key": key, "pictogram": "bars"} for key in case["step_keys"]]
                 with self.assertRaises(ValueError):
                     module.validate_roadmap(narration, steps)
-        with self.assertRaises(ValueError):
-            module.validate_roadmap([("intro", "x", "y"), ("a", "x", "y"), ("b", "x", "y")], [{"key": "a", "pictogram": "bars"}, {"key": "b", "pictogram": "unknown"}])
+        for second in ({"pictogram": "unknown"}, {"pictogram": "bars", "cues": [(1.0, "unknown")]}):
+            with self.assertRaises(ValueError):
+                module.validate_roadmap([("intro", "x", "y"), ("a", "x", "y"), ("b", "x", "y")], [{"key": "a", "pictogram": "bars"}, {"key": "b", **second}])
 
     @unittest.skipUnless(os.environ.get("SEMIO_TEST_MANIM") == "1", "Enable the roadmap module with SEMIO_TEST_MANIM=1")
     def test_every_declared_roadmap_validates_against_the_builder(self):

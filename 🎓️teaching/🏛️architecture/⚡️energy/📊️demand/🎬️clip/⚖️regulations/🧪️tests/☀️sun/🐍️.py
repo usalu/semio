@@ -59,5 +59,23 @@ class SunContractTests(unittest.TestCase):
                 np.testing.assert_array_equal(pixels(sun), pixels(
                     _MODULE.sun_glyph(_MODULE.SUN_C).scale(0.42).set_fill(opacity=case["fill_opacity"])))
 
+    def test_sun_and_rays_rise_and_fall_with_the_month(self):
+        """🗓️ Low in winter, high in summer, every ray along the line from the sun to the windows and ending inside the house."""
+        for case in FIXTURE["year"]:
+            with self.subTest(month=case["month"]):
+                stage = _MODULE._stage()
+                stage["lvl"]["sky"].set_value(_MODULE._season(case["month"]))
+                parts = [*stage["rays"][0]["out"], *stage["rays"][0]["in"]]
+                for mob in (stage["sun"], *parts):
+                    mob.update(0)
+                low, high = case["elevation"]
+                target = np.mean([[w["outer"], w["center"][1], 0.0] for w in (stage["lo"], stage["up"])], axis=0)
+                for start, end in [(stage["sun"].get_center(), target), *[(ray.get_start(), ray.get_end()) for ray in parts]]:
+                    angle = np.degrees(np.arctan2(start[1] - end[1], end[0] - start[0]))
+                    self.assertGreaterEqual(angle, low)
+                    self.assertLessEqual(angle, high)
+                for ray in stage["rays"][0]["in"]:
+                    self.assertLess(ray.get_end()[0], stage["hs"]["x_r"])
+
 if __name__ == "__main__":
     unittest.main()

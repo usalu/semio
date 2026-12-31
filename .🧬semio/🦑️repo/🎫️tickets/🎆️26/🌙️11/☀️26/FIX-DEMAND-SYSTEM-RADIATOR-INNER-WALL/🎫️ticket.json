@@ -1,0 +1,19 @@
+{
+  "id": "2026/11/26/FIX-DEMAND-SYSTEM-RADIATOR-INNER-WALL",
+  "title": "Demand System Radiator Inner Wall",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-26T19:35:41.011203+00:00",
+  "goal": "ANIMATE",
+  "prompt": "Anlagenkette radiator sits inside the wall; move to inner face and use more detailed thermostat-front cast.",
+  "note": "Created manually: repo MCP unavailable in this Cursor session.",
+  "closed": "2026-11-26T19:42:43.298260+00:00",
+  "summary": "System-losses radiator: thermostat-front motion cast inset from inner wall face.",
+  "files": [
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/♨️system-losses/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/♨️system-losses/🧪️tests/♨️radiator-person/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/♨️system-losses/🧪️tests/♨️radiator-person/🔣️.cases.json",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-SYSTEM-RADIATOR-INNER-WALL/📓️radiator-inner-wall.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-SYSTEM-RADIATOR-INNER-WALL/SUMMARY.md"
+  ]
+}

@@ -30,7 +30,7 @@ def reference(d_theta: float, irradiation: float):
     ventilation = 440.0 * 0.5 * 0.34 * d_theta
     q_l = (surfaces + bridges + ventilation) * FIXTURE["hoursPerMonth"] / 1000.0
     f = FIXTURE["solarFactors"]
-    q_g = 30.0 * f["gPerp"] * f["fS"] * f["fC"] * f["fF"] * f["fW"] * irradiation + 5.0 * 60.0 * FIXTURE["hoursPerMonth"] / 1000.0
+    q_g = 30.0 * f["gPerp"] * f["fS"] * f["fC"] * f["fF"] * f["fW"] * irradiation + np.prod([FIXTURE["internal"][key] for key in ("wattHoursPerM2Day", "storeys", "storeyAreaM2", "days")]) / 1000.0
     return q_l, q_g
 
 
@@ -69,7 +69,8 @@ class BalanceTests(unittest.TestCase):
         self.assertEqual((f["gPerp"], f["fS"], f["fC"], f["fF"], f["fW"]), (example.G_PERP, example.F_S_WINTER, example.F_C_NONE, example.F_F, example.F_W))
         quoted = next(clause for clause in _RECAP.Beat3_Gewinnseite.NARRATION if clause[0] == "solar_block")
         for text in quoted[1:]:
-            self.assertIn(f"Q_S = {round(_RECAP.Q_SOLAR)}", text)
+            self.assertIn("$Q_S$", text)
+            self.assertIn(rf"${round(_RECAP.Q_SOLAR)}\;\mathrm{{kWh}}$", text)
 
     def test_cooling_month(self):
         """❄️ Q_c = Q_g − η_c·Q_l for July."""
@@ -79,6 +80,30 @@ class BalanceTests(unittest.TestCase):
         self.assertAlmostEqual(eta, case["etaC"], delta=0.001)
         self.assertAlmostEqual(q_g - eta * q_l, case["qcKWh"], delta=1.5)
         self.assertAlmostEqual(_RECAP.ETA_C, eta, places=6)
+
+    def test_internal_gains_follow_the_net_room_area(self):
+        """🧍 45 Wh/(m²·d) on two storeys of 80 m² over 31 days give the Q_i on screen."""
+        case = FIXTURE["internal"]
+        self.assertAlmostEqual(_RECAP.Q_INTERN, np.prod([case[key] for key in ("wattHoursPerM2Day", "storeys", "storeyAreaM2", "days")]) / 1000.0, places=6)
+        self.assertAlmostEqual(_RECAP.Q_INTERN, case["kWh"], delta=1.0)
+
+    def test_monthly_chart_shares_the_gains_of_the_recap(self):
+        """📅 One scale for chart and recap: equal gains, January losses at 20 K, July losses at 20 °C indoors fully covered."""
+        case, cooling = FIXTURE["monthlyChart"], FIXTURE["cooling"]
+        self.assertEqual(cooling["indoorC"] - cooling["outdoorC"], cooling["dThetaK"])
+        self.assertEqual((_REGULATIONS.THETA_I, _REGULATIONS.THETA_I - _REGULATIONS.THETA_E[0]), (case["indoorC"], _RECAP.D_THETA_JAN))
+        losses = np.array([reference(case["indoorC"] - theta, 0.0)[0] for theta in _REGULATIONS.THETA_E])
+        np.testing.assert_allclose(np.array(_REGULATIONS.LOSS_SHAPE) * losses[0], losses, atol=1e-6)
+        gains = np.array(_REGULATIONS.GAIN_SHAPE) * losses[0]
+        for value, expected in ((losses[0], "januaryLossKWh"), (losses[6], "julyLossKWh"), (gains[0], "januaryGainKWh"), (gains[3], "aprilGainKWh"), (gains[6], "julyGainKWh")):
+            self.assertAlmostEqual(value, case[expected], delta=1.0)
+        usable = np.array(_REGULATIONS.USABLE_SHAPE) * losses[0]
+        for month in range(12):
+            free = month in case["monthsWithoutHeating"]
+            self.assertEqual(month not in _REGULATIONS.REST_MONTHS, free)
+            self.assertEqual(gains[month] > losses[month], free)
+            expected = losses[month] if free else eta_heat(losses[month], gains[month]) * gains[month]
+            self.assertAlmostEqual(usable[month], expected, places=6)
 
     def test_degree_days_reproduce_the_running_example(self):
         """🌡️ G_{t,20/15} of the schematic climate equals the running example's 3500 Kd/a."""

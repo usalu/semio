@@ -1,0 +1,21 @@
+{
+  "stand": {
+    "deckTop": "float(hs[\"level_1\"].get_top()[1])",
+    "snap": "figure.shift(UP * (floor_y - float(figure.get_bottom()[1])))",
+    "groundFloor": "float(hs[\"bottom_left\"][1]) if storey <= 0",
+    "forbidMidSlab": "hs[\"bottom_left\"][1] + storey * storey_h"
+  },
+  "scene": {
+    "sleeper": "_sleeper(house2)"
+  },
+  "bed": {
+    "lengthM": 2.12,
+    "mattressTopM": [0.45, 0.48],
+    "toleranceM": 0.03
+  },
+  "geometry": {
+    "deck": 0.1,
+    "scale": 0.8,
+    "minLift": 0.03
+  }
+}

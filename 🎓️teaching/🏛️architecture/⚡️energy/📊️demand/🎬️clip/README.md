@@ -26,7 +26,7 @@ the next one a number:
 |------|----------|---------------------|
 | Bilanz | `Q_h = Q_l − η · Q_g` (`Q_l = Q_T + Q_V`, `Q_g = Q_S + Q_i`, DIN V 4108-6:2003-06) | Kapitel 1, from the Heating/Cooling flows |
 | Verfahren | 12 Monatsbilanzen, Klimadaten, `G_{t,20/15}` (bezogen auf `θ_i = 20 °C`, Heizgrenze `θ_HG = 15 °C`), `F_Gt = 0,024 · G_{t,20/15}` | Kapitel 2 |
-| Leistung ≠ Energie | `Q̇_H in kW` (Norm: `Φ_HL`) vs. `Q_h in kWh/a` | Kapitel 3 |
+| Leistung ≠ Energie | `Q̇_H in kW` vs. `Q_h in kWh/a` | Kapitel 3 |
 | Anlagenkette | Nutzenergie `Q_h` → Endenergie `Q_E = Q_h · e_E` | Kapitel 4 |
 | Vorkette | Endenergie `Q_E` → Primärenergie `Q_P = Q_E · f_P` (`e_P = e_E · f_P`) | Kapitel 5 |
 | Ergebnis | Effizienzklasse auf dem Ausweis | Kapitel 6 |
@@ -40,8 +40,8 @@ numbers on screen stay the same building throughout:
 
 ```
 Q_h  = 100 kWh/(m²·a)   (Nutzenergie)
-  · e_E = 1,04 · 1,08 · 1,06 · 1,18 ≈ 1,40 (Gaskessel)  → Q_E = 140 kWh/(m²·a) (Endenergie) → · f_P = 1,1 → Q_P = 154 kWh/(m²·a) (Primärenergie) → Klasse E
-  · e_E = 1,04 · 1,08 · 1,06 · 0,26 ≈ 0,31 (Wärmepumpe) → Q_E =  31 kWh/(m²·a) (Endenergie) → · f_P = 1,8 → Q_P ≈  56 kWh/(m²·a) (Primärenergie) → Klasse A
+  · e_E = 1,04 · 1,08 · 1,06 · 1,05 ≈ 1,25 (Gaskessel)  → Q_E = 125 kWh/(m²·a) (Endenergie) → · f_P = 1,1 → Q_P ≈ 138 kWh/(m²·a) (Primärenergie) → Klasse D
+  · e_E = 1,04 · 1,08 · 1,06 · 0,26 ≈ 0,31 (Wärmepumpe) → Q_E =  31 kWh/(m²·a) (Endenergie) → · f_P = 1,5 → Q_P ≈  47 kWh/(m²·a) (Primärenergie) → Klasse A
 ```
 
 Where each number lives, so a change is made once:
@@ -52,14 +52,20 @@ Where each number lives, so a change is made once:
 | `f_P` (GModG Anlage 4), `Q_P`, example GModG limit | `🏭️primary-energy/🐍️.py` | `🧪️practice/🐍️.py` (`CHAIN_*`) |
 | displayed `Q_E` and the efficiency class | `🏷️certificate/🐍️.py` (`GAS_END`, `WP_END`, `_class_letter`) | `🧪️practice/🐍️.py` |
 
-Kapitel 5 Beat 4 compares these against a GModG limit of 66 kWh/(m²·a) — 55 % of
-a **schematic** reference-building value of 120 (GModG § 15 Abs. 1, Anlage 1). The real reference
+The gas boiler is a new condensing boiler with an efficiency of 0,95 (gross calorific value), so `e_g = 1/0,95 ≈ 1,05`.
+
+Kapitel 5 Beat 4 compares both against the reference building: from 1 January 2027 a new residential building may need at most
+as much primary energy as its reference building (GModG § 15, Anlage 1), without a further factor. The **schematic** reference value is
+`100 · 1,04 · 1,08 · 1,06 · 0,75 ≈ 89 kWh/(m²·a)` with the technology-neutral heat generator `f_P = 0,75`. The real
 value is building-specific; the beat labels it as an example on screen.
 
+The monthly balance of Kapitel 2 uses the losses and gains of the recap house at 20 °C indoors (January 3097 and 459 kWh, July 376 and 713 kWh).
+The July losses of the recap (1054 kWh) count up to 26 °C and belong to the cooling case. Internal gains are 45 Wh/(m²·d) on 160 m² Nutzfläche.
+
 Standards cited per beat via the `reference_chip()` chip, always built from the registry `🏗️authoring/📚️references` with edition and keyword locator (verified 2026-11-13):
-GModG (formerly GEG, in force since 29 July 2026; official text on gesetze-im-internet.de): § 15 and Anlage 1 (reference building), § 20 (still names DIN V 18599:2018-09), § 22 and Anlage 4 (primary energy factors), §§ 79–87 and Anlage 10 (Energieausweis); the 65-%-rule of §§ 71–73 is repealed.
+GModG in the version of 1 January 2027 (formerly GEG; Art. 2 of the act of 23 July 2026, BGBl. 2026 I Nr. 226): § 15 and Anlage 1 (reference building), § 20 (names DIN/TS 18599:2025-10), § 43 (rising share of climate-friendly fuels in new gas and oil heating), § 22 and Anlage 4 (primary energy factors), §§ 79–87 and Anlage 10 (Energieausweis); the 65-%-rule of §§ 71–73 is repealed.
 DIN V 4108-6:2003-06 (zurückgezogen, kept for the symbol notation `Q_h`, `Q_l`, `Q_g`; its status chip is shown once in `🔁️recap/Beat1_Bilanzgrenze`): keyword locators symbols, transmission and ventilation losses, internal and solar gains, utilisation factor, climate data, heating-period method (`Q_l = 0,024 · (H_T + H_V) · G_{t,20/15}`). Clause numbers are not cited because the withdrawn text could not be checked.
-DIN/TS 18599:2025-10 (Teile 1, 2, 5, 10; replaces DIN V 18599:2018-09); DIN V 4701-10:2003-08 (zurückgezogen, successor DIN/TS 18599-5:2025-10); DIN EN 12831-1:2017-09 Abschn. 6 with DIN/TS 12831-1:2020-04; VDI 2078:2015-06; DIN 4108-2:2026-05 (replaces DIN 4108-2:2013-02, which GModG § 14 still names); VDI 4645:2023-04; VDI 4650 Blatt 1:2024-02; VOB/C DIN 18380:2019-09.
+DIN/TS 18599:2025-10 (Teile 1, 2, 5, 10; replaces DIN V 18599:2018-09); DIN V 4701-10:2003-08 (zurückgezogen, successor DIN/TS 18599-5:2025-10); DIN EN 12831-1:2017-09 Abschn. 6 with DIN/TS 12831-1:2020-04; VDI 2078:2015-06; DIN 4108-2:2026-05 (named in GModG § 14); VDI 4645:2023-04; VDI 4650 Blatt 1:2024-02; VOB/C DIN 18380:2019-09.
 
 ---
 
@@ -100,7 +106,7 @@ The first segment of `EnergyBalance_01_Energiebilanz` is `🗺️roadmap` `Beat1
 | 2 | `Beat3_Klimadaten` | `θ_e`, `I_s`, Testreferenzjahr |
 | 2 | `Beat4_Gradtagszahl` | Innentemperatur `θ_i`, Heizgrenze, `G_{t,20/15}`, `F_Gt` |
 | 3 | `Beat1_LeistungUndEnergie` | Höhe vs. Fläche einer Leistungskurve |
-| 3 | `Beat2_Normheizlast` | `Q̇_H` (Norm: `Φ_HL`) aus `(H_T + H_V) · Δθ`, Gewinne bewusst ignoriert |
+| 3 | `Beat2_Normheizlast` | `Q̇_H` aus `(H_T + H_V) · Δθ`, Gewinne bewusst ignoriert |
 | 3 | `Beat3_Jahresdauerlinie` | Spitze, Fläche, Vollbenutzungsstunden |
 | 3 | `Beat4_RichtigAuslegen` | Unter- und Überdimensionierung, Takten |
 | 4 | `AnlagenVerluste`, clauses `chain`–`sum` | excerpt from the earlier heating calculation |

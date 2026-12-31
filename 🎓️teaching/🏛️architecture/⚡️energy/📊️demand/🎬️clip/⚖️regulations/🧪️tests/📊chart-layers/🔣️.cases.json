@@ -1,0 +1,30 @@
+{
+  "required": [
+    "FadeOut(src), FadeIn(unused)",
+    "instead={\"unused\": \"src\"}",
+    "_cell(chart, i, 1, USABLE_SHAPE[i], GAIN_SHAPE[i], SURPLUS_TAN",
+    "_credit(summer[k], landing[k])",
+    "lo_pt = chart[\"pt\"](_month_fx(dry[0]), 0.0)",
+    "hi_pt = chart[\"pt\"](_month_fx(dry[-1] + 1), CHART_Y_SCALE)",
+    "rest.set_z_index(2)",
+    "use_snk.set_z_index(1)"
+  ],
+  "forbid": [
+    "_carry(",
+    "GAIN_SHAPE[i], P_TEAL",
+    "src.animate.set_fill(P_TEAL",
+    "chunks = VGroup(*[_cell(chart, i, 1, USABLE_SHAPE[i], GAIN_SHAPE[i], P_TEAL, opacity=0.9) for i in surplus])",
+    "lo_pt, hi_pt = chart[\"pt\"](dry[0] / 12, 0.0), chart[\"pt\"]((dry[-1] + 1) / 12, 1.0)"
+  ],
+  "stack": {
+    "left": [
+      "sink outline Q_l",
+      "use_snk 0\u2192\u03b7Qg",
+      "rest \u03b7Qg\u2192Ql"
+    ],
+    "right": [
+      "use_src 0\u2192\u03b7Qg",
+      "unused \u03b7Qg\u2192Qg"
+    ]
+  }
+}

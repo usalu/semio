@@ -48,10 +48,10 @@
       }
     },
     {
-      "id": "heating.fundamentals.direction.outdoor-readout",
+      "id": "heating.fundamentals.never.indoor-restored",
       "intent": "transformation",
       "source": {
-        "entity": "heating.fundamentals.direction.outdoor-readout",
+        "entity": "heating.fundamentals.direction.indoor-cooled",
         "revision": 1,
         "sampling": "snapshot",
         "view": null,
@@ -60,7 +60,7 @@
         "scenario": null
       },
       "target": {
-        "entity": "heating.fundamentals.direction.outdoor-warmed",
+        "entity": "heating.fundamentals.never.indoor-restored",
         "revision": 1,
         "sampling": "snapshot",
         "view": null,

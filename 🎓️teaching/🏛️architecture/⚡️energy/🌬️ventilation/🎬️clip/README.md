@@ -25,7 +25,7 @@ plug their own season into it:
 
 | Quantity | Defined in | Heating uses it as | Cooling uses it as |
 |----------|------------|--------------------|--------------------|
-| `V`, `n`, `V̇ = V·n` (= `q_v,R`) | Kapitel 2 | `Q̇_V = V̇·c_Luft·Δθ` (Φ as the generic heat flow, Q̇ as the load at the room, index V = ventilation) | `q_v,R` in `Q̇_V = ρ·c_p·Δθ·q_v,R` |
+| `V`, `n`, `V̇ = V·n` (= `q_v,R`) | Kapitel 2 | `Q̇_V = V̇·c_Luft·Δθ` (Q̇ is the heat flow in all videos, index V = ventilation) | `q_v,R` in `Q̇_V = ρ·c_p·Δθ·q_v,R` |
 | `c_Luft = ρ·c_p / 3600 ≈ 0,34 Wh/(m³·K)` (ρ ≈ 1,2 kg/m³ at 20 °C, 1,27 kg/m³ at 5 °C; the norm uses the fixed 0,34) | Kapitel 3 | winter factor | summer factor |
 | `Δθ` (signed), `Δx` | Kapitel 3 | `Δθ = 20 K`, latent part by convention not counted | `Δθ = 6 K`, `Δx = 4,5 g/kg` |
 | `η_WRG = (θ_ZUL − θ_AUL) / (θ_ABL − θ_AUL)` | Kapitel 5 | `Q̇_V,sens·(1 − η_WRG)` | cold recovery |
@@ -48,7 +48,7 @@ n = 0,5 h⁻¹ → V̇ = 220 m³/h = 0,061 m³/s (= q_v,R)
 c_Luft ≈ 0,34 Wh/(m³·K)
 Winter: Δθ = 20 K → Q̇_V,sens ≈ 1500 W   → mit WRG (η = 0,8) ≈ 300 W
         Δx = 4,3 g/kg → Q̇_V,lat ≈ 770 W (Plattentauscher gewinnt nichts zurück;
-                         die Heizlast zählt nach Konvention nur den fühlbaren Teil)
+                         die Heizlast zählt nach Konvention nur den sensiblen Teil)
 Sommer: Δθ =  6 K → Q̇_V,sens ≈  450 W   → mit WRG (η = 0,8) ≈  90 W
         Δx = 4,5 g/kg → Q̇_V,lat ≈ 810 W (Plattentauscher gewinnt nichts zurück)
 Summe:  Q̇_V = Q̇_V,sens + Q̇_V,lat: Winter 2270 W, Sommer 1260 W
@@ -108,13 +108,13 @@ The movie of a preview job is `<output-root>/preview/<language>/<audience>/rende
 | 4 | `Beat1_Fensterregeln` | das Fenster als Regler |
 | 4 | `Beat2_StossOderKipp` | 340 Wh gegen ≈ 830 Wh; „8 %“ = 5 min / 60 min bei `n ≈ 1 h⁻¹` (Maas (1995), Diss. Univ. Kassel, Kap. 8.2, S. 74: 0,56 … 1,38 h⁻¹) |
 | 4 | `Beat3_Querlueftung` | zwei Öffnungen, `A_eff` |
-| 4 | `Beat4_Auftrieb` | `Δρ(θ)` → `Δp = Δρ·g·h` → `v = √(2Δp/ρ)` → `V̇ = C_d·A·v`; Zuluft- und Abluftöffnung, Kamin |
+| 4 | `Beat4_Auftrieb` | `Δρ(θ)` → `Δp = Δρ·g·h` → `v = √(2Δp/ρ)` → `V̇ = C_d·A·v`; Zuluftöffnung unten, Abluftöffnung oben auf sichtbarem Kamin; `Δρ(θ)` und `v(Δp)` benannt |
 | 4 | `Beat5_Nachtlueftung` | Sonne, Verschattung, den Speicher entladen |
-| 4 | `Beat6_GrenzenDerFreienLueftung` | Wetter, Filter, Regelung, keine Rückgewinnung |
+| 4 | `Beat6_GrenzenDerFreienLueftung` | Wetter, Filter, Regelung, keine Rückgewinnung; Zuluft unten, Abluft oben (kein Kurzschluss) |
 | 5 | `Beat1_Grundtypen` | Abluft, Zuluft, Zu-/Abluft |
 | 5 | `Beat2_Waermerueckgewinnung` | `η_WRG`, Winter 1500 → 300 W, Sommer Kälterückgewinnung |
 | 5 | `Beat3_Anlagenvergleich` | Fenster, zentral, dezentral; Passivhaus |
-| 5 | `Beat4_Kanalquerschnitt` | `V̇ → A → r` aus dem hygienischen Volumenstrom |
+| 5 | `Beat4_Kanalquerschnitt` | `V̇ → A → r` aus dem Außenluftstrom des Hauses (220 m³/h aus `n = 0,5 h⁻¹`; der Hygienebedarf von vier Personen ist 120 m³/h) |
 | 6 | `Beat1_Zusammenfassung` | die Größen `V, n, V̇, ρ, c_Luft, Δθ, Δx, r₀, η` als eine Kette mit Summenzeile `Q̇_V` |
 | 6 | `Beat2_UebergabeHeizungKuehlung` | was Heizung und Kühltechnik übernehmen |
 

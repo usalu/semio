@@ -1,0 +1,25 @@
+{
+  "id": "2026/11/26/FIX-DEMAND-HOUSE-WINDOW-OUTER",
+  "title": "Demand House Windows Outer Leaf",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-26T14:38:20.180678+00:00",
+  "goal": "ANIMATE",
+  "prompt": "Fifth video (demand): fix windows like other videos — detailed outer-leaf casements.",
+  "note": "Created manually: repo MCP unavailable in this Cursor session.",
+  "closed": "2026-11-26T14:41:11.908316+00:00",
+  "summary": "Demand (fifth video): detail_house_windows + outer-leaf rays across house clips.",
+  "files": [
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/⚖️regulations/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/⚡️demand-power/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🏭️primary-energy/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🏷️certificate/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🔁️recap/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🧪️practice/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/⚖️regulations/🧪️tests/🪟outer-leaf/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/⚖️regulations/🧪️tests/🪟outer-leaf/🔣️.cases.json",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-HOUSE-WINDOW-OUTER/📓️outer-leaf.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-HOUSE-WINDOW-OUTER/SUMMARY.md",
+    "🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/🎨️visuals/🐍️.py"
+  ]
+}

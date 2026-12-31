@@ -1,0 +1,25 @@
+{
+  "language": "de",
+  "cavity": {
+    "houseWall": 0.18,
+    "scale": 0.9,
+    "outerWidth": 3.6,
+    "outerHeight": 2.4,
+    "roofRise": 1.1,
+    "eave": 0.26,
+    "roofDepth": 0.14,
+    "padFactor": 0.02,
+    "required": [
+      "hs[\"x_l\"] + pad",
+      "hs[\"x_r\"] - pad",
+      "hs[\"roof_wall_tops\"][\"left\"][1]",
+      "hs[\"roof_wall_tops\"][\"right\"][0]",
+      "roof_drop = 0.14 * scale"
+    ],
+    "forbid": [
+      "RIGHT * 0.08",
+      "LEFT * 0.08",
+      "inner_peak = peak + DOWN * 0.12"
+    ]
+  }
+}

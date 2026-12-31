@@ -1,0 +1,20 @@
+{
+  "id": "2026/11/27/FIX-HEATING-ANLAGEN-FORMULA-SIZE",
+  "title": "Heating Anlagenverluste Formula Size",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-27T09:07:44.919+00:00",
+  "goal": "ANIMATE",
+  "prompt": "AnlagenVerluste: make bottom Q_E formula a little bigger without touching house, bar, readouts, or caption.",
+  "note": "Created manually: repo MCP unavailable in this Cursor session.",
+  "closed": "2026-11-27T09:13:08.771+00:00",
+  "summary": "AnlagenVerluste: Q_E formula size 34→37 with slightly taller free band; no collisions; preview republished.",
+  "files": [
+    "🎓️teaching/🏛️architecture/⚡️energy/🔥️heating/🎬️clip/🧮️calculation/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/🔥️heating/🎬️clip/🧮️calculation/🧪️tests/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/🔥️heating/🎬️clip/🧮️calculation/🧪️tests/🔣️.cases.json",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️27/FIX-HEATING-ANLAGEN-FORMULA-SIZE/📓️anlagen-formula-size.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️27/FIX-HEATING-ANLAGEN-FORMULA-SIZE/SUMMARY.md",
+    "videos/preview/de/speaker/s/67/v/AnlagenVerluste.mp4"
+  ]
+}

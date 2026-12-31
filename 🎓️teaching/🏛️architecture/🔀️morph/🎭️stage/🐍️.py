@@ -24,6 +24,7 @@ PROFILE_MODULE = "🎓️teaching.🏛️architecture.⚡️energy.🏗️author
 PREVIEW_MODULE = "🎓️teaching.🏛️architecture.🔀️morph.🖼️preview.🐍️"
 FULL_MODULE = "🎓️teaching.🏛️architecture.🔀️morph.🎞️full.🐍️"
 MORPHS = ("swap", "full")
+SOFT_RECIPES = ("fade", "split", "hull", "move", "replace", "retext", "appear", "vanish")
 TRANSITIONS_FILE = "transitions.json"
 _REPORTED: OrderedDict = OrderedDict()
 _REPORTED_LIMIT = 4096
@@ -301,7 +302,7 @@ class Stage:
         self._consume(source)
         self._report(item)
         fps = float(_engine.config.frame_rate)
-        animation = (_module(PREVIEW_MODULE).PreviewSwap(source, target, transition=item, fps=fps, frames=self._frames() or None) if profile.morph == "swap"
+        animation = (_module(PREVIEW_MODULE).PreviewSwap(source, target, transition=item, fps=fps, frames=self._frames() or None) if profile.morph == "swap" and item.recipe not in SOFT_RECIPES
                      else _module(FULL_MODULE).execute(source, target, transition=item, fps=fps))
         self._animations.add(animation)
         return animation

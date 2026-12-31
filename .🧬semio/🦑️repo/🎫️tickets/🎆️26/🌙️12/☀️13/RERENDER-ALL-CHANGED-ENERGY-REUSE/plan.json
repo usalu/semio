@@ -1,0 +1,69 @@
+{
+  "physics": {
+    "index": 1,
+    "video": "physics",
+    "master": "Full_Physical_Fundamentals_speaker_de_1080p30.mp4",
+    "stale": [
+      "PhysicalFundamentals_FullSection"
+    ],
+    "fresh": []
+  },
+  "ventilation": {
+    "index": 2,
+    "video": "ventilation",
+    "master": "Full_Ventilation_speaker_de_1080p30.mp4",
+    "stale": [
+      "Ventilation_01_WarumLueften",
+      "Ventilation_02_Luftmenge",
+      "Ventilation_03_WaermestromLuft",
+      "Ventilation_04_NatuerlicheLueftung",
+      "Ventilation_05_MechanischeLueftung",
+      "Ventilation_06_Uebergabe"
+    ],
+    "fresh": []
+  },
+  "heating": {
+    "index": 3,
+    "video": "heating",
+    "master": "Full_Heating_Demand_speaker_de_1080p30.mp4",
+    "stale": [
+      "Heating_01_Introduction",
+      "Heating_02_Conduction",
+      "Heating_03_Convection",
+      "Heating_04_InternalGains",
+      "Heating_05_Solar",
+      "Heating_06_FinalCalculation"
+    ],
+    "fresh": []
+  },
+  "cooling": {
+    "index": 4,
+    "video": "cooling",
+    "master": "Full_Cooling_speaker_de_1080p30.mp4",
+    "stale": [
+      "Cooling_05_Systemauslegung"
+    ],
+    "fresh": [
+      "Cooling_01_HeatingVsCooling",
+      "Cooling_02_InternalGains",
+      "Cooling_03_TransmissionHumidity",
+      "Cooling_04_SolarRadiation",
+      "Cooling_06_Sommerstrategie"
+    ]
+  },
+  "energy_balance": {
+    "index": 5,
+    "video": "energy_balance",
+    "master": "Full_EnergyBalance_speaker_de_1080p30.mp4",
+    "stale": [
+      "EnergyBalance_01_Energiebilanz",
+      "EnergyBalance_02_RegelwerkKlima",
+      "EnergyBalance_03_BedarfVsLeistung",
+      "EnergyBalance_04_NutzZuEndenergie",
+      "EnergyBalance_05_Primaerenergie",
+      "EnergyBalance_06_Energieausweis",
+      "EnergyBalance_07_TheorieVsPraxis"
+    ],
+    "fresh": []
+  }
+}

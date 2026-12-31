@@ -41,15 +41,20 @@ chip = _manim_module.chip
 cross_mark = _manim_module.cross_mark
 ripples = _manim_module.ripples
 house_section = _manim_module.house_section
+detail_house_windows = _manim_module.detail_house_windows
+furnish_house = _manim_module.furnish_house
 staffage = _manim_module.staffage
 staffage_motion = _manim_module.staffage_motion
+fitted_staffage = _manim_module.fitted_staffage
 staffage_height = _manim_module.staffage_height
+staffage_width = _manim_module.staffage_width
 thermometer_glyph = _manim_module.thermometer_glyph
 math_label = _manim_module.math_label
 math_panel = _manim_module.math_panel
 math_readout = _manim_module.math_readout
 label_number = _manim_module.label_number
 highlight_param = _manim_module.highlight_param
+in_place = _manim_module.in_place
 caption_bar = _manim_module.caption_bar
 swap_caption = _manim_module.swap_caption
 hold_for = _manim_module.hold_for
@@ -57,6 +62,12 @@ subtitle_text = _manim_module.subtitle_text
 tr = _manim_module.tr
 _references = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.📚️references.🐍️")
 load_vo_timing = _manim_module.load_vo_timing
+
+_scenery = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.📊️demand.🎬️clip.🏠️scenery.🐍️")
+warmth = _scenery.warmth
+warm_top = _scenery.warm_top
+border_pulse = _scenery.border_pulse
+_soil = _scenery.ground_band
 
 _morph = importlib.import_module("🎓️teaching.🏛️architecture.🔀️morph.🐍️")
 TRANSITIONS = Path(__file__).resolve().parent / "🔀️transitions" / "🔣️.json"
@@ -79,12 +90,17 @@ CLASSES = (
     ("F", 200, "#E8622C"), ("G", 250, "#D0342C"), ("H", None, "#A61C1C"),
 )
 
-GAS_END, WP_END = 140, 31
+GAS_END, WP_END = 125, 31
+WP_PRIM = 47
 Q_NUTZ = 100
 UNIT = r"\frac{\mathrm{kWh}}{\mathrm{m^{2}\,a}}"
 UNIT_FRAC = r"\frac{\mathrm{kWh}}{\mathrm{m^{2}\,a}}"
 STAGE_U = 0.0095
-MONTHS = 36
+MONTHS = 24
+YEAR_MONTHS = 12
+SLEEPER_GAP_M = 0.2
+VALUE_DROP = 0.27
+UNIT_INLINE = r"\mathrm{kWh/(m^{2}\,a)}"
 
 
 def _count_label(value: float) -> str:
@@ -95,6 +111,7 @@ def _count_label(value: float) -> str:
 
 
 _SEASON = np.array([0.55 + 0.45 * np.cos(2 * np.pi * (m % 12) / 12) for m in range(MONTHS)])
+MONTH_PEAK = GAS_END / float(_SEASON[:YEAR_MONTHS].sum())
 _RAW = np.clip(_SEASON * (1.0 + np.random.default_rng(6).uniform(-0.38, 0.38, MONTHS)), 0.06, 1.0)
 
 
@@ -138,6 +155,16 @@ def _certificate(center, color, name, *, width, height, rules=3):
     ])
     label = body_text(name, font_size=LABEL_FONT_SIZE, color=color).move_to(center + UP * (height / 2 + 0.26))
     return VGroup(VGroup(card, lines), label)
+
+
+def _entries(center, color, *, width, height, size):
+    """🗒️ What a certificate states, written on the ruled lines of a ``_certificate`` sheet: the quantity at the left, its symbol or range at the right."""
+    left, right = center[0] - width / 2 + 0.34, center[0] + width / 2 - 0.34
+    rows = ((tr(r"\text{Final energy}", r"\text{Endenergie}"), r"Q_{E}"), (tr(r"\text{Primary energy}", r"\text{Primärenergie}"), r"Q_{P}"),
+            (tr(r"\text{Efficiency class}", r"\text{Effizienzklasse}"), r"\text{A+ bis H}" if tr("en", "de") == "de" else r"\text{A+ to H}"))
+    return VGroup(*[VGroup(math_label(name, np.array([left, y + 0.1, 0.0]), size=size, color=color, edge="left"),
+                           math_label(value, np.array([right, y + 0.1, 0.0]), size=size, color=P_WHITE, edge="right"))
+                    for (name, value), y in zip(rows, _rule_ys(center, height, 3))])
 #endregion
 
 
@@ -164,7 +191,7 @@ def _class_strip(center, *, width=11.0, height=0.62, font=LABEL_FONT_SIZE - 2):
 def _class_index(value: float) -> int:
     """🔢 Which efficiency class an Endenergie value falls into.
 
-    Each class is "up to and including" its bound (GEG Anlage 10) — a value
+    Each class is "up to and including" its bound (GModG Anlage 10) — a value
     sitting exactly on 30, 50, 75 … belongs to the lower-lettered class, not
     the next one up, so this must be ``<=``, not ``<``.
     """
@@ -257,17 +284,31 @@ def _month_bars(left, base_y, months, clean, *, width, height, color):
 
 #region Scenery
 def _stand(hs, x, cast="shared-person-winter", storey=0, motion=True):
-    """🧍 Thermal occupant at true scale — 1.75 m in a 2.5 m storey, feet on the floor line at ``x``."""
+    """🧍 Thermal occupant at true scale — 1.75 m in a 2.5 m storey, feet on the floor line at ``x``.
+
+    Storey 0 uses the ground-floor line; upper storeys use the top of ``level_1``. After placing, the
+    cast is snapped so its visual bottom sits on that floor.
+    """
     storey_h = hs["w_height"] / 2
-    anchor = np.array([x, hs["bottom_left"][1] + storey * storey_h, 0.0])
+    floor_y = float(hs["bottom_left"][1]) if storey <= 0 else float(hs["level_1"].get_top()[1])
     unit = room_metre(storey_h)
-    return (staffage_motion if motion else staffage)(cast, unit=unit, anchor=anchor)
+    figure = (staffage_motion if motion else staffage)(cast, unit=unit, anchor=np.array([x, floor_y, 0.0]))
+    figure.shift(UP * (floor_y - float(figure.get_bottom()[1])))
+    return figure
 
 
-def _heater(hs, x):
-    """🔆 Thermal panel radiator at the house scale."""
-    return staffage("shared-radiator-front-winter", unit=room_metre(hs["w_height"] / 2),
-                    anchor=np.array([x, hs["bottom_left"][1], 0.0]))
+def _sleeper(hs):
+    """🛏️ Sleeping occupant in the catalog single bed at true scale on the upper floor, the bed against the right wall; both casts share the origin at the foot of the headboard, so the body lies on the mattress."""
+    unit = room_metre(hs["w_height"] / 2)
+    right = float(hs["x_r"]) - SLEEPER_GAP_M * unit
+    at = np.array([right - staffage_width("demand-certificate-bed") * unit, float(hs["level_1"].get_top()[1]), 0.0])
+    return VGroup(staffage("demand-certificate-bed", unit=unit, anchor=at), staffage_motion("demand-certificate-sleeper", unit=unit, anchor=at))
+
+
+def _heater(hs):
+    """🔆 Thermal panel radiator in side view at the house scale, on the outer wall under the ground-floor window."""
+    return staffage("shared-radiator-winter", unit=room_metre(hs["w_height"] / 2),
+                    anchor=np.array([float(hs["x_l"]) + 0.02, hs["bottom_left"][1], 0.0]))
 
 
 def _lamp(top, height: float):
@@ -275,22 +316,17 @@ def _lamp(top, height: float):
     cast = "shared-lamp-winter"
     group = staffage(cast, unit=height / staffage_height(cast))
     group.shift(top - group.get_top())
-    return {"group": group, "bulb": Point(group.get_bottom() + UP * 0.2 * height)}
+    return {"group": group, "bulb": group.get_bottom() + UP * 0.02}
 
 
 def _envelope(hs, color=P_PRIMARY):
-    """🧱 Heavy outline around the thermal envelope of a ``house_section``."""
-    off, eave = 0.09, 0.26 * hs["w_width"] / 3.6
-    bl, br, tl, tr, peak = hs["bottom_left"], hs["bottom_right"], hs["top_left"], hs["top_right"], hs["roof_peak"]
-    return VMobject(color=color, stroke_width=6, stroke_opacity=0.85).set_points_as_corners([
-        bl + LEFT * off, tl + LEFT * off, tl + LEFT * (eave + off) + UP * 0.02, peak + UP * off,
-        tr + RIGHT * (eave + off) + UP * 0.02, tr + RIGHT * off, br + RIGHT * off,
-    ])
+    """🧱 Heavy outline hugging the real house section — see ``envelope_points`` in the visuals module."""
+    return VMobject(color=color, stroke_width=5, stroke_opacity=0.85).set_points_as_corners(_manim_module.envelope_points(hs, 0.03))
 
 
-def _heat(centers, rt, r_max=0.28):
-    """♨️ Heat ripples rising from ``centers`` for ``rt`` seconds."""
-    return [ripples(list(centers), r_max=r_max, cycles=rt / 1.4, color=P_RED)]
+def _heat(house, rt, pieces, lamps=()):
+    """♨️ Heat ripples of every warm piece and pendant lamp in ``house`` for ``rt`` seconds."""
+    return warmth(house, rt, [warm_top(piece) for piece in pieces], [lamp["bulb"] for lamp in lamps], reach=0.3)
 #endregion
 
 #endregion
@@ -301,39 +337,40 @@ def _heat(centers, rt, r_max=0.28):
 class Beat1_BedarfVsVerbrauch(Scene):
     NARRATION = [
         ("intro",
-         "Everything we calculated ends up on one sheet of paper that buyers and tenants actually get to see.",
-         "Alles, was wir berechnet haben, landet auf einem Blatt Papier, das Käufer und Mieter wirklich zu sehen bekommen."),
+         "Everything we have calculated so far ends up in one digital document for buyers and tenants: the energy certificate.",
+         "Alles, was wir bisher berechnet haben, landet in einem digitalen Dokument für Käufer und Mieter: dem Energieausweis."),
         ("bedarf_berechnung",
-         "The demand certificate is exactly this series: a standardised calculation of the final energy $Q_{E}$.",
-         "Der Bedarfsausweis ist genau diese Serie: eine standardisierte Berechnung der Endenergie $Q_{E}$."),
+         "Behind the demand certificate is exactly this series: the final energy $Q_{E}$ is calculated in a standardised way from geometry, $U$-values and system.",
+         "Beim Bedarfsausweis steckt genau diese Serie dahinter: Aus Geometrie, $U$-Werten und Anlage wird die Endenergie $Q_{E}$ standardisiert berechnet."),
         ("bedarf_rand",
-         "It rests on fixed boundary conditions.",
-         "Sie beruht auf festgelegten Randbedingungen."),
+         "This calculation is based on fixed boundary conditions.",
+         "Diese Berechnung beruht auf festgelegten Randbedingungen."),
         ("bedarf_norm",
-         r"A set room temperature of $20\,\mathrm{°C}$ and a standard use, whatever the real residents do.",
-         r"Eine feste Raumtemperatur von $20\,\mathrm{°C}$ und eine Norm-Nutzung — unabhängig vom Verhalten der echten Bewohner."),
+         r"In the room it is a fixed $20\,\mathrm{°C}$, and it is used according to the standard, regardless of how the real occupants live.",
+         r"Im Raum sind es fest $20\,\mathrm{°C}$, und genutzt wird er nach Norm, unabhängig davon, wie die echten Bewohner leben."),
         ("verbrauch_daten",
-         "The consumption certificate instead uses recorded final-energy consumption: what the meters and bills show.",
-         "Der Verbrauchsausweis nutzt stattdessen den erfassten Endenergieverbrauch: was Zähler und Rechnungen zeigen."),
+         "The consumption certificate works differently. It uses the recorded final energy consumption, that is what meters and bills show.",
+         "Der Verbrauchsausweis geht anders vor. Er nutzt den erfassten Endenergieverbrauch, also das, was Zähler und Rechnungen zeigen."),
         ("verbrauch_monate",
-         r"At least $36$ months of it are required (§ 82).",
-         r"Es werden mindestens $36$ Monate benötigt (§ 82)."),
+         "For that, paragraph 82 demands values from two years, and the building may serve only for living.",
+         "Dafür verlangt Paragraf 82 Werte aus zwei Jahren, und das Gebäude darf nur dem Wohnen dienen."),
         ("verbrauch_witterung",
-         "These values are corrected for the weather.",
-         "Diese Werte werden witterungsbereinigt."),
+         "So that severe and mild winters can be compared, these values are corrected for the weather.",
+         "Damit strenge und milde Winter vergleichbar sind, werden diese Werte witterungsbereinigt."),
         ("unterschied_bedarf",
-         "So the demand certificate describes the building under those fixed conditions: its calculated final-energy demand.",
-         "Der Bedarfsausweis beschreibt also das Gebäude unter festen Randbedingungen: seinen berechneten Endenergiebedarf."),
+         "So the demand certificate describes the building under fixed boundary conditions. Its result is the calculated final energy demand.",
+         "Der Bedarfsausweis beschreibt also das Gebäude unter festen Randbedingungen. Sein Ergebnis ist der berechnete Endenergiebedarf."),
         ("unterschied_verbrauch",
-         "The consumption certificate describes the building and its actual use together: the measured final-energy consumption.",
-         "Der Verbrauchsausweis beschreibt Gebäude und tatsächliche Nutzung zusammen: den gemessenen Endenergieverbrauch."),
+         "The consumption certificate describes the building and its actual use together. Its result is the measured final energy consumption.",
+         "Der Verbrauchsausweis beschreibt das Gebäude mitsamt seiner Nutzung. Sein Ergebnis ist der gemessene Endenergieverbrauch."),
         ("wann_neubau",
-         "New buildings always need the calculated certificate (§ 80).",
-         "Für Neubauten ist der berechnete Ausweis Pflicht (§ 80)."),
+         "Which certificate is the right one? For new buildings the calculated one is mandatory under paragraph 80.",
+         "Welcher Ausweis ist nun der richtige? Für Neubauten ist nach Paragraf 80 der berechnete Pflicht."),
         ("wann_bestand",
-         "For existing buildings there is usually a choice, with exceptions.",
-         "Im Bestand besteht meist die Wahl — mit Ausnahmen."),
+         "For existing residential buildings we usually have the choice between the two.",
+         "Bei bestehenden Wohngebäuden haben wir dagegen meist die Wahl zwischen beiden."),
     ]
+    TOPIC_ENDS = ("intro", "bedarf_norm", "verbrauch_witterung")
 
     def construct(self):
         apply_scene_style(self)
@@ -349,9 +386,25 @@ class Beat1_BedarfVsVerbrauch(Scene):
         def clear():
             return [FadeOut(m) for m in list(self.mobjects) if m not in (subtitle, din, caption)]
 
-        sheet = _certificate([0.0, -0.05], P_WHITE, tr("Energy certificate", "Energieausweis"), width=3.2, height=3.4)
-        self.play(Create(sheet[0]), FadeIn(sheet[1]), run_time=1.6)
-        hold_for(self, self.NARRATION, "intro", used=BEAT_SUBTITLE_FADE + 0.3 + 1.6)
+        sheet_at, metre = np.array([2.2, 0.0, 0.0]), room_metre(2.9)
+        sheet = _certificate(sheet_at, P_WHITE, tr("Energy certificate, digital", "Energieausweis, digital"), width=4.4, height=3.1)
+        stated = _entries(sheet_at, P_WHITE, width=4.4, height=3.1, size=LABEL_FONT_SIZE)
+        readers = VGroup(*[VGroup(
+            staffage_motion("shared-person-neutral", unit=metre, anchor=np.array([x, -1.75, 0.0]), mirror=mirror),
+            body_text(name, font_size=LABEL_FONT_SIZE, color=colour).move_to(np.array([x, 0.55, 0.0])))
+            for x, mirror, name, colour in ((-5.3, False, tr("Buyer", "Käufer"), P_ORANGE), (-4.1, False, tr("Tenant", "Mieter"), P_YELLOW))])
+        tablet = VGroup(Rectangle(width=0.24 * metre, height=0.33 * metre, color=P_WHITE, stroke_width=2.4, fill_color=P_DEEP_DARK, fill_opacity=1.0),
+                        Rectangle(width=0.16 * metre, height=0.05 * metre, stroke_width=0, fill_color=BEDARF_CYAN, fill_opacity=0.9).shift(UP * 0.09 * metre),
+                        *[Line(LEFT * 0.08 * metre, RIGHT * 0.08 * metre, color=BEDARF_CYAN, stroke_width=1.2).shift(DOWN * y * metre) for y in (0.0, 0.05, 0.1)]).move_to(
+            np.array([-3.25, -1.75 + 1.15 * metre, 0.0]))
+        zoom = VGroup(*[DashedLine(tablet.get_corner(small), sheet[0][0][0].get_corner(big), color=P_WHITE, stroke_width=1.4, stroke_opacity=0.5)
+                        for small, big in ((UR, UL), (DR, DL))]).set_z_index(-3)
+        floor = _soil(-6.2, -2.4, -1.75)
+        self.play(FadeIn(floor), FadeIn(readers), run_time=1.2)
+        self.play(FadeIn(tablet), run_time=0.6)
+        self.play(Create(zoom), Create(sheet[0]), FadeIn(sheet[1]), run_time=1.6)
+        self.play(LaggedStart(*[FadeIn(row, shift=RIGHT * 0.15) for row in stated], lag_ratio=0.8), run_time=3.0)
+        hold_for(self, self.NARRATION, "intro", used=BEAT_SUBTITLE_FADE + 0.3 + 1.2 + 0.6 + 1.6 + 3.0)
 
         sx = -3.6
         left_c = np.array([sx, -0.05, 0.0])
@@ -363,73 +416,93 @@ class Beat1_BedarfVsVerbrauch(Scene):
             for name, y in zip((tr("Geometry", "Geometrie"), tr("U-values", "U-Werte"), tr("System", "Anlage")), _rule_ys(left_c, 3.4, 3))
         ])
         computed = body_text(tr("calculated", "berechnet"), font_size=LABEL_FONT_SIZE - 1, color=BEDARF_CYAN).move_to(
-            np.array([sx, -1.58, 0.0]))
+            np.array([sx, -1.50, 0.0]))
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "bedarf_berechnung"))
-        self.play(stage.transition("demand.certificate.kinds.sheet-to-demand-sheet", source=sheet, target=bedarf_sheet), run_time=1.4)
+        self.play(FadeOut(readers), FadeOut(floor), FadeOut(tablet), FadeOut(zoom), FadeOut(stated), FadeOut(sheet[1]), run_time=0.6)
+        self.play(stage.transition("demand.certificate.kinds.sheet-to-demand-sheet", source=sheet[0], target=bedarf_sheet[0]), FadeIn(bedarf_sheet[1]), run_time=1.4)
+        self.wait(0.8)
         for row in input_rows:
-            self.play(FadeIn(row, shift=RIGHT * 0.15), run_time=1.2)
+            self.play(FadeIn(row, shift=RIGHT * 0.15), run_time=1.0)
+        self.wait(0.8)
         self.play(FadeIn(computed), run_time=1.0)
         hold_for(self, self.NARRATION, "bedarf_berechnung")
 
         hx, hy = 3.6, -0.45
-        house = house_section(np.array([hx, hy, 0.0]), scale=0.8)
+        house = detail_house_windows(house_section(np.array([hx, hy, 0.0]), scale=0.8))
         floor_y, level_y = house["bottom_left"][1], house["level_1"].get_center()[1]
         norm_label = body_text(tr("Standard boundary conditions", "Norm-Randbedingungen"), font_size=LABEL_FONT_SIZE, color=P_CYAN).move_to(
             np.array([hx, 1.78, 0.0]))
-        norm_person = _stand(house, hx - 0.55)
-        norm_lamp = _lamp(np.array([hx - 0.05, level_y, 0.0]), 0.3)
-        norm_therm = thermometer_glyph(np.array([hx + 0.45, floor_y + 0.2, 0.0]), height=0.55,
+        norm_person = _stand(house, hx - 0.6)
+        norm_lamp = _lamp(np.array([hx + 0.1, level_y, 0.0]), 0.3)
+        th_h = 0.32
+        norm_therm = thermometer_glyph(np.array([hx + 0.42, floor_y + 0.05, 0.0]), height=th_h,
                                        color=P_CYAN, level=0.5)
-        norm_temp = math_label(r"20\,\mathrm{°C}", at=np.array([hx + 0.7, floor_y + 0.42, 0.0]),
+        norm_temp = math_label(r"20\,\mathrm{°C}", at=np.array([hx + 0.58, floor_y + 0.05 + 0.55 * th_h, 0.0]),
                                size=LABEL_FONT_SIZE - 2, color=P_CYAN, edge="left")
-        norm_radiator = _heater(house, hx - 1.08)
+        norm_radiator = _heater(house)
+        norm_ground = _soil(hx - 2.3, hx + 2.3, float(house["floor"].get_bottom()[1]))
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "bedarf_rand"))
-        self.play(Create(house["group"]), run_time=1.5)
+        self.play(FadeIn(house["group"]), FadeIn(norm_ground), run_time=1.5)
         self.play(FadeIn(norm_label), run_time=1.2)
         hold_for(self, self.NARRATION, "bedarf_rand")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "bedarf_norm"))
         self.play(FadeIn(norm_therm["group"]), FadeIn(norm_therm["column"]), FadeIn(norm_temp),
-                  FadeIn(norm_radiator), *_heat([norm_radiator.get_top() + UP * 0.02], 1.4), run_time=1.4)
+                  FadeIn(norm_radiator), *_heat(house, 1.4, [norm_radiator]), run_time=1.4)
+        self.play(*_heat(house, 0.8, [norm_radiator]), run_time=0.8)
         self.play(FadeIn(norm_person), FadeIn(norm_lamp["group"]),
-                  *_heat([norm_person.get_top() + UP * 0.05, norm_radiator.get_top() + UP * 0.02], 1.4), run_time=1.4)
-        hold_for(self, self.NARRATION, "bedarf_norm",
-                 during=lambda rt: _heat([norm_person.get_top() + UP * 0.05, norm_radiator.get_top() + UP * 0.02], rt))
+                  *_heat(house, 1.4, [norm_person, norm_radiator], [norm_lamp]), run_time=1.4)
+        hold_for(self, self.NARRATION, "bedarf_norm", during=lambda rt: _heat(house, rt, [norm_person, norm_radiator], [norm_lamp]))
 
         orange_sheet = _certificate([0.0, -0.05], VERBRAUCH_ORANGE, tr("Consumption-based certificate", "Verbrauchsausweis"), width=8.0, height=3.4,
                                     rules=0)
         base_y = -1.35
         months, clean = ValueTracker(0.0), ValueTracker(0.0)
-        bars = _month_bars(-3.4, base_y, months, clean, width=6.8, height=2.0, color=VERBRAUCH_ORANGE)
-        bars_floor = Line(np.array([-3.4, base_y, 0.0]), np.array([3.4, base_y, 0.0]), color=P_WHITE, stroke_width=1.4)
+        chart_l, chart_w, chart_h = -3.1, 6.7, 1.95
+        bars = _month_bars(chart_l, base_y, months, clean, width=chart_w, height=chart_h, color=VERBRAUCH_ORANGE)
+        ticks = VGroup(*[VGroup(
+            Line(np.array([chart_l, y, 0.0]), np.array([chart_l + chart_w, y, 0.0]), color=P_WHITE, stroke_width=1.4 if value == 0 else 1.0, stroke_opacity=1.0 if value == 0 else 0.25),
+            math_label(str(value), np.array([chart_l - 0.12, y - 0.07, 0.0]), size=LABEL_FONT_SIZE - 3, color=P_WHITE, edge="right"))
+            for value in (0, 10, 20) for y in [base_y + value / MONTH_PEAK * chart_h]])
+        chart_unit = math_label(tr(r"\mathrm{kWh/m^{2}}\;\text{per month}", r"\mathrm{kWh/m^{2}}\;\text{je Monat}"), np.array([-3.75, 0.98, 0.0]), size=LABEL_FONT_SIZE - 2, color=P_WHITE, edge="left")
+        years = VGroup(*[body_text(tr(f"Year {k + 1}", f"{k + 1}. Jahr"), font_size=LABEL_FONT_SIZE - 4, color=P_WHITE).move_to(
+            np.array([chart_l + chart_w * (k + 0.5) * YEAR_MONTHS / MONTHS, base_y - 0.2, 0.0])) for k in range(MONTHS // YEAR_MONTHS)])
         month_read = math_readout(lambda: _count_label(months.get_value()),
-                                  np.array([-3.4, 0.98, 0.0]), size=LABEL_FONT_SIZE, color=VERBRAUCH_ORANGE,
+                                  np.array([-0.45, 0.98, 0.0]), size=LABEL_FONT_SIZE, color=VERBRAUCH_ORANGE,
                                   edge="left")
         corrected = body_text(tr("weather-corrected", "witterungsbereinigt"), font_size=LABEL_FONT_SIZE, color=BEDARF_CYAN).move_to(
-            np.array([2.4, 0.98, 0.0]))
+            np.array([2.4, 1.03, 0.0]))
+        only_living = body_text(tr("residential only", "nur Wohngebäude"), font_size=LABEL_FONT_SIZE, color=VERBRAUCH_ORANGE).move_to(corrected)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "verbrauch_daten"))
         self.play(*clear(), run_time=0.7)
-        self.play(Create(orange_sheet[0]), FadeIn(orange_sheet[1]), Create(bars_floor), run_time=1.4)
+        self.play(Create(orange_sheet[0]), FadeIn(orange_sheet[1]), FadeIn(ticks), FadeIn(chart_unit), FadeIn(years), run_time=1.4)
+        self.wait(0.8)
         self.add(month_read, bars)
         self.play(months.animate.set_value(6), run_time=2.0, rate_func=linear)
         hold_for(self, self.NARRATION, "verbrauch_daten")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "verbrauch_monate"))
-        self.play(months.animate.set_value(MONTHS), run_time=4.0, rate_func=linear)
+        self.play(months.animate.set_value(MONTHS), run_time=3.4, rate_func=linear)
+        self.wait(0.6)
+        self.play(FadeIn(only_living), run_time=1.0)
         hold_for(self, self.NARRATION, "verbrauch_monate")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "verbrauch_witterung"))
+        self.wait(1.2)
+        self.play(FadeOut(only_living), run_time=0.6)
         self.play(clean.animate.set_value(1.0), FadeIn(corrected), run_time=2.0)
         hold_for(self, self.NARRATION, "verbrauch_witterung")
 
         hx2 = 0.0
-        house2 = house_section(np.array([hx2, -0.3, 0.0]), scale=0.8)
+        house2 = detail_house_windows(house_section(np.array([hx2, 0.18, 0.0]), scale=0.8))
         envelope = _envelope(house2)
-        walker = _stand(house2, hx2 - 0.65, "shared-person-winter")
-        sleeper = _stand(house2, hx2 + 0.55, "demand-certificate-sleeper", storey=1)
+        heater2 = _heater(house2)
+        walker = _stand(house2, hx2 - 0.35, "shared-person-winter")
+        sleeper = _sleeper(house2)
+        ground2 = _soil(hx2 - 2.6, hx2 + 2.6, float(house2["floor"].get_bottom()[1]))
         real_lamp = _lamp(np.array([hx2 + 0.5, house2["level_1"].get_center()[1], 0.0]), 0.3)
         row_a, box_a, items_a = math_panel([
             ("bed", tr(r"\text{Final-energy demand}", r"\text{Endenergiebedarf}"), BEDARF_CYAN), (None, "=", P_WHITE),
@@ -443,20 +516,21 @@ class Beat1_BedarfVsVerbrauch(Scene):
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "unterschied_bedarf"))
         self.play(*clear(), run_time=0.7)
-        self.play(Create(house2["group"]), run_time=1.4)
-        self.play(Create(envelope), Create(box_a), FadeIn(row_a), *_heat([house2["center"] + UP * 0.1], 1.4),
+        self.play(Create(house2["group"]), FadeIn(ground2), run_time=1.4)
+        self.play(FadeIn(heater2), run_time=0.5)
+        self.play(*_heat(house2, 1.0, [heater2]), run_time=1.0)
+        self.play(Create(envelope), Create(box_a), FadeIn(row_a), *_heat(house2, 1.4, [heater2]),
                   run_time=1.4)
-        hold_for(self, self.NARRATION, "unterschied_bedarf", during=lambda rt: _heat([house2["center"] + UP * 0.1], rt))
+        hold_for(self, self.NARRATION, "unterschied_bedarf", during=lambda rt: _heat(house2, rt, [heater2]))
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "unterschied_verbrauch"))
-        self.play(FadeOut(row_a), FadeOut(box_a), Create(box_b), FadeIn(row_b), run_time=1.2)
-        self.play(FadeIn(walker), FadeIn(sleeper), *_heat([walker.get_top(), sleeper.get_top()], 1.2), run_time=1.2)
+        self.play(FadeOut(row_a), FadeOut(box_a), run_time=0.5)
+        self.play(Create(box_b), FadeIn(row_b), run_time=1.0)
+        self.play(FadeIn(walker), FadeIn(sleeper), *_heat(house2, 1.2, [heater2, walker, sleeper[1]]), run_time=1.2)
         use_ring = highlight_param(items_b, "use", color=VERBRAUCH_ORANGE)
-        self.play(FadeIn(real_lamp["group"]), Create(use_ring), Indicate(walker, color=VERBRAUCH_ORANGE),
-                  Indicate(sleeper, color=VERBRAUCH_ORANGE),
-                  *_heat([walker.get_top(), sleeper.get_top()], 1.2), run_time=1.2)
+        self.play(FadeIn(real_lamp["group"]), Create(use_ring), *_heat(house2, 1.2, [heater2, walker, sleeper[1]], [real_lamp]), run_time=1.2)
         hold_for(self, self.NARRATION, "unterschied_verbrauch",
-                 during=lambda rt: _heat([walker.get_top(), sleeper.get_top()], rt))
+                 during=lambda rt: _heat(house2, rt, [heater2, walker, sleeper[1]], [real_lamp]))
 
         cyan_sheet = _certificate([0.0, 0.2], BEDARF_CYAN, tr("Demand-based certificate", "Bedarfsausweis"), width=2.6, height=2.8)
         cyan_left = _certificate([-2.6, 0.2], BEDARF_CYAN, tr("Demand-based certificate", "Bedarfsausweis"), width=2.6, height=2.8)
@@ -467,7 +541,7 @@ class Beat1_BedarfVsVerbrauch(Scene):
             ("bed", tr(r"\text{Demand certificate}", r"\text{Bedarfsausweis}"), BEDARF_CYAN),
         ], size=BODY_FONT_SIZE + 2)
         row_d, box_d, items_d = math_panel([
-            ("alt", tr(r"\text{Existing}", r"\text{Bestand}"), P_PRIMARY), (None, r"\Rightarrow", P_WHITE),
+            ("alt", tr(r"\text{Existing residential}", r"\text{Wohngebäude im Bestand}"), P_PRIMARY), (None, r"\Rightarrow", P_WHITE),
             ("bed2", tr(r"\text{Demand}", r"\text{Bedarf}"), BEDARF_CYAN), (None, tr(r"\text{or}", r"\text{oder}"), P_WHITE),
             ("ver", tr(r"\text{Consumption}", r"\text{Verbrauch}"), VERBRAUCH_ORANGE),
         ], size=BODY_FONT_SIZE + 2)
@@ -475,7 +549,8 @@ class Beat1_BedarfVsVerbrauch(Scene):
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "wann_neubau"))
         self.play(*clear(), run_time=0.7)
         self.play(Create(cyan_sheet[0]), FadeIn(cyan_sheet[1]), run_time=1.4)
-        self.play(Create(box_c), FadeIn(row_c), Indicate(cyan_sheet, color=BEDARF_CYAN, scale_factor=1.04),
+        self.wait(0.4)
+        self.play(Create(box_c), FadeIn(row_c), Indicate(cyan_sheet[1], color=P_WHITE, scale_factor=1.0),
                   run_time=1.4)
         hold_for(self, self.NARRATION, "wann_neubau")
 
@@ -496,48 +571,49 @@ class Beat1_BedarfVsVerbrauch(Scene):
 class Beat2_DieSkala(Scene):
     NARRATION = [
         ("skala",
-         "For residential buildings, the result is printed on one colour band, from A plus down to H.",
-         "Bei Wohngebäuden wird das Ergebnis auf einem Farbband ausgewiesen — von A-plus bis H."),
+         "For residential buildings the result is shown on a colour band. It runs from A-plus to H.",
+         "Bei Wohngebäuden steht das Ergebnis auf einem Farbband. Es reicht von A-plus bis H."),
         ("skala_end",
-         r"The band measures final energy $Q_{E}$: what the meter records, not the useful heat in the room.",
-         r"Das Band misst die Endenergie $Q_{E}$: was der Zähler erfasst, nicht die Nutzenergie im Raum."),
+         "The useful energy arrives in the room, but the band measures the final energy $Q_{E}$, that is what the meter records.",
+         "Im Raum kommt die Nutzenergie an, doch das Band misst die Endenergie $Q_{E}$, also das, was der Zähler erfasst."),
         ("skala_beide",
-         "Both certificate types print on that same band.",
-         "Beide Ausweistypen nutzen dasselbe Farbband."),
+         "Both certificates use this colour band, the calculated one as well as the measured one.",
+         "Dieses Farbband nutzen beide Ausweise, der berechnete ebenso wie der gemessene."),
         ("werte",
-         "Two numbers stand beside it: final energy and primary energy.",
-         "Daneben stehen zwei Zahlen: Endenergie und Primärenergie."),
+         "The certificate also gives two numbers: the final energy and the primary energy.",
+         "Auf dem Ausweis stehen dazu zwei Zahlen: die Endenergie und die Primärenergie."),
         ("werte_klasse",
-         "But for residential buildings the class follows final energy only (§ 86).",
-         "Die Effizienzklasse richtet sich bei Wohngebäuden aber nur nach der Endenergie (§ 86)."),
+         "For the efficiency class of residential buildings, however, only the final energy counts, as paragraph 86 says.",
+         "Für die Effizienzklasse zählt bei Wohngebäuden aber nur die Endenergie, so steht es in Paragraf 86."),
         ("gas",
-         r"Our gas-heated design needs $140\,\mathrm{kWh/(m^2\,a)}$ of final energy: gas at the meter.",
-         r"Unser gasbeheizter Entwurf braucht $140\,\mathrm{kWh/(m^2\,a)}$ Endenergie: Erdgas am Zähler."),
+         r"For comparison we first look at the gas boiler. With it our design would need $125\,\mathrm{kWh/(m^2\,a)}$ of final energy as natural gas.",
+         r"Zum Vergleich sehen wir uns zuerst den Gaskessel an. Damit bräuchte unser Entwurf $125\,\mathrm{kWh/(m^2\,a)}$ Endenergie als Erdgas."),
         ("gas_nutz",
-         r"Of that, $100\,\mathrm{kWh/(m^2\,a)}$ arrive as useful energy $Q_{h}$ in the room; the other $40\,\mathrm{kWh/(m^2\,a)}$ are plant losses.",
-         r"Davon kommen $100\,\mathrm{kWh/(m^2\,a)}$ als Nutzenergie $Q_{h}$ im Raum an; die übrigen $40\,\mathrm{kWh/(m^2\,a)}$ sind Anlagenverluste."),
+         r"Of that, $100$ arrive in the room as useful energy $Q_{h}$. The remaining $25\,\mathrm{kWh/(m^2\,a)}$ are system losses.",
+         r"Davon kommen $100$ als Nutzenergie $Q_{h}$ im Raum an. Die übrigen $25\,\mathrm{kWh/(m^2\,a)}$ sind Anlagenverluste."),
         ("gas_klasse",
-         "That lands in class E.",
-         "Das ergibt Klasse E."),
+         "This puts the building in class D.",
+         "Damit landet das Gebäude in Klasse D."),
         ("wp",
-         r"The identical building with a heat pump needs only $31\,\mathrm{kWh/(m^2\,a)}$ of electricity, which is final energy.",
-         r"Dasselbe Gebäude mit Wärmepumpe braucht nur $31\,\mathrm{kWh/(m^2\,a)}$ Strom, das ist die Endenergie."),
+         r"But it will be built with a heat pump. Then the building needs only $31\,\mathrm{kWh/(m^2\,a)}$ of electricity, and here that is the final energy.",
+         r"Gebaut wird aber mit Wärmepumpe. Dann braucht das Gebäude nur $31\,\mathrm{kWh/(m^2\,a)}$ Strom, und das ist hier die Endenergie."),
         ("wp_klasse",
-         "That moves it up to class A.",
-         "Damit rückt es auf Klasse A."),
+         "So it moves all the way to class A.",
+         "So rückt es bis in die Klasse A."),
         ("wp_umwelt",
-         r"Electricity is not the delivered heat: net of plant losses, ambient heat adds $69\,\mathrm{kWh/(m^2\,a)}$ past the meter.",
-         r"Strom ist nicht die gelieferte Wärme: Netto liefert die Umweltwärme $69\,\mathrm{kWh/(m^2\,a)}$ am Zähler vorbei."),
+         r"Ambient heat is added as well, bypassing the meter. After deducting the system losses, that is a net $69\,\mathrm{kWh/(m^2\,a)}$.",
+         r"Dazu kommt am Zähler vorbei noch Umweltwärme. Abzüglich der Anlagenverluste sind das netto $69\,\mathrm{kWh/(m^2\,a)}$."),
         ("lesen",
-         r"Same walls, same windows, same useful energy $Q_{h}$.",
-         r"Gleiche Wände, gleiche Fenster, gleiche Nutzenergie $Q_{h}$."),
+         "In both cases the walls are the same, the windows are the same, and so is the useful energy $Q_{h}$.",
+         "In beiden Fällen sind die Wände gleich, die Fenster gleich und auch die Nutzenergie $Q_{h}$."),
         ("lesen_anlage",
-         r"The plant moves the letter too, not the envelope alone: final energy is $Q_{E}=Q_{h}\cdot e_{E}$, with the dimensionless factor $e_{E}$.",
-         r"Den Buchstaben bestimmt die Anlage mit, nicht die Hülle allein: Die Endenergie ist $Q_{E}=Q_{h}\cdot e_{E}$ mit dem einheitenlosen Faktor $e_{E}$."),
+         r"So the letter is not determined by the envelope alone. The system helps decide it, through the unitless factor $e_{E}$ in $Q_{E}=Q_{h}\cdot e_{E}$.",
+         r"Den Buchstaben bestimmt also nicht die Hülle allein. Die Anlage bestimmt ihn mit, über den einheitenlosen Faktor $e_{E}$ in $Q_{E}=Q_{h}\cdot e_{E}$."),
         ("lesen_wp",
-         r"For the heat pump $e_{E}$ is only $0.31$, so the letter becomes A.",
-         r"Bei der Wärmepumpe ist $e_{E}$ nur $0{,}31$, der Buchstabe wird also A."),
+         "For the heat pump $e_{E}$ is only $0.31$. That is why the letter becomes an A.",
+         "Bei der Wärmepumpe ist $e_{E}$ nur $0{,}31$. Deshalb wird der Buchstabe ein A."),
     ]
+    TOPIC_ENDS = ("skala_beide", "werte_klasse", "gas_klasse", "wp_umwelt")
 
     def construct(self):
         apply_scene_style(self)
@@ -560,8 +636,20 @@ class Beat2_DieSkala(Scene):
         ])
         unit_label = math_label(rf"Q_{{E}}\;\text{{in}}\;{UNIT}", at=np.array([0.0, band_bottom - 0.68, 0.0]),
                                 size=LABEL_FONT_SIZE - 2, color=END_TXT, edge="center")
-        end_title = body_text(tr("Final energy at the meter", "Endenergie am Zähler"), font_size=LABEL_FONT_SIZE, color=END_TXT).move_to(
-            np.array([0.0, band_top + 0.45, 0.0]))
+        lot, draft_x = -0.07, _class_x(strip, GAS_END)
+        home = detail_house_windows(house_section(np.array([-2.3, lot + 1.2 * 0.56, 0.0]), scale=0.56))
+        home_warm = [*furnish_house(home)["pieces"], _heater(home)]
+        home_life = VGroup(*home_warm)
+        lot_soil = _soil(-4.0, -0.6, float(home["floor"].get_bottom()[1]), depth=0.16)
+        supply_meter = fitted_staffage("shared-gas-meter-run", width=0.62, height=0.72, rate=1.0, loop=True).move_to(np.array([draft_x, lot + 0.75, 0.0]))
+        lens = Square(side_length=0.96, color=END_TXT, stroke_width=_theme_module.CHROME_BORDER).move_to(supply_meter)
+        meter_spot = Square(side_length=0.35 * room_metre(home["storey_height"]), stroke_width=0, fill_color=END_TXT, fill_opacity=1.0).move_to(np.array([float(home["bottom_right"][0]) + 0.05, lot + 0.42, 0.0]))
+        supply_pipe = VGroup(meter_spot, *[DashedLine(meter_spot.get_right(), lens.get_corner(corner), color=END_TXT, stroke_width=1.4, stroke_opacity=0.6) for corner in (UL, DL)], lens)
+        room_title = VGroup(body_text(tr("Useful energy in the room", "Nutzenergie im Raum"), font_size=LABEL_FONT_SIZE, color=BEDARF_CYAN), cross_mark(size=0.11)).arrange(RIGHT, buff=0.16)
+        room_title.move_to(np.array([float(home["eave_left"][0]) - 0.25, 1.1, 0.0]), aligned_edge=RIGHT)
+        end_name = body_text(tr("Final energy at the meter", "Endenergie am Zähler"), font_size=BODY_FONT_SIZE, color=END_TXT).move_to(np.array([draft_x + 0.68, lot + 0.75, 0.0]), aligned_edge=LEFT)
+        end_drop = Arrow(np.array([draft_x, float(lens.get_bottom()[1]), 0.0]), np.array([draft_x, band_top + 0.04, 0.0]), buff=0, color=END_TXT, stroke_width=3, max_tip_length_to_length_ratio=0.3)
+        end_title = VGroup(home["group"], home_life, lot_soil, supply_meter, supply_pipe, room_title, end_name, end_drop)
         schematic_note = note_line(tr("Class widths schematic, not to scale", "Klassenbreiten schematisch, nicht maßstäblich"), color=P_PRIMARY)
 
         def clear(*keep):
@@ -581,45 +669,53 @@ class Beat2_DieSkala(Scene):
         hold_for(self, self.NARRATION, "skala", used=BEAT_SUBTITLE_FADE + 0.3 + 2.2 + 1.2)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "skala_end"))
-        self.play(FadeIn(end_title), Indicate(unit_label, color=END_RED), run_time=1.4)
-        hold_for(self, self.NARRATION, "skala_end")
+        self.play(Create(home["group"]), FadeIn(home_life), FadeIn(lot_soil), run_time=1.4)
+        self.play(FadeIn(room_title), *_heat(home, 1.0, home_warm), run_time=1.0)
+        self.play(*_heat(home, 0.8, home_warm), run_time=0.8)
+        self.play(FadeIn(supply_meter), FadeIn(supply_pipe), FadeIn(end_name), *_heat(home, 1.2, home_warm), run_time=1.2)
+        self.play(GrowArrow(end_drop), Indicate(unit_label, color=P_WHITE, scale_factor=1.0), *_heat(home, 1.2, home_warm), run_time=1.2)
+        hold_for(self, self.NARRATION, "skala_end", during=lambda rt: _heat(home, rt, home_warm))
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "skala_beide"))
-        self.play(FadeOut(end_title), Create(sheet_l[0]), FadeIn(sheet_l[1]), Create(sheet_r[0]), FadeIn(sheet_r[1]), run_time=1.4)
+        self.play(FadeOut(end_title), run_time=0.6)
+        self.play(Create(sheet_l[0]), FadeIn(sheet_l[1]), Create(sheet_r[0]), FadeIn(sheet_r[1]), run_time=1.4)
         self.play(GrowArrow(feed_l), GrowArrow(feed_r), run_time=1.4)
         hold_for(self, self.NARRATION, "skala_beide")
 
-        chip_end = chip(tr("Final energy", "Endenergie"), END_RED).move_to(np.array([-2.0, 0.7, 0.0]))
-        chip_prim = chip(tr("Primary energy", "Primärenergie"), PRIM_VIOLET).move_to(np.array([2.0, 0.7, 0.0]))
-        arrow_end = Arrow(chip_end.get_bottom(), np.array([-2.0, band_top + 0.04, 0.0]), buff=0.06,
-                          color=END_RED, stroke_width=3, max_tip_length_to_length_ratio=0.12)
-        arrow_prim = Arrow(chip_prim.get_bottom(), np.array([2.0, band_top + 0.04, 0.0]), buff=0.06,
+        prim_x = 4.3
+        chip_end = chip(tr("Final energy", "Endenergie"), END_TXT).move_to(np.array([draft_x, 0.7, 0.0]))
+        chip_prim = chip(tr("Primary energy", "Primärenergie"), PRIM_VIOLET).move_to(np.array([prim_x, 0.7, 0.0]))
+        arrow_end = Arrow(chip_end.get_bottom(), np.array([draft_x, band_top + 0.04, 0.0]), buff=0.06,
+                          color=END_TXT, stroke_width=3, max_tip_length_to_length_ratio=0.12)
+        arrow_prim = Arrow(chip_prim.get_bottom(), np.array([prim_x, band_top + 0.04, 0.0]), buff=0.06,
                            color=PRIM_VIOLET, stroke_width=3, max_tip_length_to_length_ratio=0.12)
         arrow_prim.set_stroke(opacity=0.55)
-        blocked = cross_mark(PRIM_VIOLET, 0.15).move_to(np.array([2.0, -0.2, 0.0]))
+        blocked = cross_mark(PRIM_VIOLET, 0.15).move_to(np.array([prim_x, -0.2, 0.0]))
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "werte"))
         self.play(*clear(bounds, unit_label), run_time=0.7)
-        self.play(FadeIn(chip_end), run_time=1.4)
-        self.play(FadeIn(chip_prim), run_time=1.4)
+        self.wait(1.2)
+        self.play(FadeIn(chip_end), run_time=1.2)
+        self.play(FadeIn(chip_prim), run_time=1.2)
         hold_for(self, self.NARRATION, "werte")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "werte_klasse"))
-        self.play(GrowArrow(arrow_end), Indicate(chip_end, color=END_RED), run_time=1.4)
+        self.wait(1.8)
+        self.play(GrowArrow(arrow_end), border_pulse(chip_end[0]), run_time=1.4)
         self.play(GrowArrow(arrow_prim), FadeIn(blocked), run_time=1.4)
         hold_for(self, self.NARRATION, "werte_klasse")
 
         ground = 0.3
         gx, wx = 1.02, -4.23
         v_gas = ValueTracker(0.0)
-        gas_bar = _end_bar(gx, ground, v_gas, [(0, Q_NUTZ, BEDARF_CYAN), (Q_NUTZ, GAS_END, END_RED)])
+        gas_bar = _end_bar(gx, ground, v_gas, [(0, Q_NUTZ, BEDARF_CYAN), (Q_NUTZ, GAS_END, P_ORANGE)])
         gas_ptr = _pointer(strip, v_gas, P_ORANGE)
         gas_read = math_readout(
             lambda: rf"Q_{{E}}={label_number(v_gas.get_value())}\;{UNIT}",
-            np.array([gx, ground + GAS_END * STAGE_U + 0.3, 0.0]),
+            np.array([gx, ground + GAS_END * STAGE_U + 0.38, 0.0]),
             size=LABEL_FONT_SIZE - 2, color=P_ORANGE, edge="center",
         )
-        gas_name = body_text(tr("Gas boiler", "Gaskessel"), font_size=LABEL_FONT_SIZE, color=P_ORANGE).move_to(
+        gas_name = body_text(tr("Gas boiler (comparison)", "Gaskessel (Vergleich)"), font_size=LABEL_FONT_SIZE, color=P_ORANGE).move_to(
             np.array([gx, ground - 0.25, 0.0]))
         qh_y = ground + Q_NUTZ * STAGE_U
         nutz_name = tr(r"\text{Useful energy}", r"\text{Nutzenergie}")
@@ -628,30 +724,31 @@ class Beat2_DieSkala(Scene):
                                 at=np.array([gx + 0.55, ground + 0.5 * Q_NUTZ * STAGE_U, 0.0]),
                                 size=LABEL_FONT_SIZE - 3, color=BEDARF_CYAN, edge="left")
         loss_label = math_label(rf"{loss_name}\;{GAS_END - Q_NUTZ}\;{UNIT}",
-                                size=LABEL_FONT_SIZE - 3, color=END_TXT)
-        loss_label.move_to(np.array([gx + 0.55, ground + 1.2 * Q_NUTZ * STAGE_U, 0.0])).align_to(
+                                size=LABEL_FONT_SIZE - 3, color=P_ORANGE)
+        loss_label.move_to(np.array([gx + 0.55, ground + 1.08 * Q_NUTZ * STAGE_U, 0.0])).align_to(
             np.array([gx + 0.55, 0.0, 0.0]), LEFT)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "gas"))
-        self.play(*clear(), run_time=0.7)
+        self.play(*clear(bounds, unit_label), run_time=0.7)
         self.play(FadeIn(gas_name), run_time=1.0)
         self.add(gas_bar, gas_read, gas_ptr)
-        self.play(v_gas.animate.set_value(GAS_END), run_time=3.0, rate_func=smooth)
+        self.play(v_gas.animate.set_value(GAS_END), run_time=2.4, rate_func=smooth)
         hold_for(self, self.NARRATION, "gas")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "gas_nutz"))
         self.play(FadeIn(nutz_label, shift=LEFT * 0.1), run_time=1.4)
+        self.wait(2.0)
         self.play(FadeIn(loss_label, shift=LEFT * 0.1), run_time=1.4)
         hold_for(self, self.NARRATION, "gas_nutz")
 
         gas_ring = SurroundingRectangle(strip["bands"][_class_index(GAS_END)], color=P_ORANGE, buff=0.0,
                                         stroke_width=4)
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "gas_klasse"))
-        self.play(Create(gas_ring), Indicate(gas_ptr, color=P_ORANGE), run_time=1.4)
+        self.play(Create(gas_ring), Indicate(gas_name, color=P_WHITE, scale_factor=1.0), run_time=1.4)
         hold_for(self, self.NARRATION, "gas_klasse")
 
         v_wp = ValueTracker(0.0)
-        wp_bar = _end_bar(wx, ground, v_wp, [(0, WP_END, END_RED)])
+        wp_bar = _end_bar(wx, ground, v_wp, [(0, WP_END, P_YELLOW)])
         wp_ptr = _pointer(strip, v_wp, AMBIENT_GREEN)
         wp_read = math_readout(
             lambda: rf"Q_{{E}}={label_number(v_wp.get_value())}\;{UNIT}",
@@ -664,14 +761,14 @@ class Beat2_DieSkala(Scene):
                             fill_color=AMBIENT_GREEN, fill_opacity=0.16).move_to(
             np.array([wx, ground + (WP_END + Q_NUTZ) / 2 * STAGE_U, 0.0]))
         ambient_name = tr(r"\text{Ambient heat, net}", r"\text{Umweltwärme, netto}")
-        ambient_label = math_label(rf"{ambient_name}\;{Q_NUTZ - WP_END}\;{UNIT}",
+        ambient_label = math_label(rf"{ambient_name}:\;{Q_NUTZ}-{WP_END}={Q_NUTZ - WP_END}\;{UNIT}",
                                    size=LABEL_FONT_SIZE - 3, color=AMBIENT_GREEN)
         ambient_label.move_to(np.array([wx + 0.55, ground + 0.65 * Q_NUTZ * STAGE_U, 0.0])).align_to(
             np.array([wx + 0.55, 0.0, 0.0]), LEFT)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "wp"))
         gas_bar.clear_updaters()
-        self.play(*clear(gas_bar, gas_name), gas_bar.animate.set_opacity(0.3), gas_name.animate.set_opacity(0.4),
+        self.play(*clear(gas_bar, gas_name, bounds, unit_label), gas_bar.animate.set_opacity(0.3), gas_name.animate.set_opacity(0.4),
                   FadeIn(wp_name), run_time=1.2)
         self.add(wp_bar, wp_read, wp_ptr)
         self.play(v_wp.animate.set_value(WP_END), run_time=2.4, rate_func=smooth)
@@ -680,16 +777,19 @@ class Beat2_DieSkala(Scene):
         wp_ring = SurroundingRectangle(strip["bands"][_class_index(WP_END)], color=AMBIENT_GREEN, buff=0.0,
                                        stroke_width=4)
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "wp_klasse"))
-        self.play(Create(wp_ring), Indicate(wp_ptr, color=AMBIENT_GREEN), run_time=1.4)
+        self.play(Create(wp_ring), Indicate(wp_name, color=P_WHITE, scale_factor=1.0), run_time=1.4)
         hold_for(self, self.NARRATION, "wp_klasse")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "wp_umwelt"))
+        self.wait(1.8)
         self.play(FadeIn(ambient), run_time=1.4)
+        self.wait(1.4)
         self.play(FadeIn(ambient_label), run_time=1.2)
         hold_for(self, self.NARRATION, "wp_umwelt")
 
-        house = house_section(np.array([-1.6, ground + 0.624, 0.0]), scale=0.52)
-        warm = [house["center"] + UP * 0.1]
+        house = detail_house_windows(house_section(np.array([-1.6, ground + 0.624, 0.0]), scale=0.52))
+        heater, people = _heater(house), furnish_house(house)["group"]
+        warm = [*people, heater]
         qh_left = DashedLine(np.array([wx + 0.4, qh_y, 0.0]), np.array([house["bottom_left"][0] - 0.01, qh_y, 0.0]),
                              color=BEDARF_CYAN, stroke_width=2.2, dash_length=0.1)
         qh_right = DashedLine(np.array([house["bottom_right"][0] + 0.01, qh_y, 0.0]),
@@ -700,12 +800,13 @@ class Beat2_DieSkala(Scene):
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "lesen"))
         wp_bar.clear_updaters()
-        self.play(*clear(gas_bar, gas_name, wp_bar, wp_name, ambient), gas_bar.animate.set_opacity(0.82),
+        self.play(*clear(gas_bar, gas_name, wp_bar, wp_name, ambient, bounds, unit_label), gas_bar.animate.set_opacity(0.82),
                   gas_name.animate.set_opacity(1.0), run_time=0.8)
         self.play(Create(house["group"]), run_time=1.6)
+        self.play(FadeIn(heater), FadeIn(people), run_time=0.6)
         self.play(Create(envelope), Create(qh_left), Create(qh_right), FadeIn(qh_label),
-                  *_heat(warm, 1.4), run_time=1.4)
-        hold_for(self, self.NARRATION, "lesen", during=lambda rt: _heat(warm, rt))
+                  *_heat(house, 1.4, warm), run_time=1.4)
+        hold_for(self, self.NARRATION, "lesen", during=lambda rt: _heat(house, rt, warm))
 
         ep_gas, ep_wp = label_number(GAS_END / Q_NUTZ, 2), label_number(WP_END / Q_NUTZ, 2)
         row, box, items = math_panel([
@@ -718,21 +819,29 @@ class Beat2_DieSkala(Scene):
         ], size=BODY_FONT_SIZE)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "lesen_anlage"))
-        self.play(Create(box), FadeIn(row), *_heat(warm, 1.2), run_time=1.2)
+        reached = ValueTracker(Q_NUTZ)
+        plant_ptr = _pointer(strip, reached, P_WHITE)
+        self.play(FadeOut(bounds), FadeOut(unit_label), *_heat(house, 0.6, warm), run_time=0.6)
+        self.play(*_heat(house, 1.8, warm), run_time=1.8)
+        self.play(Create(box), FadeIn(row), FadeIn(plant_ptr), *_heat(house, 1.2, warm), run_time=1.2)
         ring_qe = highlight_param(items, "qe", color=END_TXT)
         ring_gas = highlight_param(items, "gas", color=P_ORANGE)
-        self.play(Create(ring_qe), Indicate(qh_left, color=BEDARF_CYAN),
-                  Indicate(qh_right, color=BEDARF_CYAN), *_heat(warm, 1.2), run_time=1.2)
-        self.play(Create(ring_gas), Indicate(gas_bar, color=P_ORANGE),
-                  *_heat(warm, 1.2), run_time=1.2)
-        hold_for(self, self.NARRATION, "lesen_anlage", during=lambda rt: _heat(warm, rt))
+        self.play(*_heat(house, 1.0, warm), run_time=1.0)
+        self.play(Create(ring_qe), Indicate(qh_left, color=P_WHITE, scale_factor=1.0),
+                  Indicate(qh_right, color=P_WHITE, scale_factor=1.0), *_heat(house, 1.2, warm), run_time=1.2)
+        self.play(FadeOut(ring_qe), Create(ring_gas), border_pulse(gas_bar),
+                  *_heat(house, 1.2, warm), run_time=1.2)
+        self.play(reached.animate.set_value(GAS_END), *_heat(house, 1.8, warm), run_time=1.8)
+        hold_for(self, self.NARRATION, "lesen_anlage", during=lambda rt: _heat(house, rt, warm))
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "lesen_wp"))
-        self.play(FadeOut(row), FadeOut(box), FadeOut(ring_qe), FadeOut(ring_gas), *_heat(warm, 0.6), run_time=0.6)
-        self.play(Create(box_w), FadeIn(row_w), *_heat(warm, 1.2), run_time=1.2)
-        self.play(Create(highlight_param(items_w, "wp", color=AMBIENT_GREEN)), Indicate(wp_bar, color=AMBIENT_GREEN),
-                  *_heat(warm, 1.2), run_time=1.2)
-        hold_for(self, self.NARRATION, "lesen_wp", during=lambda rt: _heat(warm, rt))
+        self.play(FadeOut(row), FadeOut(box), FadeOut(ring_gas), *_heat(house, 0.6, warm), run_time=0.6)
+        self.play(*_heat(house, 0.6, warm), run_time=0.6)
+        self.play(Create(box_w), FadeIn(row_w), *_heat(house, 1.2, warm), run_time=1.2)
+        self.play(Create(highlight_param(items_w, "wp", color=AMBIENT_GREEN)), border_pulse(wp_bar),
+                  *_heat(house, 1.2, warm), run_time=1.2)
+        self.play(reached.animate.set_value(WP_END), *_heat(house, 2.0, warm), run_time=2.0)
+        hold_for(self, self.NARRATION, "lesen_wp", during=lambda rt: _heat(house, rt, warm))
 
         self.play(*[FadeOut(m) for m in list(self.mobjects) if m not in (subtitle, din)], run_time=0.6)
         self.wait(0.4)
@@ -745,39 +854,40 @@ class Beat2_DieSkala(Scene):
 class Beat3_PflichtangabenUndFolgen(Scene):
     NARRATION = [
         ("intro",
-         "The certificate is not a formality.",
-         "Der Ausweis ist keine Formalie."),
+         "Such a certificate is no formality, because it has an effect on the outside.",
+         "Ein solcher Ausweis ist keine Formalie, denn er wirkt nach außen."),
         ("anzeige",
-         "Once one exists, its key entries have to appear in commercial property ads.",
-         "Liegt einer vor, gehören seine Kernangaben in kommerzielle Immobilienanzeigen."),
+         "If there is one, its key data belong in commercial property advertisements. These four come first.",
+         "Liegt einer vor, gehören seine Kernangaben in kommerzielle Immobilienanzeigen. Diese vier sind es zuerst."),
         ("art_wert",
-         r"These are the type of certificate and the final-energy demand or consumption $Q_{E}$.",
-         r"Das sind die Ausweisart und der Endenergiebedarf bzw. -verbrauch $Q_{E}$."),
+         r"Stated are the type of certificate, its date of issue and the primary energy demand $Q_{P}$, in our case about $47\,\mathrm{kWh/(m^2\,a)}$.",
+         r"Genannt werden die Ausweisart, das Ausstellungsdatum und der Primärenergiebedarf $Q_{P}$, bei uns rund $47\,\mathrm{kWh/(m^2\,a)}$."),
         ("traeger",
-         "Then the main energy carrier.",
-         "Dazu kommt der wesentliche Energieträger."),
+         "Then comes the main energy carrier for heating, in our case electricity for the heat pump.",
+         "Dann kommt der wesentliche Energieträger der Heizung, in unserem Fall Strom für die Wärmepumpe."),
         ("baujahr",
-         "And for residential buildings the year of construction.",
-         "Und bei Wohngebäuden das Baujahr."),
+         "And the year of construction belongs there too.",
+         "Und auch das Baujahr gehört dazu."),
         ("klasse",
-         "For residential buildings the efficiency class is required as well.",
-         "Bei Wohngebäuden zusätzlich die Effizienzklasse."),
+         "The efficiency class appears in the advertisement as well.",
+         "Außerdem steht die Effizienzklasse in der Anzeige."),
         ("buchstabe",
-         r"That single letter, derived from $Q_{E}$ alone, travels furthest.",
-         r"Dieser eine Buchstabe, allein aus $Q_{E}$ abgeleitet, wirkt am weitesten."),
+         "For our house it follows from the final energy $Q_{E}$ alone, and this one letter has the widest effect.",
+         "Bei unserem Haus folgt sie allein aus der Endenergie $Q_{E}$, und dieser eine Buchstabe wirkt am weitesten."),
         ("vergleich",
-         "It lets buyers and tenants roughly compare buildings.",
-         "Er lässt Käufer und Mieter Gebäude überschlägig vergleichen."),
+         "With it buyers and tenants can compare buildings roughly, here for example an A with a D.",
+         "Mit ihm können Käufer und Mieter Gebäude überschlägig vergleichen, hier zum Beispiel ein A mit einem D."),
         ("grenzen",
-         "For exact costs or renovation effort it is not enough on its own.",
-         "Für genaue Kosten oder Sanierungsaufwand reicht er allein nicht."),
+         "On its own, however, it is not enough, neither for the exact costs nor for the effort of a refurbishment.",
+         "Allein reicht er aber nicht aus, weder für die genauen Kosten noch für den Aufwand einer Sanierung."),
         ("empfehlung",
-         "For existing buildings it also contains modernisation recommendations.",
-         "Bei Bestandsgebäuden enthält er zudem Modernisierungsempfehlungen."),
+         "For existing buildings the certificate therefore contains something else: recommendations for modernisation that make the building better.",
+         "Bei Bestandsgebäuden enthält der Ausweis deshalb noch etwas: Modernisierungsempfehlungen, mit denen das Gebäude besser wird."),
         ("keine",
-         "Or the statement that none are reasonably possible.",
-         "Oder den Hinweis, dass keine sinnvoll möglich sind."),
+         "If no measure makes sense, exactly this note is given there.",
+         "Ist keine Maßnahme sinnvoll möglich, dann steht genau dieser Hinweis darin."),
     ]
+    TOPIC_ENDS = ("baujahr", "vergleich", "grenzen")
 
     def construct(self):
         apply_scene_style(self)
@@ -793,116 +903,128 @@ class Beat3_PflichtangabenUndFolgen(Scene):
         def clear(*keep):
             return [FadeOut(m) for m in list(self.mobjects) if m not in (subtitle, din, caption, *keep)]
 
-        class_color = CLASSES[_class_index(GAS_END)][2]
-        class_letter = CLASSES[_class_index(GAS_END)][0]
+        gas_color, gas_letter = CLASSES[_class_index(GAS_END)][2], CLASSES[_class_index(GAS_END)][0]
+        wp_color, wp_letter = CLASSES[_class_index(WP_END)][2], CLASSES[_class_index(WP_END)][0]
 
-        big_sheet = _certificate([0.0, 0.0], BEDARF_CYAN, tr("Energy certificate", "Energieausweis"), width=3.2, height=3.4)
-        self.play(Create(big_sheet[0]), FadeIn(big_sheet[1]), run_time=1.6)
-        hold_for(self, self.NARRATION, "intro", used=BEAT_SUBTITLE_FADE + 0.3 + 1.6)
+        big_sheet = _certificate([0.0, 0.0], BEDARF_CYAN, tr("Energy certificate", "Energieausweis"), width=4.4, height=3.4)
+        big_rows = _entries([0.0, 0.0], BEDARF_CYAN, width=4.4, height=3.4, size=LABEL_FONT_SIZE)
+        self.play(Create(big_sheet[0]), FadeIn(big_sheet[1]), run_time=1.0)
+        self.play(LaggedStart(*[FadeIn(entry, shift=RIGHT * 0.15) for entry in big_rows], lag_ratio=0.6), run_time=1.4)
+        hold_for(self, self.NARRATION, "intro", used=BEAT_SUBTITLE_FADE + 0.3 + 1.0 + 1.4)
 
         card_x, text_x = -4.3, -6.2
-        listing = RoundedRectangle(corner_radius=0, width=4.6, height=3.9, color=P_PRIMARY, stroke_width=_theme_module.CHROME_BORDER)
-        listing.move_to(np.array([card_x, 0.0, 0.0]))
+        listing = RoundedRectangle(corner_radius=0, width=4.6, height=4.2, color=P_PRIMARY, stroke_width=_theme_module.CHROME_BORDER)
+        listing.move_to(np.array([card_x, 0.05, 0.0]))
         listing.set_fill(P_DEEP_DARK, opacity=0.9)
         listing_head = body_text(tr("Mandatory details per § 87", "Pflichtangaben nach § 87"), font_size=LABEL_FONT_SIZE - 3, color=P_PRIMARY)
         listing_head.next_to(listing.get_top(), DOWN, buff=0.22)
-        small_sheet = _certificate([2.0, 0.1], BEDARF_CYAN, tr("Energy certificate", "Energieausweis"), width=2.4, height=2.7)
+        small_sheet = _certificate([2.6, 0.1], BEDARF_CYAN, tr("Energy certificate", "Energieausweis"), width=3.6, height=2.8)
+        small_rows = _entries([2.6, 0.1], BEDARF_CYAN, width=3.6, height=2.8, size=LABEL_FONT_SIZE - 3)
         into_ad = Arrow(np.array([0.7, 0.1, 0.0]), np.array([listing.get_right()[0] + 0.12, 0.1, 0.0]), buff=0.0,
                         color=BEDARF_CYAN, stroke_width=3, max_tip_length_to_length_ratio=0.12)
 
-        keys = (tr("Certificate type", "Ausweisart"), tr("Final-energy demand / consumption", "Endenergiebedarf / -verbrauch"), tr("main energy carrier", "wesentlicher Energieträger"), tr("Year built (residential)", "Baujahr (Wohngebäude)"))
-        row_y = (1.1, 0.5, -0.35, -0.95)
+        keys = (tr("Certificate type and date of issue", "Ausweisart und Ausstellungsdatum"), tr("Annual primary energy demand", "Jahres-Primärenergiebedarf"), tr("Main energy carrier for heating", "Wesentlicher Energieträger der Heizung"), tr("Year of construction", "Baujahr"))
+        row_y = (1.42, 0.72, 0.02, -0.68)
         key_texts = VGroup(*[
             body_text(k, font_size=LABEL_FONT_SIZE - 4, color=P_WHITE).set_opacity(0.75).move_to(
                 np.array([text_x, y, 0.0])).align_to(np.array([text_x, y, 0.0]), LEFT)
             for k, y in zip(keys, row_y)
         ])
-        value_at = [np.array([text_x, y - 0.29, 0.0]) for y in row_y]
-        v_type = body_text(tr("Demand-based certificate", "Bedarfsausweis"), font_size=LABEL_FONT_SIZE, color=BEDARF_CYAN)
+        value_at = [np.array([text_x, y - VALUE_DROP, 0.0]) for y in row_y]
+        v_type = VGroup(body_text(tr("Demand-based certificate", "Bedarfsausweis"), font_size=LABEL_FONT_SIZE, color=BEDARF_CYAN),
+                        body_text(tr("15 November 2027", "15.11.2027"), font_size=LABEL_FONT_SIZE, color=P_WHITE)).arrange(RIGHT, buff=0.3)
         v_type.move_to(value_at[0]).align_to(value_at[0], LEFT)
-        v_end = ValueTracker(0.0)
-        v_end_read = math_readout(lambda: rf"Q_{{E}}={label_number(v_end.get_value())}\;{UNIT}", value_at[1] + DOWN * 0.1,
-                                  size=LABEL_FONT_SIZE - 2, color=END_TXT, edge="left")
-        v_carrier = body_text(tr("Natural gas", "Erdgas"), font_size=LABEL_FONT_SIZE, color=P_ORANGE)
-        v_carrier.move_to(value_at[2]).align_to(value_at[2], LEFT)
-        v_year = body_text("1996", font_size=LABEL_FONT_SIZE, color=P_WHITE)
+        v_prim = ValueTracker(0.0)
+        v_prim_read = math_readout(lambda: rf"Q_{{P}}\approx {label_number(v_prim.get_value())}\;{UNIT_INLINE}", value_at[1] + DOWN * 0.13,
+                                  size=LABEL_FONT_SIZE - 2, color=PRIM_VIOLET, edge="left")
+        v_carrier = body_text(tr("Electricity (heat pump)", "Strom (Wärmepumpe)"), font_size=LABEL_FONT_SIZE, color=AMBIENT_GREEN)
+        v_carrier.move_to(value_at[2] + DOWN * 0.03).align_to(value_at[2], LEFT)
+        v_year = body_text("2027", font_size=LABEL_FONT_SIZE, color=P_WHITE)
         v_year.move_to(value_at[3]).align_to(value_at[3], LEFT)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "anzeige"))
+        self.play(FadeOut(big_rows), run_time=0.4)
         self.play(stage.transition("demand.certificate.mandatory.sheet-to-listing-size",source=big_sheet, target=small_sheet), run_time=1.4)
-        self.play(Create(listing), FadeIn(listing_head), GrowArrow(into_ad), run_time=1.4)
+        self.play(Create(listing), FadeIn(listing_head), FadeIn(small_rows), GrowArrow(into_ad), run_time=1.4)
+        self.play(LaggedStart(*[FadeIn(text, shift=RIGHT * 0.15) for text in key_texts], lag_ratio=0.6), run_time=2.0)
         hold_for(self, self.NARRATION, "anzeige")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "art_wert"))
-        self.play(FadeIn(key_texts[0]), FadeIn(v_type, shift=RIGHT * 0.1), run_time=1.2)
-        self.add(v_end_read)
-        self.play(FadeIn(key_texts[1]), v_end.animate.set_value(GAS_END), run_time=2.0, rate_func=smooth)
+        self.wait(0.6)
+        self.play(FadeIn(v_type[0], shift=RIGHT * 0.1), run_time=0.8)
+        self.play(FadeIn(v_type[1], shift=RIGHT * 0.1), run_time=1.0)
+        self.wait(0.6)
+        self.add(v_prim_read)
+        self.play(v_prim.animate.set_value(WP_PRIM), run_time=2.0, rate_func=smooth)
         hold_for(self, self.NARRATION, "art_wert")
-        v_end_read.clear_updaters()
-        v_end_static = math_label(rf"Q_{{E}}={label_number(GAS_END)}\;{UNIT}", at=value_at[1] + DOWN * 0.1,
-                                  size=LABEL_FONT_SIZE - 2, color=END_TXT, edge="left")
-        self.remove(v_end_read)
-        self.add(v_end_static)
+        v_prim_read.clear_updaters()
+        v_prim_static = math_label(rf"Q_{{P}}\approx {label_number(WP_PRIM)}\;{UNIT_INLINE}", at=value_at[1] + DOWN * 0.13,
+                                   size=LABEL_FONT_SIZE - 2, color=PRIM_VIOLET, edge="left")
+        self.remove(v_prim_read)
+        self.add(v_prim_static)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "traeger"))
-        self.play(FadeIn(key_texts[2]), FadeIn(v_carrier, shift=RIGHT * 0.1), run_time=1.4)
+        self.wait(2.0)
+        self.play(FadeIn(v_carrier, shift=RIGHT * 0.1), run_time=1.4)
         hold_for(self, self.NARRATION, "traeger")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "baujahr"))
-        self.play(FadeIn(key_texts[3]), FadeIn(v_year, shift=RIGHT * 0.1), run_time=1.4)
+        self.wait(0.8)
+        self.play(FadeIn(v_year, shift=RIGHT * 0.1), run_time=1.4)
         hold_for(self, self.NARRATION, "baujahr")
 
         strip = _class_strip([2.2, 0.9, 0.0], width=6.4, height=0.5, font=LABEL_FONT_SIZE - 4)
         v_scale = ValueTracker(0.0)
-        scale_ptr = _pointer(strip, v_scale, P_ORANGE)
-        tag_y = -1.55
+        scale_ptr = _pointer(strip, v_scale, AMBIENT_GREEN)
+        scale_read = math_readout(lambda: rf"Q_{{E}}={label_number(v_scale.get_value())}\;{UNIT_INLINE}", np.array([2.2, 0.15, 0.0]), size=LABEL_FONT_SIZE, color=END_TXT, edge="center")
+        tag_y = -1.38
         badge_tag = body_text(tr("Efficiency class", "Effizienzklasse"), font_size=LABEL_FONT_SIZE - 4, color=P_WHITE).set_opacity(0.75)
         badge_tag.move_to(np.array([text_x, tag_y, 0.0])).align_to(np.array([text_x, tag_y, 0.0]), LEFT)
-        badge_spot = np.array([text_x + 3.0, tag_y, 0.0])
+        badge_spot = np.array([text_x + 0.17, tag_y - VALUE_DROP - 0.04, 0.0])
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "klasse"))
-        self.play(*clear(listing, listing_head, *key_texts, v_type, v_end_static, v_carrier, v_year), run_time=0.8)
+        self.play(*clear(listing, listing_head, *key_texts, v_type, *v_type, v_prim_static, v_carrier, v_year), run_time=0.8)
         self.play(LaggedStart(*[FadeIn(b, shift=UP * 0.08) for b in strip["bands"]], lag_ratio=0.1), run_time=1.6)
         self.play(FadeIn(badge_tag), run_time=1.2)
         hold_for(self, self.NARRATION, "klasse")
 
-        cell = strip["bands"][_class_index(GAS_END)]
-        badge = _class_badge(class_letter, class_color, badge_spot, size=0.55, font=BODY_FONT_SIZE + 2)
+        cell = strip["bands"][_class_index(WP_END)]
+        badge = _class_badge(wp_letter, wp_color, badge_spot, size=0.34, font=LABEL_FONT_SIZE)
         flight = cell.copy()
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "buchstabe"))
-        fly = v_end_static.copy()
-        self.add(fly, scale_ptr)
-        self.play(fly.animate.move_to(np.array([2.2, 0.1, 0.0])), v_scale.animate.set_value(GAS_END),
-                  run_time=2.2, rate_func=smooth)
-        self.play(FadeOut(fly), Indicate(cell, color=P_WHITE, scale_factor=1.15), run_time=0.8)
+        self.add(scale_ptr, scale_read)
+        self.play(v_scale.animate.set_value(WP_END), run_time=2.2)
+        self.play(border_pulse(cell[0]), run_time=0.8)
         self.add(flight)
-        self.play(stage.transition("demand.certificate.mandatory.band-to-class-badge", source=flight, target=badge), run_time=1.6)
+        self.play(in_place(stage.transition("demand.certificate.mandatory.band-to-class-badge", source=flight, target=badge)), run_time=1.6)
         hold_for(self, self.NARRATION, "buchstabe")
 
-        h_wp = house_section(np.array([-3.4, 0.3, 0.0]), scale=0.85)
-        h_gas = house_section(np.array([3.4, 0.3, 0.0]), scale=0.85)
-        ground = float(h_wp["bottom_left"][1])
+        h_wp = detail_house_windows(house_section(np.array([-3.4, 0.3, 0.0]), scale=0.85))
+        h_gas = detail_house_windows(house_section(np.array([3.4, 0.3, 0.0]), scale=0.85))
+        in_wp, in_gas = furnish_house(h_wp), furnish_house(h_gas)
         unit_guest = room_metre(h_wp["w_height"] / 2)
-        buyer = staffage("demand-certificate-buyer", unit=unit_guest, anchor=np.array([-0.8, ground, 0.0]))
-        tenant = staffage_motion("shared-person-neutral", unit=unit_guest, anchor=np.array([0.8, ground, 0.0]))
+        grade = float(h_wp["floor"].get_bottom()[1])
+        soil = _soil(-6.6, 6.6, grade)
+        rad_wp, rad_gas = _heater(h_wp), _heater(h_gas)
+        buyer = staffage("demand-certificate-buyer", unit=unit_guest, anchor=np.array([-0.8, grade, 0.0]))
+        tenant = staffage_motion("shared-person-neutral", unit=unit_guest, anchor=np.array([0.8, grade, 0.0]))
         who = VGroup(
             body_text(tr("Buyer", "Käufer"), font_size=LABEL_FONT_SIZE - 3, color=P_ORANGE).next_to(buyer, UP, buff=0.12),
             body_text(tr("Tenant", "Mieter"), font_size=LABEL_FONT_SIZE - 3, color=P_YELLOW).next_to(tenant, UP, buff=0.12),
         )
-        wp_color, wp_letter = CLASSES[_class_index(WP_END)][2], CLASSES[_class_index(WP_END)][0]
-        wp_badge = _class_badge(wp_letter, wp_color, np.array([-3.4, ground - 0.45, 0.0]), size=0.55, font=BODY_FONT_SIZE)
-        gas_badge = _class_badge(class_letter, class_color, np.array([3.4, ground - 0.45, 0.0]), size=0.55, font=BODY_FONT_SIZE)
-        compare = DoubleArrow(np.array([-2.7, ground - 0.45, 0.0]), np.array([2.7, ground - 0.45, 0.0]), buff=0.05, color=P_WHITE,
+        wp_badge = _class_badge(wp_letter, wp_color, np.array([-3.4, grade - 0.62, 0.0]), size=0.55, font=BODY_FONT_SIZE)
+        gas_badge = _class_badge(gas_letter, gas_color, np.array([3.4, grade - 0.62, 0.0]), size=0.55, font=BODY_FONT_SIZE)
+        compare = DoubleArrow(np.array([-2.9, grade - 0.62, 0.0]), np.array([2.9, grade - 0.62, 0.0]), buff=0.05, color=P_WHITE,
                               stroke_width=2.5, max_tip_length_to_length_ratio=0.1)
-        warm_both = [h_wp["center"] + UP * 0.1, h_gas["center"] + UP * 0.1]
+        warm_both = lambda rt: [*_heat(h_wp, rt, [*in_wp["pieces"], rad_wp]), *_heat(h_gas, rt, [*in_gas["pieces"], rad_gas])]
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "vergleich"))
         self.play(*clear(), run_time=0.7)
-        self.play(Create(h_wp["group"]), Create(h_gas["group"]), run_time=1.6)
-        self.play(FadeIn(wp_badge), FadeIn(gas_badge), *_heat(warm_both, 1.2), run_time=1.2)
-        self.play(FadeIn(buyer), FadeIn(tenant), FadeIn(who), *_heat(warm_both, 1.2), run_time=1.2)
-        self.play(GrowArrow(compare), *_heat(warm_both, 1.2), run_time=1.2)
-        hold_for(self, self.NARRATION, "vergleich", during=lambda rt: _heat(warm_both, rt))
+        self.play(Create(h_wp["group"]), Create(h_gas["group"]), FadeIn(in_wp["group"]), FadeIn(in_gas["group"]), FadeIn(rad_wp), FadeIn(rad_gas), FadeIn(soil), run_time=1.6)
+        self.play(FadeIn(buyer), FadeIn(tenant), FadeIn(who), *warm_both(1.2), run_time=1.2)
+        self.play(FadeIn(wp_badge), FadeIn(gas_badge), *warm_both(1.2), run_time=1.2)
+        self.play(GrowArrow(compare), *warm_both(1.2), run_time=1.2)
+        hold_for(self, self.NARRATION, "vergleich", during=warm_both)
 
         doc = _certificate([-3.4, 0.0], BEDARF_CYAN, tr("Energy certificate", "Energieausweis"), width=2.0, height=2.4)
         costs = chip(tr("exact costs", "genaue Kosten"), P_PRIMARY, font_size=LABEL_FONT_SIZE).move_to(np.array([2.6, 0.8, 0.0]))
@@ -921,32 +1043,37 @@ class Beat3_PflichtangabenUndFolgen(Scene):
         self.play(FadeIn(renovation), GrowArrow(to_renovation), FadeIn(no_renovation), run_time=1.4)
         hold_for(self, self.NARRATION, "grenzen")
 
-        h_old = house_section(np.array([-3.8, -0.24, 0.0]), scale=0.55)
-        h_new = house_section(np.array([3.8, -0.24, 0.0]), scale=0.55)
-        old_badge = _class_badge(class_letter, class_color, np.array([-3.8, -1.5, 0.0]), size=0.55, font=BODY_FONT_SIZE)
-        new_badge = _class_badge(wp_letter, wp_color, np.array([3.8, -1.5, 0.0]), size=0.55, font=BODY_FONT_SIZE)
+        h_old = detail_house_windows(house_section(np.array([-3.9, -0.1, 0.0]), scale=0.85))
+        h_new = detail_house_windows(house_section(np.array([3.9, -0.1, 0.0]), scale=0.85))
+        in_old, in_new = furnish_house(h_old), furnish_house(h_new)
+        old_badge = _class_badge(gas_letter, gas_color, np.array([-3.9, -1.86, 0.0]), size=0.55, font=BODY_FONT_SIZE)
+        new_badge = _class_badge(wp_letter, wp_color, np.array([3.9, -1.86, 0.0]), size=0.55, font=BODY_FONT_SIZE)
         recommend = chip(tr("Modernisation recommendations", "Modernisierungsempfehlungen"), AMBIENT_GREEN, font_size=LABEL_FONT_SIZE - 2)
         recommend.move_to(np.array([0.0, 0.5, 0.0]))
         better = Arrow(np.array([-2.0, -0.1, 0.0]), np.array([2.0, -0.1, 0.0]), buff=0.0,
                        color=AMBIENT_GREEN, stroke_width=3, max_tip_length_to_length_ratio=0.1)
         envelope_old = _envelope(h_old, AMBIENT_GREEN)
         none_chip = chip(tr("no sensible measure possible", "keine sinnvolle Maßnahme möglich"), P_ORANGE, font_size=LABEL_FONT_SIZE - 2)
-        none_chip.move_to(np.array([0.0, 0.5, 0.0]))
-        no_measure = cross_mark(P_RED, 0.2).move_to(np.array([0.0, -0.1, 0.0]))
-        warm_old = [h_old["center"] + UP * 0.1]
+        none_chip.move_to(np.array([0.4, 0.5, 0.0]))
+        no_measure = cross_mark(P_RED, 0.2).move_to(better.get_center())
+        rad_old, rad_new = _heater(h_old), _heater(h_new)
+        soil_old = _soil(-6.6, 6.6, float(h_old["floor"].get_bottom()[1]))
+        warm_old = lambda rt: _heat(h_old, rt, [*in_old["pieces"], rad_old])
+        warm_pair = lambda rt: [*warm_old(rt), *_heat(h_new, rt, [*in_new["pieces"], rad_new])]
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "empfehlung"))
         self.play(*clear(), run_time=0.7)
-        self.play(Create(h_old["group"]), FadeIn(old_badge), *_heat(warm_old, 1.4), run_time=1.4)
-        self.play(Create(envelope_old), FadeIn(recommend, shift=UP * 0.1), *_heat(warm_old, 1.4), run_time=1.4)
-        self.play(GrowArrow(better), Create(h_new["group"]), FadeIn(new_badge), *_heat(warm_old, 1.4), run_time=1.6)
-        hold_for(self, self.NARRATION, "empfehlung", during=lambda rt: _heat(warm_old, rt))
+        self.play(Create(h_old["group"]), FadeIn(in_old["group"]), FadeIn(rad_old), FadeIn(soil_old), FadeIn(old_badge), *warm_old(1.4), run_time=1.4)
+        self.play(*warm_old(0.9), run_time=0.9)
+        self.play(Create(envelope_old), FadeIn(recommend, shift=UP * 0.1), *warm_old(1.4), run_time=1.4)
+        self.play(GrowArrow(better), Create(h_new["group"]), FadeIn(in_new["group"]), FadeIn(rad_new), FadeIn(new_badge), *warm_pair(1.6), run_time=1.6)
+        hold_for(self, self.NARRATION, "empfehlung", during=warm_pair)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "keine"))
-        self.play(FadeOut(h_new["group"]), FadeOut(new_badge), FadeOut(better),
-                  stage.transition("demand.certificate.mandatory.recommendation-to-none", source=recommend, target=none_chip), *_heat(warm_old, 1.4), run_time=1.4)
-        self.play(FadeIn(no_measure), *_heat(warm_old, 1.2), run_time=1.2)
-        hold_for(self, self.NARRATION, "keine", during=lambda rt: _heat(warm_old, rt))
+        self.play(FadeOut(h_new["group"]), FadeOut(in_new["group"]), FadeOut(rad_new), FadeOut(new_badge), better.animate.set_color(semio_color("gray")), FadeOut(envelope_old),
+                  in_place(stage.transition("demand.certificate.mandatory.recommendation-to-none", source=recommend, target=none_chip)), *warm_old(1.4), run_time=1.4)
+        self.play(FadeIn(no_measure), *warm_old(1.2), run_time=1.2)
+        hold_for(self, self.NARRATION, "keine", during=warm_old)
 
         self.play(*[FadeOut(m) for m in list(self.mobjects) if m not in (subtitle, din)], run_time=0.6)
         self.wait(0.4)

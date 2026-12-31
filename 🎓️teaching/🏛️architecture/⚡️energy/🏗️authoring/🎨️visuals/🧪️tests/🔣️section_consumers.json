@@ -2,6 +2,7 @@
   "language": "de",
   "material": {"fill_opacity": 1, "stroke_width": 0, "stroke_opacity": 0},
   "ventilation": ["❓️need", "⚙️mechanical", "📦️volume", "🪟️natural"],
+  "ventilation_shell": ["❓️need", "📦️volume"],
   "scales": [0.6, 1.0, 1.4],
   "construction_keys": ["floor", "ceiling", "wall_lo", "wall_hi", "walls", "roof", "wall_right"],
   "construction_variables": ["room", "big", "small", "h", "hs", "house", "section", "house2"],

@@ -1,0 +1,23 @@
+{
+  "id": "2026/11/26/FIX-COOLING-FC-RAFFSTORE",
+  "title": "Use Fundamentals Raffstore For Cooling And Shading",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-26T11:40:59.112045+00:00",
+  "closed": "2026-11-26T11:40:59.112107+00:00",
+  "goal": "ANIMATE",
+  "prompt": "Replace wrong orange Line/staffage blind with the Raffstore glyph from the previous fundamentals sun-protection scene.",
+  "note": "Created manually: repo MCP unavailable.",
+  "summary": "Shared raffstore_glyph (fundamentals teal head + orange lamellae) now drives heating Verschattung and cooling F_C.",
+  "files": [
+    "🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/🎨️visuals/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/🧲️physics/🎬️clip/🧲️fundamentals/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/🔥️heating/🎬️clip/☀️solar-gains/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/🔥️heating/🎬️clip/☀️solar-gains/🧪️tests/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/🔥️heating/🎬️clip/☀️solar-gains/🧪️tests/🔣️.cases.json",
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/☀️solar-radiation/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/☀️solar-radiation/🧪️tests/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/☀️solar-radiation/🧪️tests/🔣️.cases.json",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-COOLING-FC-RAFFSTORE/RAFFSTORE.md"
+  ]
+}

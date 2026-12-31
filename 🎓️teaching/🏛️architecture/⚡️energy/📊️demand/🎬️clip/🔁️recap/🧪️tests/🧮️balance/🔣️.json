@@ -8,7 +8,17 @@
     { "name": "transition month", "dThetaK": 10, "irradiationKWhM2": 65, "qlKWh": 1638, "qgKWh": 813, "eta": 0.859, "qhKWh": 940 },
     { "name": "January", "dThetaK": 20, "irradiationKWhM2": 26, "qlKWh": 3097, "qgKWh": 459, "eta": 0.981, "qhKWh": 2647 }
   ],
-  "cooling": { "name": "July", "dThetaK": 6, "irradiationKWhM2": 54, "qlKWh": 1054, "qgKWh": 713, "etaC": 0.531, "qcKWh": 153 },
+  "internal": { "wattHoursPerM2Day": 45, "storeys": 2, "storeyAreaM2": 80, "days": 31, "kWh": 223 },
+  "cooling": { "name": "July", "indoorC": 26, "outdoorC": 20, "dThetaK": 6, "irradiationKWhM2": 54, "qlKWh": 1054, "qgKWh": 713, "etaC": 0.531, "qcKWh": 153 },
   "degreeDays": { "indoorC": 20, "heatingLimitC": 15, "expectedKdPerA": 3500, "toleranceKdPerA": 50 },
-  "oracle": "numpy re-derivation from areas, U-values, volume, n, 0.34 Wh/(m3K), and the solar factors of the running example (0.6 g, 0.8 F_S, 1 F_C, 0.7 F_F, 0.9 F_W), 5 W/m2 * 60 m2"
+  "monthlyChart": {
+    "indoorC": 20,
+    "januaryLossKWh": 3097,
+    "januaryGainKWh": 459,
+    "aprilGainKWh": 813,
+    "julyGainKWh": 713,
+    "julyLossKWh": 376,
+    "monthsWithoutHeating": [5, 6, 7]
+  },
+  "oracle": "numpy re-derivation from areas, U-values, volume, n, 0.34 Wh/(m3K), and the solar factors of the running example (0.6 g, 0.8 F_S, 1 F_C, 0.7 F_F, 0.9 F_W), 45 Wh/(m2 d) * 160 m2 * 31 d"
 }
